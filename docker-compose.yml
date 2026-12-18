@@ -1,0 +1,24 @@
+services:
+  ai-widget:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-widget
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      ASSISTANT_HOST: 0.0.0.0
+      ASSISTANT_PORT: 3030
+    ports:
+      # Привязка к 127.0.0.1 — безопасна за Nginx/Caddy/PHP-прокси.
+      # Для прямого доступа без reverse-proxy замените на "3030:3030".
+      - "127.0.0.1:${ASSISTANT_PORT:-3030}:3030"
+    volumes:
+      - ai-widget-data:/app/data
+      # Раскомментируйте, если используете widget.config.json:
+      # - ./widget.config.json:/app/widget.config.json:ro
+
+volumes:
+  ai-widget-data:

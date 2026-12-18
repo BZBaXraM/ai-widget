@@ -1,0 +1,26 @@
+{
+  "name": "ai-widget",
+  "version": "2.0.0",
+  "description": "Zero-dependency standalone AI chat widget with site RAG crawler, Groq Whisper voice input, Web Audio sound effects, and TTS.",
+  "type": "module",
+  "private": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "crawl": "node crawler.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "ai-widget",
+    "chatbot",
+    "rag",
+    "groq",
+    "whisper",
+    "voice-chat",
+    "tts",
+    "shadow-dom"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,43 @@
+{
+  "brandName": "Acme AI",
+  "badge": "A",
+  "logoUrl": "",
+  "accentColor": "#2563EB",
+  "darkColor": "#111827",
+  "position": "right",
+  "companyName": "Acme Corp",
+  "companyDescription": "B2B supplier of industrial equipment and logistics solutions",
+  "systemPromptExtra": "If a visitor asks for a quote, politely suggest leaving a request via the Contacts page.",
+  "greeting": "",
+  "copy": {
+    "ru": {
+      "subtitle": "Онлайн-консультант",
+      "welcomeTitle": "Здравствуйте! Чем помочь?",
+      "welcomeText": "Задайте вопрос текстом или голосом — я найду информацию по страницам сайта.",
+      "chips": [
+        { "label": "Каталог и продукция", "q": "Какую продукцию вы предлагаете?" },
+        { "label": "Услуги", "q": "Какие услуги доступны на сайте?" },
+        { "label": "О компании", "q": "Расскажите о компании" },
+        { "label": "Контакты", "q": "Какие контакты, адрес и график работы?" }
+      ]
+    },
+    "en": {
+      "subtitle": "Online assistant",
+      "welcomeTitle": "Hello! How can I help?",
+      "welcomeText": "Ask by text or voice — I will find the answer directly from our website.",
+      "chips": [
+        { "label": "Products", "q": "What products do you offer?" },
+        { "label": "Services", "q": "What services are available?" },
+        { "label": "About us", "q": "Tell me about the company" },
+        { "label": "Contacts", "q": "What are your office address, phone, and hours?" }
+      ]
+    }
+  },
+  "intentRules": [
+    {
+      "pattern": "(прайс|цена|стоимост|price|pricing|quote)",
+      "pathBoosts": ["/pricing", "/prices", "/catalog"],
+      "boost": 7
+    }
+  ]
+}

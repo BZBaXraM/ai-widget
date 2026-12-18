@@ -1,0 +1,18 @@
+# Secrets & local overrides
+.env
+.env.local
+.env.*.local
+widget.config.json
+
+# Generated knowledge cache (each client crawls their own site)
+data/knowledge.json
+data/*.json
+
+# Logs & runtime
+*.log
+npm-debug.log*
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
