@@ -8,7 +8,10 @@
 
 - **Индексация любого сайта (RAG без БД)** — встроенный краулер обходит `sitemap.xml` и внутренние ссылки, очищает вёрстку и строит локальный индекс `data/knowledge.json` (BM25 + intent-буст + точный поиск кодов/артикулов).
 - **Голосовой ввод (Speech-to-Text)** — запись с микрофона в браузере с живым 12-полосным эквалайзером и таймером (до 60 сек), распознавание через **Groq Whisper (`whisper-large-v3-turbo`)** с высокой точностью для русского, азербайджанского, английского и турецкого языков, а также автоматический fallback на браузерный Web Speech API.
-- **Звуковые уведомления и озвучка ответов (TTS)** — мягкие синтезированные звуки интерфейса (Web Audio API, без внешних аудиофайлов) для отправки, получения ответа и записи голоса, кнопка «Озвучить» под каждым ответом, режим «Автоозвучка ответов» и отдельные переключатели в шапке.
+- **Звуковые уведомления и нейросетевая озвучка ответов (Neural TTS)** — мягкие синтезированные звуки интерфейса (Web Audio API, без внешних аудиофайлов) и реалистичная нейросетевая озвучка для всех 4 языков через встроенный сервис `tts-service/` (с автоматическим fallback на браузерный `speechSynthesis`):
+  - **Азербайджанский (`AZ`) и Английский (`EN`)**: [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) (`AzTTS` + `EnVoice`, 24 кГц, лёгкая CPU-модель ~37 МБ).
+  - **Турецкий (`TR`)**: [muhammedsaban/coqui-xtts-v2-turkish-local](https://github.com/muhammedsaban/coqui-xtts-v2-turkish-local) (Coqui XTTS v2, спикер `Chandra MacFarland`).
+  - **Русский (`RU`)**: [zxcq544/russian_text_to_speech](https://github.com/zxcq544/russian_text_to_speech) (Silero `v3_1_ru`, `translit` + `num2words`, спикеры `xenia`, `baya`, `aidar`, `kseniya`, `eugene`).
 - **4 языка из коробки (`RU`, `AZ`, `EN`, `TR`)** — автоопределение языка страницы и текста вопроса + ручной переключатель языка в окне чата.
 - **White-label брендинг** — название, логотип/бейдж, фирменные цвета, расположение (справа/слева), приветствие, быстрые подсказки и системный промпт настраиваются через `.env` и `widget.config.json`.
 - **Изоляция стилей (Shadow DOM)** — виджет не конфликтует с CSS-фреймворками сайта (Bootstrap, Tailwind, WordPress/MODX/Bitrix темы) и полностью адаптирован под мобильные экраны.
@@ -30,7 +33,8 @@
                                                        │
                                                        ├─► RAG по data/knowledge.json
                                                        ├─► Groq LLM (ответы в чате)
-                                                       └─► Groq Whisper (распознавание голоса)
+                                                       ├─► Groq Whisper (распознавание голоса)
+                                                       └─► Neural TTS Service (:5050, AZ/EN/TR/RU WAV)
 ```
 
 | Критерий | Способ A: Прямой embed (`widget.js`) | Способ B: Same-origin PHP-прокси (`integrations/php/`) |
@@ -209,7 +213,12 @@ Node.js сервис работает локально на `127.0.0.1:3030` (н
 | `SUPPORTED_LANGS` | `ru,az,en,tr` | Поддерживаемые языки |
 | `DEFAULT_LANG` | `ru` | Язык по умолчанию |
 | `VOICE_ENABLED` | `true` | Включить запись голоса и `/api/transcribe` |
-| `TTS_ENABLED` | `true` | Включить озвучку ответов (SpeechSynthesis) |
+| `TTS_ENABLED` | `true` | Включить озвучку ответов |
+| `TTS_SERVICE_URL` | `http://127.0.0.1:5050` | URL единого Python Neural TTS (`http://tts:5050` в Docker; пусто = только браузерный TTS) |
+| `TTS_AZ_URL` / `TTS_EN_URL` / `TTS_TR_URL` / `TTS_RU_URL` | — | Опциональные отдельные URL TTS по языкам (для `RU` поддерживается `GET .../get_audio_file` из `zxcq544/russian_text_to_speech`) |
+| `TTS_RU_SPEAKER` / `TTS_RU_SAMPLE_RATE` | `xenia` / `24000` | Голос Silero (`aidar`, `baya`, `kseniya`, `xenia`, `eugene`) и частота (`8000`, `24000`, `48000`) |
+| `TTS_TR_SPEAKER` / `TTS_TR_SPEED` | `Chandra MacFarland` / `1.2` | Спикер и скорость Coqui XTTS v2 для турецкого |
+| `TTS_AZ_SPEED` / `TTS_EN_SPEED` | `1.0` / `1.0` | Скорость речи Inflect Micro v2 (`0.5–2.0`) |
 | `SOUND_ENABLED` | `true` | Включить звуки интерфейса (Web Audio) |
 | `VOICE_MAX_SECONDS` | `60` | Максимальная длительность голосовой записи (5–180 сек) |
 | `ADMIN_TOKEN` | — | Токен защиты `POST /api/crawl` и `GET /api/pages` |
@@ -217,6 +226,7 @@ Node.js сервис работает локально на `127.0.0.1:3030` (н
 | `TRUST_PROXY` | `false` | Включите `true`, если сервис работает за Nginx / PHP-прокси |
 | `RATE_LIMIT_CHAT_RPM` | `20` | Лимит чат-запросов с 1 IP в минуту |
 | `RATE_LIMIT_STT_RPM` | `10` | Лимит голосовых запросов с 1 IP в минуту |
+| `RATE_LIMIT_TTS_RPM` | `20` | Лимит TTS-запросов с 1 IP в минуту |
 
 ### 2. Расширенная настройка (`widget.config.json`)
 
@@ -271,6 +281,34 @@ cp widget.config.example.json widget.config.json
 
 ---
 
+## Нейросетевая озвучка (Neural TTS: AZ / EN / TR / RU)
+
+Папка `tts-service/` объединяет три специализированных нейросетевых движка в одном FastAPI-сервисе (порт `5050`) с ленивой загрузкой моделей и LRU-кэшированием WAV:
+
+| Язык | Репозиторий / движок | Особенности |
+| :--- | :--- | :--- |
+| **AZ / EN** | [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) | `AzTTS` (`model/`) и `EnVoice` (`model-en/`), 24 кГц, ~37 МБ, работает быстрее реального времени на CPU |
+| **TR** | [muhammedsaban/coqui-xtts-v2-turkish-local](https://github.com/muhammedsaban/coqui-xtts-v2-turkish-local) | Coqui XTTS v2, спикер `Chandra MacFarland`, скорость `1.2`, разбиение длинных текстов по 220 символов |
+| **RU** | [zxcq544/russian_text_to_speech](https://github.com/zxcq544/russian_text_to_speech) | Silero `v3_1_ru`, `translit` + `num2words`, спикер `xenia` (также `aidar`, `baya`, `kseniya`, `eugene`) |
+
+### Запуск Neural TTS
+
+- **Через Docker Compose** — контейнер `tts` уже включён в `docker-compose.yml` и запускается автоматически вместе с виджетом:
+  ```bash
+  docker compose up -d --build
+  curl -s http://127.0.0.1:3030/api/status
+  ```
+- **Локально без Docker (Python 3.11 + Git LFS)**:
+  ```bash
+  cd tts-service
+  chmod +x setup.sh && ./setup.sh
+  source .venv/bin/activate
+  uvicorn server:app --host 127.0.0.1 --port 5050
+  ```
+- **Ресурсы и оптимизация:** для `AZ + EN + RU` достаточно ~2 ГБ RAM на CPU; для турецкого `Coqui XTTS v2` рекомендуется от 4–8 ГБ RAM (либо NVIDIA GPU с CUDA). Если какие-то языки не нужны, ограничьте их через `TTS_ENABLED_LANGS=az,en,ru`. Если `tts-service` выключен или `TTS_SERVICE_URL` пуст, виджет автоматически переключается на браузерный `speechSynthesis`.
+
+---
+
 ## Автообновление базы знаний
 
 Когда на сайте появляются новые товары, статьи или меняется телефон, базу знаний нужно переиндексировать. Есть два способа:
@@ -307,6 +345,7 @@ cp widget.config.example.json widget.config.json
 | `GET /api/config` | Публичный | Безопасная white-label конфигурация для фронтенда (без секретов) |
 | `POST /api/chat` | Публичный (rate-limited) | Вопрос в чат: `{"message":"...","history":[...],"lang":"auto"}` |
 | `POST /api/transcribe` | Публичный (rate-limited) | Распознавание аудио (JSON `{audioBase64,mimeType,lang}` или raw `audio/*`) |
+| `POST /api/tts` | Публичный (rate-limited) | Нейросетевой синтез речи (`{"text":"...","lang":"az\|en\|tr\|ru"}`) → `audio/wav` |
 | `POST /api/crawl` | Админ (`ADMIN_TOKEN`) | Ручной запуск переиндексации сайта |
 | `GET /api/pages?lang=all` | Админ (`ADMIN_TOKEN`) | Просмотр списка проиндексированных страниц |
 

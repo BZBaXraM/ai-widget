@@ -16,6 +16,7 @@
   var apiUrl = cfg.apiUrl || attr('data-api-url') || '/assets/apps/ai-assistant.php';
   var isPhpProxy = /\.php(\?|$)/i.test(apiUrl);
   var transcribeUrl = cfg.transcribeUrl || attr('data-transcribe-url') || (isPhpProxy ? apiUrl + '?action=transcribe' : apiUrl.replace(/\/chat\/?$/, '/transcribe'));
+  var ttsUrl = cfg.ttsUrl || attr('data-tts-url') || (isPhpProxy ? apiUrl + '?action=tts' : apiUrl.replace(/\/chat\/?$/, '/tts'));
   var configUrl = cfg.configUrl || attr('data-config-url') || (isPhpProxy ? apiUrl + '?action=config' : apiUrl.replace(/\/chat\/?$/, '/config'));
 
   var STORAGE_KEY = 'ai_widget_history_v2';
@@ -363,24 +364,31 @@
     };
   }
 
-  // Lightweight TTS controller with Chrome chunking
-  function createTTS(enabled) {
+  // Neural-first TTS controller (POST ttsUrl -> WAV) with browser SpeechSynthesis fallback
+  function createTTS(enabled, endpointUrl) {
     var isEnabled = enabled !== false;
+    var useServer = Boolean(endpointUrl);
     var autoRead = readFlag(TTS_AUTO_KEY, false);
     var speakingId = null;
     var onEndCb = null;
     var voices = [];
+    var audioEl = null;
+    var abortCtrl = null;
+    var blobCache = new Map();
 
-    function supported() {
-      return isEnabled && typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    function hasBrowserSpeech() {
+      return typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
     }
-    if (supported()) {
+    function supported() {
+      return isEnabled && (useServer || hasBrowserSpeech());
+    }
+    if (hasBrowserSpeech()) {
       var refreshVoices = function () { try { voices = window.speechSynthesis.getVoices() || []; } catch (e) {} };
       refreshVoices();
       if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
     }
     function pickVoice(lang) {
-      if (!voices.length && supported()) voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length && hasBrowserSpeech()) voices = window.speechSynthesis.getVoices() || [];
       var prefs = { ru: ['ru-ru', 'ru'], az: ['az-az', 'az', 'tr-tr', 'tr'], tr: ['tr-tr', 'tr'], en: ['en-us', 'en-gb', 'en'] };
       var targets = prefs[lang] || ['en-us', 'en'];
       for (var t = 0; t < targets.length; t++) {
@@ -404,41 +412,96 @@
       if (cur) out.push(cur);
       return out;
     }
+    function finish(id) {
+      if (speakingId !== id) return;
+      speakingId = null; audioEl = null;
+      var cb = onEndCb; onEndCb = null;
+      if (cb) cb();
+    }
     function stop() {
-      if (supported()) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (abortCtrl) { try { abortCtrl.abort(); } catch (e) {} abortCtrl = null; }
+      if (audioEl) { try { audioEl.onended = null; audioEl.onerror = null; audioEl.pause(); audioEl.currentTime = 0; } catch (e) {} audioEl = null; }
+      if (hasBrowserSpeech()) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       speakingId = null;
       if (onEndCb) { var cb = onEndCb; onEndCb = null; cb(); }
     }
+    function playUrl(url, id, onStart) {
+      if (speakingId !== id) return;
+      var a = new Audio(url);
+      audioEl = a;
+      a.onended = function () { finish(id); };
+      a.onerror = function () { finish(id); };
+      if (onStart) onStart();
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { finish(id); });
+    }
+    function speakBrowser(clean, lang, id, onStart) {
+      if (speakingId !== id) return;
+      if (!hasBrowserSpeech()) { finish(id); return; }
+      var chunks = splitChunks(clean), voice = pickVoice(lang), langMap = { ru: 'ru-RU', az: 'az-AZ', en: 'en-US', tr: 'tr-TR' }, idx = 0;
+      if (onStart) onStart();
+      var next = function () {
+        if (speakingId !== id) return;
+        if (idx >= chunks.length) { finish(id); return; }
+        var u = new SpeechSynthesisUtterance(chunks[idx++]);
+        u.lang = (voice && voice.lang) || langMap[lang] || 'ru-RU';
+        if (voice) u.voice = voice;
+        u.rate = 1.02; u.onend = next;
+        u.onerror = function () { finish(id); };
+        try { window.speechSynthesis.speak(u); } catch (e) { stop(); }
+      };
+      next();
+    }
     return {
       setEnabled: function (v) { isEnabled = Boolean(v); if (!isEnabled) stop(); },
+      setUseServer: function (v) { useServer = Boolean(v && endpointUrl); },
       isSupported: supported,
       isAutoRead: function () { return supported() && autoRead; },
       toggleAutoRead: function () { autoRead = !autoRead; writeFlag(TTS_AUTO_KEY, autoRead); if (!autoRead) stop(); return autoRead; },
       stop: stop,
-      speak: function (mdText, lang, onEnd) {
+      speak: function (mdText, lang, onEnd, onLoading, onStart) {
         if (!supported()) { if (onEnd) onEnd(); return false; }
         var clean = stripMarkdown(mdText);
         if (!clean) { if (onEnd) onEnd(); return false; }
         stop();
-        var id = String(Date.now());
+        var id = String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6);
         speakingId = id;
         onEndCb = onEnd || null;
-        var chunks = splitChunks(clean);
-        var voice = pickVoice(lang);
-        var langMap = { ru: 'ru-RU', az: 'az-AZ', en: 'en-US', tr: 'tr-TR' };
-        var idx = 0;
-        var next = function () {
-          if (speakingId !== id) return;
-          if (idx >= chunks.length) { speakingId = null; var cb = onEndCb; onEndCb = null; if (cb) cb(); return; }
-          var u = new SpeechSynthesisUtterance(chunks[idx++]);
-          u.lang = (voice && voice.lang) || langMap[lang] || 'ru-RU';
-          if (voice) u.voice = voice;
-          u.rate = 1.02;
-          u.onend = next;
-          u.onerror = function () { speakingId = null; var cb = onEndCb; onEndCb = null; if (cb) cb(); };
-          try { window.speechSynthesis.speak(u); } catch (e) { stop(); }
-        };
-        next();
+        if (useServer && endpointUrl) {
+          var key = (lang || 'auto') + '|' + clean;
+          var cached = blobCache.get(key);
+          if (cached) { playUrl(cached, id, onStart); return true; }
+          if (onLoading) onLoading();
+          abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          fetch(endpointUrl, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'audio/wav' },
+            signal: abortCtrl ? abortCtrl.signal : undefined,
+            body: JSON.stringify({ text: clean.slice(0, 2500), lang: lang || 'auto' })
+          }).then(function (r) {
+            var ct = String(r.headers.get('content-type') || '').toLowerCase();
+            if (!r.ok || ct.indexOf('audio/') === -1) throw new Error('Neural TTS unavailable');
+            return r.blob();
+          }).then(function (blob) {
+            abortCtrl = null;
+            if (speakingId !== id) return;
+            var objUrl = URL.createObjectURL(blob);
+            blobCache.set(key, objUrl);
+            if (blobCache.size > 20) {
+              var k0 = blobCache.keys().next().value;
+              try { URL.revokeObjectURL(blobCache.get(k0)); } catch (e) {}
+              blobCache.delete(k0);
+            }
+            playUrl(objUrl, id, onStart);
+          }).catch(function (err) {
+            abortCtrl = null;
+            if (speakingId !== id) return;
+            if (err && err.name === 'AbortError') { finish(id); return; }
+            speakBrowser(clean, lang, id, onStart);
+          });
+          return true;
+        }
+        speakBrowser(clean, lang, id, onStart);
         return true;
       }
     };
@@ -502,7 +565,7 @@
     }
 
     var soundFx = createSoundFX(soundEnabled);
-    var tts = createTTS(ttsEnabled);
+    var tts = createTTS(ttsEnabled, ttsUrl);
 
     var host = document.createElement('div');
     host.id = 'ai-widget-host';
@@ -791,6 +854,10 @@
               if (activeSpeakBtn === lBtn) activeSpeakBtn = null;
               lBtn.classList.remove('speaking');
               lBtn.innerHTML = ICONS.ttsOn + '<span>' + escapeHtml(getT().listenLabel) + '</span>';
+            }, function () {
+              lBtn.innerHTML = ICONS.stop + '<span>…</span>';
+            }, function () {
+              lBtn.innerHTML = ICONS.stop + '<span>' + escapeHtml(getT().stopListenLabel) + '</span>';
             });
           });
           act.appendChild(lBtn);
@@ -1095,6 +1162,7 @@
             if (cfg.voice === undefined && attr('data-voice') === null) voiceEnabled = Boolean(rc.features.voice);
             if (cfg.sound === undefined && attr('data-sound') === null) { soundEnabled = Boolean(rc.features.sound); soundFx.setEnabled(soundEnabled); }
             if (cfg.tts === undefined && attr('data-tts') === null) { ttsEnabled = Boolean(rc.features.tts); tts.setEnabled(ttsEnabled); }
+            if (rc.features.serverTts !== undefined) { tts.setUseServer(Boolean(rc.features.serverTts)); }
             if (rc.features.maxRecordSeconds) maxRecordSeconds = rc.features.maxRecordSeconds;
           }
           if (rc.copy && typeof rc.copy === 'object') remoteCopy = rc.copy;

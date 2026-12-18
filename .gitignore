@@ -13,6 +13,14 @@ data/*.json
 npm-debug.log*
 node_modules/
 
+# Python Neural TTS runtime & downloaded model weights
+tts-service/.venv/
+tts-service/venv/
+tts-service/cache/
+tts-service/engines/
+tts-service/__pycache__/
+tts-service/**/*.pyc
+
 # OS files
 .DS_Store
 Thumbs.db

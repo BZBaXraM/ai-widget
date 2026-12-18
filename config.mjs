@@ -291,6 +291,7 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     trustProxy: parseBool(env.TRUST_PROXY, false),
     rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 20, { min: 1, max: 600 }),
     rateLimitSttRpm: parsePositiveInt(env.RATE_LIMIT_STT_RPM, 10, { min: 1, max: 300 }),
+    rateLimitTtsRpm: parsePositiveInt(env.RATE_LIMIT_TTS_RPM, 20, { min: 1, max: 600 }),
 
     brandName,
     badge,
@@ -312,9 +313,33 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     soundEnabled: parseBool(env.SOUND_ENABLED, true),
     voiceMaxSeconds: parsePositiveInt(env.VOICE_MAX_SECONDS, 60, { min: 5, max: 180 }),
 
+    ttsServiceUrl: (env.TTS_SERVICE_URL || fileCfg.ttsServiceUrl || '').trim().replace(/\/$/, ''),
+    ttsTimeoutMs: parsePositiveInt(env.TTS_TIMEOUT_MS, 60000, { min: 5000, max: 180000 }),
+    ttsLangUrls: {
+      az: (env.TTS_AZ_URL || fileCfg.ttsAzUrl || '').trim().replace(/\/$/, ''),
+      en: (env.TTS_EN_URL || fileCfg.ttsEnUrl || '').trim().replace(/\/$/, ''),
+      tr: (env.TTS_TR_URL || fileCfg.ttsTrUrl || '').trim().replace(/\/$/, ''),
+      ru: (env.TTS_RU_URL || fileCfg.ttsRuUrl || '').trim().replace(/\/$/, ''),
+    },
+    ttsVoices: {
+      azSpeed: Number(env.TTS_AZ_SPEED || fileCfg.ttsAzSpeed || 1.0) || 1.0,
+      enSpeed: Number(env.TTS_EN_SPEED || fileCfg.ttsEnSpeed || 1.0) || 1.0,
+      trSpeaker: (env.TTS_TR_SPEAKER || fileCfg.ttsTrSpeaker || 'Chandra MacFarland').trim(),
+      trSpeed: Number(env.TTS_TR_SPEED || fileCfg.ttsTrSpeed || 1.2) || 1.2,
+      ruSpeaker: (env.TTS_RU_SPEAKER || fileCfg.ttsRuSpeaker || 'xenia').trim(),
+      ruSampleRate: parsePositiveInt(env.TTS_RU_SAMPLE_RATE, 24000, { min: 8000, max: 48000 }),
+    },
+
     copy: mergeCopy(fileCfg.copy),
     intentRules,
   };
+}
+
+export function hasNeuralTtsConfigured(cfg) {
+  if (!cfg || !cfg.ttsEnabled) return false;
+  if (cfg.ttsServiceUrl) return true;
+  const u = cfg.ttsLangUrls || {};
+  return Boolean(u.az || u.en || u.tr || u.ru);
 }
 
 export function getPublicConfig(cfg) {
@@ -332,6 +357,7 @@ export function getPublicConfig(cfg) {
       voice: Boolean(cfg.voiceEnabled),
       serverStt: Boolean(cfg.voiceEnabled && cfg.groqApiKey),
       tts: Boolean(cfg.ttsEnabled),
+      serverTts: hasNeuralTtsConfigured(cfg),
       sound: Boolean(cfg.soundEnabled),
       maxRecordSeconds: cfg.voiceMaxSeconds,
     },

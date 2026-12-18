@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, getPublicConfig } from '../config.mjs';
 import { SiteKnowledgeBase, detectLanguage, tokenize } from '../rag.mjs';
 import { decodeHtmlEntities, extractMainContent } from '../crawler.mjs';
-import { createAssistantApp, SlidingWindowLimiter } from '../server.mjs';
+import { createAssistantApp, SlidingWindowLimiter, stripMarkdownForSpeech } from '../server.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -161,15 +161,44 @@ describe('server.mjs HTTP API', () => {
         COMPANY_NAME: 'Acme Corp',
         RATE_LIMIT_CHAT_RPM: '5',
         RATE_LIMIT_STT_RPM: '5',
+        RATE_LIMIT_TTS_RPM: '10',
+        TTS_SERVICE_URL: 'http://tts.local:5050',
+        TTS_RU_URL: 'http://ru-tts.local:8080/get_audio_file',
+        TTS_TR_SPEAKER: 'Chandra MacFarland',
+        TTS_RU_SPEAKER: 'xenia',
       },
     });
 
-    const mockFetch = async (url) => {
-      if (String(url).includes('/audio/transcriptions')) {
+    const mockWav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(64, 7)]);
+    let ttsCalls = 0;
+
+    const mockFetch = async (url, opts) => {
+      const urlStr = String(url);
+      if (urlStr.includes('/audio/transcriptions')) {
         return new Response(
           JSON.stringify({ text: 'Какие у вас контакты?', language: 'ru', duration: 2.1 }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
+      }
+      if (urlStr.includes('ru-tts.local:8080/get_audio_file')) {
+        ttsCalls += 1;
+        assert.ok(urlStr.includes('speaker=xenia'));
+        return new Response(mockWav, {
+          status: 200,
+          headers: { 'Content-Type': 'audio/wav', 'X-TTS-Engine': 'silero-v3_1-ru' },
+        });
+      }
+      if (urlStr.includes('tts.local:5050/synthesize')) {
+        ttsCalls += 1;
+        const body = JSON.parse(opts.body);
+        const engine = body.lang === 'tr' ? 'coqui-xtts-v2-tr' : `inflect-micro-v2-${body.lang}`;
+        if (body.lang === 'tr') {
+          assert.equal(body.speaker, 'Chandra MacFarland');
+        }
+        return new Response(mockWav, {
+          status: 200,
+          headers: { 'Content-Type': 'audio/wav', 'X-TTS-Engine': engine },
+        });
       }
       return new Response(
         JSON.stringify({
@@ -270,5 +299,65 @@ describe('server.mjs HTTP API', () => {
     const data = await ok.json();
     assert.equal(data.text, 'Какие у вас контакты?');
     assert.equal(data.language, 'ru');
+  });
+
+  it('routes POST /api/tts by language (AZ/EN Inflect, TR XTTS, RU Silero) with LRU cache', async () => {
+    assert.equal(stripMarkdownForSpeech('**Привет** [сайт](https://example.com) `ok`'), 'Привет сайт ok');
+
+    const bad = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '   ', lang: 'az' }),
+    });
+    assert.equal(bad.status, 400);
+
+    // AZ -> Inflect_Micro_v2_Azerbaijan
+    const azRes = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Salam, necəsiniz?', lang: 'az' }),
+    });
+    assert.equal(azRes.status, 200);
+    assert.equal(azRes.headers.get('content-type'), 'audio/wav');
+    assert.equal(azRes.headers.get('x-tts-engine'), 'inflect-micro-v2-az');
+    assert.equal(azRes.headers.get('x-tts-cache'), 'MISS');
+    const azBytes = new Uint8Array(await azRes.arrayBuffer());
+    assert.ok(azBytes.length > 44);
+
+    // Repeat AZ -> cache HIT
+    const azHit = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Salam, necəsiniz?', lang: 'az' }),
+    });
+    assert.equal(azHit.status, 200);
+    assert.equal(azHit.headers.get('x-tts-cache'), 'HIT');
+
+    // EN -> Inflect_Micro_v2_Azerbaijan (EnVoice)
+    const enRes = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Hello from Flazer!', lang: 'en' }),
+    });
+    assert.equal(enRes.status, 200);
+    assert.equal(enRes.headers.get('x-tts-engine'), 'inflect-micro-v2-en');
+
+    // TR -> Coqui XTTS v2
+    const trRes = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Merhaba, nasıl yardımcı olabilirim?', lang: 'tr' }),
+    });
+    assert.equal(trRes.status, 200);
+    assert.equal(trRes.headers.get('x-tts-engine'), 'coqui-xtts-v2-tr');
+
+    // RU -> zxcq544/russian_text_to_speech GET /get_audio_file compatibility
+    const ruRes = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Здравствуйте! Чем помочь?', lang: 'ru' }),
+    });
+    assert.equal(ruRes.status, 200);
+    assert.equal(ruRes.headers.get('x-tts-engine'), 'silero-v3_1-ru');
   });
 });

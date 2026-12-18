@@ -435,13 +435,19 @@
   function SpeechTTS(options) {
     options = options || {};
     this.enabled = options.enabled !== false;
+    this.useServer = Boolean(options.useServer);
+    this.serverUrl = options.serverUrl || '/api/tts';
+    this.credentials = options.credentials || 'same-origin';
     this.autoRead = readFlag(TTS_AUTO_KEY, false);
     this.speakingId = null;
     this.voices = [];
     this._onStopCallback = null;
+    this._audio = null;
+    this._abort = null;
+    this._blobCache = new Map();
 
     var self = this;
-    if (this.isSupported()) {
+    if (this._hasBrowserSpeech()) {
       var loadVoices = function () {
         try {
           self.voices = global.speechSynthesis.getVoices() || [];
@@ -456,8 +462,12 @@
     }
   }
 
+  SpeechTTS.prototype._hasBrowserSpeech = function () {
+    return typeof global.speechSynthesis !== 'undefined' && typeof global.SpeechSynthesisUtterance !== 'undefined';
+  };
+
   SpeechTTS.prototype.isSupported = function () {
-    return this.enabled && typeof global.speechSynthesis !== 'undefined' && typeof global.SpeechSynthesisUtterance !== 'undefined';
+    return this.enabled && (this.useServer || this._hasBrowserSpeech());
   };
 
   SpeechTTS.prototype.isAutoRead = function () {
@@ -476,7 +486,7 @@
   };
 
   SpeechTTS.prototype._pickVoice = function (lang) {
-    if (!this.voices.length && this.isSupported()) {
+    if (!this.voices.length && this._hasBrowserSpeech()) {
       this.voices = global.speechSynthesis.getVoices() || [];
     }
     var prefs = {
@@ -498,8 +508,33 @@
     return null;
   };
 
+  SpeechTTS.prototype._cachePut = function (key, url) {
+    this._blobCache.set(key, url);
+    if (this._blobCache.size > 20) {
+      var oldest = this._blobCache.keys().next().value;
+      var oldUrl = this._blobCache.get(oldest);
+      this._blobCache.delete(oldest);
+      if (oldUrl && global.URL && global.URL.revokeObjectURL) {
+        try { global.URL.revokeObjectURL(oldUrl); } catch (e) {}
+      }
+    }
+  };
+
   SpeechTTS.prototype.stop = function () {
-    if (this.isSupported()) {
+    if (this._abort) {
+      try { this._abort.abort(); } catch (e) {}
+      this._abort = null;
+    }
+    if (this._audio) {
+      try {
+        this._audio.onended = null;
+        this._audio.onerror = null;
+        this._audio.pause();
+        this._audio.currentTime = 0;
+      } catch (e) {}
+      this._audio = null;
+    }
+    if (this._hasBrowserSpeech()) {
       try {
         global.speechSynthesis.cancel();
       } catch (e) {}
@@ -510,6 +545,65 @@
       this._onStopCallback = null;
       cb();
     }
+  };
+
+  SpeechTTS.prototype._finish = function (id) {
+    if (this.speakingId !== id) return;
+    this.speakingId = null;
+    this._audio = null;
+    var cb = this._onStopCallback;
+    this._onStopCallback = null;
+    if (cb) cb();
+  };
+
+  SpeechTTS.prototype._playObjectUrl = function (objectUrl, id, opts) {
+    if (this.speakingId !== id) return;
+    var self = this;
+    var audio = new global.Audio(objectUrl);
+    this._audio = audio;
+    audio.onended = function () { self._finish(id); };
+    audio.onerror = function () { self._finish(id); };
+    if (opts.onStart) opts.onStart();
+    var p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () { self._finish(id); });
+    }
+  };
+
+  SpeechTTS.prototype._speakBrowser = function (clean, lang, id, opts) {
+    if (this.speakingId !== id) return false;
+    if (!this._hasBrowserSpeech()) {
+      this._finish(id);
+      return false;
+    }
+    var chunks = splitSpeechChunks(clean, 220);
+    var voice = this._pickVoice(lang);
+    var langMap = { ru: 'ru-RU', az: 'az-AZ', en: 'en-US', tr: 'tr-TR' };
+    var self = this;
+
+    if (opts.onStart) opts.onStart();
+
+    var idx = 0;
+    var speakNext = function () {
+      if (self.speakingId !== id) return;
+      if (idx >= chunks.length) {
+        self._finish(id);
+        return;
+      }
+      var utt = new global.SpeechSynthesisUtterance(chunks[idx++]);
+      utt.lang = (voice && voice.lang) || langMap[lang] || 'ru-RU';
+      if (voice) utt.voice = voice;
+      utt.rate = 1.02;
+      utt.onend = speakNext;
+      utt.onerror = function () { self._finish(id); };
+      try {
+        global.speechSynthesis.speak(utt);
+      } catch (e) {
+        self.stop();
+      }
+    };
+    speakNext();
+    return true;
   };
 
   SpeechTTS.prototype.speak = function (text, lang, opts) {
@@ -525,46 +619,60 @@
     }
 
     this.stop();
-    var id = opts.id || String(Date.now());
+    var id = opts.id || String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6);
     this.speakingId = id;
     this._onStopCallback = opts.onEnd || null;
 
-    var chunks = splitSpeechChunks(clean, 220);
-    var voice = this._pickVoice(lang);
-    var langMap = { ru: 'ru-RU', az: 'az-AZ', en: 'en-US', tr: 'tr-TR' };
     var self = this;
-
-    if (opts.onStart) opts.onStart();
-
-    var idx = 0;
-    var speakNext = function () {
-      if (self.speakingId !== id) return;
-      if (idx >= chunks.length) {
-        self.speakingId = null;
-        var cb = self._onStopCallback;
-        self._onStopCallback = null;
-        if (cb) cb();
-        return;
+    if (this.useServer && this.serverUrl) {
+      var cacheKey = (lang || 'auto') + '|' + clean;
+      var cachedUrl = this._blobCache.get(cacheKey);
+      if (cachedUrl) {
+        this._playObjectUrl(cachedUrl, id, opts);
+        return true;
       }
-      var utt = new global.SpeechSynthesisUtterance(chunks[idx++]);
-      utt.lang = (voice && voice.lang) || langMap[lang] || 'ru-RU';
-      if (voice) utt.voice = voice;
-      utt.rate = 1.02;
-      utt.onend = speakNext;
-      utt.onerror = function () {
-        self.speakingId = null;
-        var cb = self._onStopCallback;
-        self._onStopCallback = null;
-        if (cb) cb();
-      };
-      try {
-        global.speechSynthesis.speak(utt);
-      } catch (e) {
-        self.stop();
-      }
-    };
-    speakNext();
-    return true;
+
+      if (opts.onLoading) opts.onLoading();
+      else if (opts.onStart) opts.onStart();
+
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      this._abort = ctrl;
+
+      fetch(this.serverUrl, {
+        method: 'POST',
+        credentials: this.credentials,
+        headers: { 'Content-Type': 'application/json', Accept: 'audio/wav' },
+        signal: ctrl ? ctrl.signal : undefined,
+        body: JSON.stringify({ text: clean.slice(0, 2500), lang: lang || 'auto' }),
+      })
+        .then(function (res) {
+          var ct = String(res.headers.get('content-type') || '').toLowerCase();
+          if (!res.ok || ct.indexOf('audio/') === -1) {
+            throw new Error('Neural TTS unavailable');
+          }
+          return res.blob();
+        })
+        .then(function (blob) {
+          self._abort = null;
+          if (self.speakingId !== id) return;
+          var url = global.URL.createObjectURL(blob);
+          self._cachePut(cacheKey, url);
+          self._playObjectUrl(url, id, opts);
+        })
+        .catch(function (err) {
+          self._abort = null;
+          if (self.speakingId !== id) return;
+          if (err && err.name === 'AbortError') {
+            self._finish(id);
+            return;
+          }
+          // Seamless fallback to browser SpeechSynthesis if neural TTS node is offline
+          self._speakBrowser(clean, lang, id, opts);
+        });
+      return true;
+    }
+
+    return this._speakBrowser(clean, lang, id, opts);
   };
 
   global.AIWidgetAudio = {

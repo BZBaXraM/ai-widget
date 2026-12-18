@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, getPublicConfig } from './config.mjs';
+import { loadConfig, getPublicConfig, hasNeuralTtsConfigured } from './config.mjs';
 import { crawlSite } from './crawler.mjs';
 import { SiteKnowledgeBase, detectLanguage } from './rag.mjs';
 
@@ -10,6 +10,23 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_STT_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_TTS_TEXT_CHARS = 2500;
+const TTS_CACHE_MAX_ITEMS = 32;
+const TTS_CACHE_MAX_BYTES = 20 * 1024 * 1024;
+
+export function stripMarkdownForSpeech(md) {
+  return String(md || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[*_~>|]/g, ' ')
+    .replace(/^\s*[-•]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 const MIME_TO_EXT = {
   'audio/webm': 'webm',
@@ -107,7 +124,33 @@ export function createAssistantApp({
 } = {}) {
   const cfg = config || loadConfig({ baseDir: __dirname });
   const limiter = new SlidingWindowLimiter(60_000);
+  const ttsCache = new Map(); // key -> { buf, engine, lang }
+  let ttsCacheBytes = 0;
   const startedAt = Date.now();
+
+  function ttsCacheGet(key) {
+    const entry = ttsCache.get(key);
+    if (!entry) return null;
+    ttsCache.delete(key);
+    ttsCache.set(key, entry);
+    return entry;
+  }
+
+  function ttsCacheSet(key, entry) {
+    if (entry.buf.length > TTS_CACHE_MAX_BYTES / 2) return;
+    if (ttsCache.has(key)) {
+      ttsCacheBytes -= ttsCache.get(key).buf.length;
+      ttsCache.delete(key);
+    }
+    ttsCache.set(key, entry);
+    ttsCacheBytes += entry.buf.length;
+    while (ttsCache.size > TTS_CACHE_MAX_ITEMS || ttsCacheBytes > TTS_CACHE_MAX_BYTES) {
+      const oldestKey = ttsCache.keys().next().value;
+      const oldest = ttsCache.get(oldestKey);
+      ttsCache.delete(oldestKey);
+      ttsCacheBytes -= oldest ? oldest.buf.length : 0;
+    }
+  }
 
   let kb = initialKnowledge ? makeKb(initialKnowledge) : null;
   let crawlingPromise = null;
@@ -290,6 +333,95 @@ export function createAssistantApp({
     }
   }
 
+  async function callNeuralTts(text, lang) {
+    const langOverride = cfg.ttsLangUrls?.[lang] || '';
+    const baseUrl = langOverride || cfg.ttsServiceUrl || '';
+    if (!baseUrl) {
+      const err = new Error('Neural TTS service is not configured');
+      err.statusCode = 503;
+      throw err;
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), cfg.ttsTimeoutMs || 60_000);
+    try {
+      let res;
+      let defaultEngine = lang === 'az'
+        ? 'inflect-micro-v2-az'
+        : lang === 'en'
+          ? 'inflect-micro-v2-en'
+          : lang === 'tr'
+            ? 'coqui-xtts-v2-tr'
+            : 'silero-v3_1-ru';
+
+      // Direct compatibility with standalone zxcq544/russian_text_to_speech GET /get_audio_file
+      if (lang === 'ru' && /\/get_audio_file$/i.test(baseUrl)) {
+        const u = new URL(baseUrl);
+        u.searchParams.set('words', text);
+        u.searchParams.set('speaker', cfg.ttsVoices?.ruSpeaker || 'xenia');
+        u.searchParams.set('sample_rate', String(cfg.ttsVoices?.ruSampleRate || 24000));
+        res = await fetchImpl(u.toString(), { method: 'GET', signal: ctrl.signal });
+      } else {
+        const endpoint = /\/synthesize$/i.test(baseUrl) ? baseUrl : `${baseUrl}/synthesize`;
+        const payload = { text, lang };
+        if (lang === 'az') payload.speed = cfg.ttsVoices?.azSpeed || 1.0;
+        if (lang === 'en') payload.speed = cfg.ttsVoices?.enSpeed || 1.0;
+        if (lang === 'tr') {
+          payload.speaker = cfg.ttsVoices?.trSpeaker || 'Chandra MacFarland';
+          payload.speed = cfg.ttsVoices?.trSpeed || 1.2;
+        }
+        if (lang === 'ru') {
+          payload.speaker = cfg.ttsVoices?.ruSpeaker || 'xenia';
+          payload.sample_rate = cfg.ttsVoices?.ruSampleRate || 24000;
+        }
+        res = await fetchImpl(endpoint, {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', Accept: 'audio/wav, application/octet-stream' },
+          body: JSON.stringify(payload),
+        });
+      }
+
+      if (!res.ok) {
+        let detail = `TTS upstream HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.detail || errJson?.error) detail = String(errJson.detail || errJson.error);
+        } catch {}
+        const err = new Error(detail);
+        err.statusCode = res.status >= 400 && res.status < 500 ? res.status : 502;
+        throw err;
+      }
+
+      const arrBuf = await res.arrayBuffer();
+      const buf = Buffer.from(arrBuf);
+      if (buf.length < 44) {
+        const err = new Error('TTS upstream returned empty audio');
+        err.statusCode = 502;
+        throw err;
+      }
+
+      return {
+        buf,
+        contentType: res.headers.get('content-type') || 'audio/wav',
+        engine: res.headers.get('x-tts-engine') || defaultEngine,
+        lang,
+      };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        const timeoutErr = new Error('TTS synthesis timed out');
+        timeoutErr.statusCode = 504;
+        throw timeoutErr;
+      }
+      if (!err.statusCode) {
+        err.statusCode = 503;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   function getStatusPayload() {
     const k = kb?.knowledge;
     return {
@@ -306,6 +438,13 @@ export function createAssistantApp({
       sttModel: cfg.groqSttModel,
       hasApiKey: Boolean(cfg.groqApiKey),
       voiceReady: Boolean(cfg.voiceEnabled && cfg.groqApiKey),
+      ttsReady: hasNeuralTtsConfigured(cfg),
+      ttsEngines: {
+        az: 'HuseynliIlqar/Inflect_Micro_v2_Azerbaijan',
+        en: 'HuseynliIlqar/Inflect_Micro_v2_Azerbaijan',
+        tr: 'muhammedsaban/coqui-xtts-v2-turkish-local',
+        ru: 'zxcq544/russian_text_to_speech',
+      },
       brandName: cfg.brandName,
     };
   }
@@ -457,6 +596,69 @@ export function createAssistantApp({
       }
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/tts') {
+      if (!cfg.ttsEnabled) {
+        return sendJson(req, res, 403, { error: 'TTS is disabled' });
+      }
+      if (!hasNeuralTtsConfigured(cfg)) {
+        return sendJson(req, res, 503, { error: 'Neural TTS service is not configured', fallback: 'browser' });
+      }
+      const ip = getClientIp(req, cfg.trustProxy);
+      const rl = limiter.check(`tts:${ip}`, cfg.rateLimitTtsRpm);
+      if (!rl.allowed) {
+        return sendJson(
+          req,
+          res,
+          429,
+          { error: 'Too many TTS requests. Please wait a moment.' },
+          { 'Retry-After': String(rl.retryAfterSec) }
+        );
+      }
+
+      try {
+        const body = await readJsonBody(req, 32 * 1024);
+        const rawText = typeof body.text === 'string' ? body.text : '';
+        const cleanText = stripMarkdownForSpeech(rawText).slice(0, MAX_TTS_TEXT_CHARS).trim();
+        if (!cleanText) {
+          return sendJson(req, res, 400, { error: 'Text is required for TTS' });
+        }
+
+        const lang = detectLanguage(cleanText, body.lang || 'auto', cfg.defaultLang);
+        const cacheKey = `${lang}|${cleanText}`;
+        const cached = ttsCacheGet(cacheKey);
+        if (cached) {
+          setCorsHeaders(req, res);
+          res.writeHead(200, {
+            'Content-Type': cached.contentType || 'audio/wav',
+            'Content-Length': cached.buf.length,
+            'X-TTS-Engine': cached.engine,
+            'X-TTS-Lang': cached.lang,
+            'X-TTS-Cache': 'HIT',
+            'Cache-Control': 'private, max-age=3600',
+          });
+          res.end(cached.buf);
+          return;
+        }
+
+        const audio = await callNeuralTts(cleanText, lang);
+        ttsCacheSet(cacheKey, audio);
+        setCorsHeaders(req, res);
+        res.writeHead(200, {
+          'Content-Type': audio.contentType || 'audio/wav',
+          'Content-Length': audio.buf.length,
+          'X-TTS-Engine': audio.engine,
+          'X-TTS-Lang': audio.lang,
+          'X-TTS-Cache': 'MISS',
+          'Cache-Control': 'private, max-age=3600',
+        });
+        res.end(audio.buf);
+        return;
+      } catch (err) {
+        const code = err.statusCode || 503;
+        return sendJson(req, res, code, { error: err.message || 'TTS synthesis failed', fallback: 'browser' });
+      }
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/chat') {
       const ip = getClientIp(req, cfg.trustProxy);
       const rl = limiter.check(`chat:${ip}`, cfg.rateLimitChatRpm);
@@ -566,7 +768,7 @@ async function start() {
   app.server.listen(cfg.port, cfg.host, () => {
     console.log(`${cfg.brandName} running at http://${cfg.host}:${cfg.port}`);
     console.log(`Target site for crawling: ${cfg.targetSiteUrl} (links -> ${cfg.publicSiteUrl})`);
-    console.log(`LLM: ${cfg.groqModel} | STT: ${cfg.voiceEnabled ? cfg.groqSttModel : 'disabled'}`);
+    console.log(`LLM: ${cfg.groqModel} | STT: ${cfg.voiceEnabled ? cfg.groqSttModel : 'disabled'} | Neural TTS: ${cfg.ttsServiceUrl || 'browser-only'}`);
   });
 
   const shutdown = (sig) => {

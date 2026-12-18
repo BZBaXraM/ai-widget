@@ -791,7 +791,7 @@
 
         const AudioMod = window.AIWidgetAudio;
         let soundFx = new AudioMod.SoundFX({ enabled: true });
-        let tts = new AudioMod.SpeechTTS({ enabled: true });
+        let tts = new AudioMod.SpeechTTS({ enabled: true, serverUrl: '/api/tts', useServer: false });
         let recorder = null;
         let voiceState = 'idle'; // idle | recording | transcribing
 
@@ -892,10 +892,11 @@
 
           const voiceAllowed = urlParams.get('voice') !== 'false' && appConfig.features.voice !== false;
           const soundAllowed = urlParams.get('sound') !== 'false' && appConfig.features.sound !== false;
-          const ttsAllowed = urlParams.get('tts') !== 'false' && appConfig.features.tts !== false && tts.isSupported();
+          tts.useServer = Boolean(appConfig.features.serverTts);
+          tts.enabled = urlParams.get('tts') !== 'false' && appConfig.features.tts !== false;
+          const ttsAllowed = tts.isSupported();
 
           soundFx.enabled = soundAllowed;
-          tts.enabled = ttsAllowed;
 
           micBtn.style.display = voiceAllowed ? 'grid' : 'none';
           soundBtn.style.display = soundAllowed ? 'grid' : 'none';
@@ -1112,6 +1113,12 @@
                 listenBtn.classList.add('speaking');
                 listenBtn.innerHTML = `${ICONS.stop}<span>${escapeHtml(getCopy().stopListenLabel)}</span>`;
                 tts.speak(content, lang || uiLang, {
+                  onLoading: () => {
+                    listenBtn.innerHTML = `${ICONS.stop}<span>…</span>`;
+                  },
+                  onStart: () => {
+                    listenBtn.innerHTML = `${ICONS.stop}<span>${escapeHtml(getCopy().stopListenLabel)}</span>`;
+                  },
                   onEnd: () => {
                     if (activeSpeakBtn === listenBtn) activeSpeakBtn = null;
                     listenBtn.classList.remove('speaking');
@@ -1185,7 +1192,7 @@
               const langs = Object.entries(st.byLang || {})
                 .map(([k, v]) => `${k.toUpperCase()}:${v}`)
                 .join(' · ');
-              statusText.textContent = `${st.pageCount} стр. (${langs}) · ${st.model}${st.voiceReady ? ' · Voice' : ''}`;
+              statusText.textContent = `${st.pageCount} стр. (${langs}) · ${st.model}${st.voiceReady ? ' · STT' : ''}${st.ttsReady ? ' · Neural TTS' : ''}`;
             } else if (!st.hasApiKey) {
               statusDot.className = 'dot err';
               statusText.textContent = 'Не задан GROQ_API_KEY в .env';

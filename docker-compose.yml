@@ -1,16 +1,40 @@
 services:
+  tts:
+    build:
+      context: ./tts-service
+      dockerfile: Dockerfile
+    container_name: ai-widget-tts
+    restart: unless-stopped
+    environment:
+      COQUI_TOS_AGREED: "1"
+      TTS_DEVICE: ${TTS_DEVICE:-auto}
+      TTS_ENABLED_LANGS: ${TTS_ENABLED_LANGS:-az,en,tr,ru}
+      TTS_PRELOAD_LANGS: ${TTS_PRELOAD_LANGS:-az,en,ru}
+      TTS_AZ_SPEED: ${TTS_AZ_SPEED:-1.0}
+      TTS_EN_SPEED: ${TTS_EN_SPEED:-1.0}
+      TTS_TR_SPEAKER: ${TTS_TR_SPEAKER:-Chandra MacFarland}
+      TTS_TR_SPEED: ${TTS_TR_SPEED:-1.2}
+      TTS_RU_SPEAKER: ${TTS_RU_SPEAKER:-xenia}
+      TTS_RU_SAMPLE_RATE: ${TTS_RU_SAMPLE_RATE:-24000}
+    volumes:
+      - ai-widget-tts-cache:/app/cache
+      - ai-widget-coqui-cache:/root/.local/share/tts
+
   ai-widget:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: ai-widget
     restart: unless-stopped
+    depends_on:
+      - tts
     env_file:
       - path: .env
         required: true
     environment:
       ASSISTANT_HOST: 0.0.0.0
       ASSISTANT_PORT: 3030
+      TTS_SERVICE_URL: http://tts:5050
     ports:
       # Привязка к 127.0.0.1 — безопасна за Nginx/Caddy/PHP-прокси.
       # Для прямого доступа без reverse-proxy замените на "3030:3030".
@@ -22,3 +46,5 @@ services:
 
 volumes:
   ai-widget-data:
+  ai-widget-tts-cache:
+  ai-widget-coqui-cache:

@@ -1,0 +1,24 @@
+# Unified Neural TTS dependencies:
+# - Inflect_Micro_v2_Azerbaijan (AZ + EN)
+# - Coqui XTTS v2 (TR, via coqui-tts for Python 3.11 + PyTorch 2.6+ compatibility)
+# - Silero v3_1_ru (RU, via torch.package + transliterate + num2words)
+
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.7.0
+
+numpy>=1.26,<3
+scipy>=1.13
+soundfile>=0.13
+
+# Inflect_Micro_v2_Azerbaijan (AZ + EN)
+phonemizer>=3.3
+espeakng-loader>=0.2.4
+num2words>=0.5.14
+Unidecode>=1.3.8
+
+# zxcq544/russian_text_to_speech (RU)
+transliterate>=1.10.2
+
+# muhammedsaban/coqui-xtts-v2-turkish-local (TR)
+coqui-tts>=0.25.0
