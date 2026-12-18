@@ -15,10 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && git lfs install \
     && rm -rf /var/lib/apt/lists/*
 
-# Install CPU PyTorch first (keeps image smaller; override with CUDA wheel on GPU servers)
+# Install CPU PyTorch 2.8.x (compatible with Inflect @torch.jit.script, Coqui XTTS v2, and Silero)
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir --index-url ${TORCH_INDEX_URL} torch torchaudio
+    && pip install --no-cache-dir --index-url ${TORCH_INDEX_URL} "torch>=2.6,<2.9" "torchaudio>=2.6,<2.9"
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
@@ -35,6 +35,7 @@ RUN mkdir -p /app/cache
 ENV COQUI_TOS_AGREED=1 \
     INFLECT_AZ_DIR=/app/engines/inflect_az \
     TTS_MODEL_CACHE_DIR=/app/cache \
+    HF_HOME=/app/cache/hf \
     TTS_DEVICE=auto \
     TTS_ENABLED_LANGS=az,en,tr,ru
 

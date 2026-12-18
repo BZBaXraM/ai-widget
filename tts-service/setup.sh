@@ -16,8 +16,8 @@ fi
 source .venv/bin/activate
 pip install --upgrade pip
 
-echo "==> Installing PyTorch + TTS dependencies ..."
-pip install torch torchaudio
+echo "==> Installing PyTorch 2.8.x + TTS dependencies ..."
+pip install "torch>=2.6,<2.9" "torchaudio>=2.6,<2.9"
 pip install -r requirements.txt
 
 if [ ! -d "engines/inflect_az" ]; then

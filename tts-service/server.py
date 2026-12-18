@@ -42,6 +42,14 @@ def _patched_torch_load(*args: Any, **kwargs: Any) -> Any:
 
 torch.load = _patched_torch_load  # type: ignore[assignment]
 
+# Defensive shim for PyTorch 2.10+ where torch.jit.script was removed (used by Inflect commons.py)
+if not hasattr(torch.jit, "script"):
+    def _jit_script_noop(obj: Any = None, *args: Any, **kwargs: Any) -> Any:
+        if obj is None:
+            return lambda fn: fn
+        return obj
+    torch.jit.script = _jit_script_noop  # type: ignore[attr-defined]
+
 BASE_DIR = Path(__file__).resolve().parent
 INFLECT_DIR = Path(os.getenv("INFLECT_AZ_DIR", str(BASE_DIR / "engines" / "inflect_az"))).resolve()
 CACHE_DIR = Path(os.getenv("TTS_MODEL_CACHE_DIR", str(BASE_DIR / "cache"))).resolve()

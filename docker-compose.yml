@@ -7,6 +7,7 @@ services:
     restart: unless-stopped
     environment:
       COQUI_TOS_AGREED: "1"
+      HF_HOME: /app/cache/hf
       TTS_DEVICE: ${TTS_DEVICE:-auto}
       TTS_ENABLED_LANGS: ${TTS_ENABLED_LANGS:-az,en,tr,ru}
       TTS_PRELOAD_LANGS: ${TTS_PRELOAD_LANGS:-az,en,ru}
