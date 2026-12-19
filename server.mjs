@@ -349,9 +349,9 @@ export function createAssistantApp({
       let defaultEngine = lang === 'az'
         ? 'inflect-micro-v2-az'
         : lang === 'en'
-          ? 'inflect-micro-v2-en'
+          ? 'kokoro-82m-en'
           : lang === 'tr'
-            ? 'coqui-xtts-v2-tr'
+            ? 'piper-tr'
             : 'silero-v3_1-ru';
 
       // Direct compatibility with standalone zxcq544/russian_text_to_speech GET /get_audio_file
@@ -365,10 +365,13 @@ export function createAssistantApp({
         const endpoint = /\/synthesize$/i.test(baseUrl) ? baseUrl : `${baseUrl}/synthesize`;
         const payload = { text, lang };
         if (lang === 'az') payload.speed = cfg.ttsVoices?.azSpeed || 1.0;
-        if (lang === 'en') payload.speed = cfg.ttsVoices?.enSpeed || 1.0;
+        if (lang === 'en') {
+          payload.speaker = cfg.ttsVoices?.enVoice || 'af_heart';
+          payload.speed = cfg.ttsVoices?.enSpeed || 1.0;
+        }
         if (lang === 'tr') {
-          payload.speaker = cfg.ttsVoices?.trSpeaker || 'Chandra MacFarland';
-          payload.speed = cfg.ttsVoices?.trSpeed || 1.2;
+          payload.speaker = cfg.ttsVoices?.trSpeaker || 'fahrettin';
+          payload.speed = cfg.ttsVoices?.trSpeed || 1.0;
         }
         if (lang === 'ru') {
           payload.speaker = cfg.ttsVoices?.ruSpeaker || 'xenia';
@@ -441,8 +444,8 @@ export function createAssistantApp({
       ttsReady: hasNeuralTtsConfigured(cfg),
       ttsEngines: {
         az: 'HuseynliIlqar/Inflect_Micro_v2_Azerbaijan',
-        en: 'HuseynliIlqar/Inflect_Micro_v2_Azerbaijan',
-        tr: 'muhammedsaban/coqui-xtts-v2-turkish-local',
+        en: 'hexgrad/Kokoro-82M (kokoro-onnx)',
+        tr: 'rhasspy/piper-voices (tr_TR-fahrettin-medium)',
         ru: 'zxcq544/russian_text_to_speech',
       },
       brandName: cfg.brandName,

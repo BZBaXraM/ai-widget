@@ -164,7 +164,8 @@ describe('server.mjs HTTP API', () => {
         RATE_LIMIT_TTS_RPM: '10',
         TTS_SERVICE_URL: 'http://tts.local:5050',
         TTS_RU_URL: 'http://ru-tts.local:8080/get_audio_file',
-        TTS_TR_SPEAKER: 'Chandra MacFarland',
+        TTS_EN_VOICE: 'af_heart',
+        TTS_TR_SPEAKER: 'fahrettin',
         TTS_RU_SPEAKER: 'xenia',
       },
     });
@@ -191,9 +192,17 @@ describe('server.mjs HTTP API', () => {
       if (urlStr.includes('tts.local:5050/synthesize')) {
         ttsCalls += 1;
         const body = JSON.parse(opts.body);
-        const engine = body.lang === 'tr' ? 'coqui-xtts-v2-tr' : `inflect-micro-v2-${body.lang}`;
+        const engine =
+          body.lang === 'tr'
+            ? 'piper-tr'
+            : body.lang === 'en'
+              ? 'kokoro-82m-en'
+              : `inflect-micro-v2-${body.lang}`;
+        if (body.lang === 'en') {
+          assert.equal(body.speaker, 'af_heart');
+        }
         if (body.lang === 'tr') {
-          assert.equal(body.speaker, 'Chandra MacFarland');
+          assert.equal(body.speaker, 'fahrettin');
         }
         return new Response(mockWav, {
           status: 200,
@@ -301,7 +310,7 @@ describe('server.mjs HTTP API', () => {
     assert.equal(data.language, 'ru');
   });
 
-  it('routes POST /api/tts by language (AZ/EN Inflect, TR XTTS, RU Silero) with LRU cache', async () => {
+  it('routes POST /api/tts by language (AZ Inflect, EN Kokoro, TR Piper, RU Silero) with LRU cache', async () => {
     assert.equal(stripMarkdownForSpeech('**Привет** [сайт](https://example.com) `ok`'), 'Привет сайт ok');
 
     const bad = await fetch(`${baseUrl}/api/tts`, {
@@ -333,23 +342,23 @@ describe('server.mjs HTTP API', () => {
     assert.equal(azHit.status, 200);
     assert.equal(azHit.headers.get('x-tts-cache'), 'HIT');
 
-    // EN -> Inflect_Micro_v2_Azerbaijan (EnVoice)
+    // EN -> Kokoro-82M ONNX
     const enRes = await fetch(`${baseUrl}/api/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: 'Hello from Flazer!', lang: 'en' }),
     });
     assert.equal(enRes.status, 200);
-    assert.equal(enRes.headers.get('x-tts-engine'), 'inflect-micro-v2-en');
+    assert.equal(enRes.headers.get('x-tts-engine'), 'kokoro-82m-en');
 
-    // TR -> Coqui XTTS v2
+    // TR -> Piper ONNX
     const trRes = await fetch(`${baseUrl}/api/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: 'Merhaba, nasıl yardımcı olabilirim?', lang: 'tr' }),
     });
     assert.equal(trRes.status, 200);
-    assert.equal(trRes.headers.get('x-tts-engine'), 'coqui-xtts-v2-tr');
+    assert.equal(trRes.headers.get('x-tts-engine'), 'piper-tr');
 
     // RU -> zxcq544/russian_text_to_speech GET /get_audio_file compatibility
     const ruRes = await fetch(`${baseUrl}/api/tts`, {

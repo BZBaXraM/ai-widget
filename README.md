@@ -9,8 +9,9 @@
 - **Индексация любого сайта (RAG без БД)** — встроенный краулер обходит `sitemap.xml` и внутренние ссылки, очищает вёрстку и строит локальный индекс `data/knowledge.json` (BM25 + intent-буст + точный поиск кодов/артикулов).
 - **Голосовой ввод (Speech-to-Text)** — запись с микрофона в браузере с живым 12-полосным эквалайзером и таймером (до 60 сек), распознавание через **Groq Whisper (`whisper-large-v3-turbo`)** с высокой точностью для русского, азербайджанского, английского и турецкого языков, а также автоматический fallback на браузерный Web Speech API.
 - **Звуковые уведомления и нейросетевая озвучка ответов (Neural TTS)** — мягкие синтезированные звуки интерфейса (Web Audio API, без внешних аудиофайлов) и реалистичная нейросетевая озвучка для всех 4 языков через встроенный сервис `tts-service/` (с автоматическим fallback на браузерный `speechSynthesis`):
-  - **Азербайджанский (`AZ`) и Английский (`EN`)**: [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) (`AzTTS` + `EnVoice`, 24 кГц, лёгкая CPU-модель ~37 МБ).
-  - **Турецкий (`TR`)**: [muhammedsaban/coqui-xtts-v2-turkish-local](https://github.com/muhammedsaban/coqui-xtts-v2-turkish-local) (Coqui XTTS v2, спикер `Chandra MacFarland`).
+  - **Азербайджанский (`AZ`)**: [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) (`AzTTS`, 24 кГц, лёгкая CPU-модель ~37 МБ).
+  - **Английский (`EN`)**: [Kokoro-82M ONNX](https://github.com/thewh1teagle/kokoro-onnx) (`kokoro-onnx`, голос `af_heart`, 24 кГц, быстрый локальный ONNX).
+  - **Турецкий (`TR`)**: [Piper ONNX](https://huggingface.co/rhasspy/piper-voices) (`tr_TR-fahrettin-medium`, также `dfki` / `fettah`, 22.05 кГц, ~63 МБ, сверхбыстрый CPU ONNX).
   - **Русский (`RU`)**: [zxcq544/russian_text_to_speech](https://github.com/zxcq544/russian_text_to_speech) (Silero `v3_1_ru`, `translit` + `num2words`, спикеры `xenia`, `baya`, `aidar`, `kseniya`, `eugene`).
 - **4 языка из коробки (`RU`, `AZ`, `EN`, `TR`)** — автоопределение языка страницы и текста вопроса + ручной переключатель языка в окне чата.
 - **White-label брендинг** — название, логотип/бейдж, фирменные цвета, расположение (справа/слева), приветствие, быстрые подсказки и системный промпт настраиваются через `.env` и `widget.config.json`.
@@ -154,7 +155,7 @@ curl -s http://127.0.0.1:3030/api/status
 
 #### Способ B: Same-origin подключение для PHP-сайта (MODX, WordPress, Bitrix, самописный PHP)
 
-Node.js сервис работает локально на `127.0.0.1:3030` (наружу порт открывать не нужно), а PHP-скрипт безопасно проксирует только чат, статус, конфиг и распознавание голоса.
+Node.js сервис работает локально на `127.0.0.1:3030` (наружу порт открывать не нужно), а PHP-скрипт безопасно проксирует только чат, статус, конфиг, распознавание голоса (STT) и нейросетевую озвучку (TTS).
 
 1. Скопируйте файлы из `integrations/php/` в публичную директорию вашего сайта:
    - `integrations/php/ai-assistant.php` → `/assets/apps/ai-assistant.php`
@@ -176,7 +177,7 @@ Node.js сервис работает локально на `127.0.0.1:3030` (н
 4. Проверьте работу прокси:
    ```bash
    curl -s https://example.com/assets/apps/ai-assistant.php?action=status
-   # Ожидаемый ответ: {"ok":true,"ready":true,"crawling":false,"voiceReady":true}
+   # Ожидаемый ответ: {"ok":true,"ready":true,"crawling":false,"voiceReady":true,"ttsReady":true}
    ```
 5. Добавьте в `robots.txt`:
    ```text
@@ -217,8 +218,9 @@ Node.js сервис работает локально на `127.0.0.1:3030` (н
 | `TTS_SERVICE_URL` | `http://127.0.0.1:5050` | URL единого Python Neural TTS (`http://tts:5050` в Docker; пусто = только браузерный TTS) |
 | `TTS_AZ_URL` / `TTS_EN_URL` / `TTS_TR_URL` / `TTS_RU_URL` | — | Опциональные отдельные URL TTS по языкам (для `RU` поддерживается `GET .../get_audio_file` из `zxcq544/russian_text_to_speech`) |
 | `TTS_RU_SPEAKER` / `TTS_RU_SAMPLE_RATE` | `xenia` / `24000` | Голос Silero (`aidar`, `baya`, `kseniya`, `xenia`, `eugene`) и частота (`8000`, `24000`, `48000`) |
-| `TTS_TR_SPEAKER` / `TTS_TR_SPEED` | `Chandra MacFarland` / `1.2` | Спикер и скорость Coqui XTTS v2 для турецкого |
-| `TTS_AZ_SPEED` / `TTS_EN_SPEED` | `1.0` / `1.0` | Скорость речи Inflect Micro v2 (`0.5–2.0`) |
+| `TTS_EN_VOICE` / `TTS_EN_SPEED` | `af_heart` / `1.0` | Голос и скорость Kokoro-82M ONNX для английского (`af_heart`, `af_bella`, `af_sarah`, `am_adam` и др.) |
+| `TTS_TR_SPEAKER` / `TTS_TR_SPEED` | `fahrettin` / `1.0` | Голос и скорость Piper ONNX для турецкого (`fahrettin`, `dfki`, `fettah`) |
+| `TTS_AZ_SPEED` | `1.0` | Скорость речи Inflect Micro v2 AZ (`0.5–2.0`) |
 | `SOUND_ENABLED` | `true` | Включить звуки интерфейса (Web Audio) |
 | `VOICE_MAX_SECONDS` | `60` | Максимальная длительность голосовой записи (5–180 сек) |
 | `ADMIN_TOKEN` | — | Токен защиты `POST /api/crawl` и `GET /api/pages` |
@@ -283,12 +285,13 @@ cp widget.config.example.json widget.config.json
 
 ## Нейросетевая озвучка (Neural TTS: AZ / EN / TR / RU)
 
-Папка `tts-service/` объединяет три специализированных нейросетевых движка в одном FastAPI-сервисе (порт `5050`) с ленивой загрузкой моделей и LRU-кэшированием WAV:
+Папка `tts-service/` объединяет четыре специализированных локальных нейросетевых движка в одном FastAPI-сервисе (порт `5050`) с предзагрузкой моделей и LRU-кэшированием WAV:
 
 | Язык | Репозиторий / движок | Особенности |
 | :--- | :--- | :--- |
-| **AZ / EN** | [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) | `AzTTS` (`model/`) и `EnVoice` (`model-en/`), 24 кГц, ~37 МБ, работает быстрее реального времени на CPU |
-| **TR** | [muhammedsaban/coqui-xtts-v2-turkish-local](https://github.com/muhammedsaban/coqui-xtts-v2-turkish-local) | Coqui XTTS v2, спикер `Chandra MacFarland`, скорость `1.2`, разбиение длинных текстов по 220 символов |
+| **AZ** | [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) | `AzTTS` (`model/`), 24 кГц, ~37 МБ, работает быстрее реального времени на CPU |
+| **EN** | [Kokoro-82M ONNX](https://github.com/thewh1teagle/kokoro-onnx) | Естественный женский голос `af_heart`, 24 кГц, нормализация телефонов/email/времени/размеров |
+| **TR** | [Piper ONNX (`rhasspy/piper-voices`)](https://huggingface.co/rhasspy/piper-voices) | `tr_TR-fahrettin-medium` (также `dfki`, `fettah`), 22.05 кГц, ~63 МБ, синтез ~0.2–0.5 с на CPU |
 | **RU** | [zxcq544/russian_text_to_speech](https://github.com/zxcq544/russian_text_to_speech) | Silero `v3_1_ru`, `translit` + `num2words`, спикер `xenia` (также `aidar`, `baya`, `kseniya`, `eugene`) |
 
 ### Запуск Neural TTS
@@ -305,7 +308,7 @@ cp widget.config.example.json widget.config.json
   source .venv/bin/activate
   uvicorn server:app --host 127.0.0.1 --port 5050
   ```
-- **Ресурсы и оптимизация:** для `AZ + EN + RU` достаточно ~2 ГБ RAM на CPU; для турецкого `Coqui XTTS v2` рекомендуется от 4–8 ГБ RAM (либо NVIDIA GPU с CUDA). Если какие-то языки не нужны, ограничьте их через `TTS_ENABLED_LANGS=az,en,ru`. Если `tts-service` выключен или `TTS_SERVICE_URL` пуст, виджет автоматически переключается на браузерный `speechSynthesis`.
+- **Ресурсы и оптимизация:** все 4 языка (`AZ + EN + TR + RU`) предзагружаются при старте (`TTS_PRELOAD_LANGS=az,en,tr,ru`), синтезируют речь на CPU за **~0.2–1.5 сек** (с нормализацией телефонов, email, времени, процентов и размеров) и требуют ~1–1.5 ГБ RAM без GPU. Состояние моделей доступно на `GET http://tts:5050/health`. Если какие-то языки не нужны, ограничьте их через `TTS_ENABLED_LANGS=az,en,tr,ru`. Если `tts-service` выключен или `TTS_SERVICE_URL` пуст, виджет автоматически переключается на браузерный `speechSynthesis`.
 
 ---
 

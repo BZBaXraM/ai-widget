@@ -6,20 +6,18 @@ services:
     container_name: ai-widget-tts
     restart: unless-stopped
     environment:
-      COQUI_TOS_AGREED: "1"
-      HF_HOME: /app/cache/hf
       TTS_DEVICE: ${TTS_DEVICE:-auto}
       TTS_ENABLED_LANGS: ${TTS_ENABLED_LANGS:-az,en,tr,ru}
-      TTS_PRELOAD_LANGS: ${TTS_PRELOAD_LANGS:-az,en,ru}
+      TTS_PRELOAD_LANGS: ${TTS_PRELOAD_LANGS:-az,en,tr,ru}
       TTS_AZ_SPEED: ${TTS_AZ_SPEED:-1.0}
+      TTS_EN_VOICE: ${TTS_EN_VOICE:-af_heart}
       TTS_EN_SPEED: ${TTS_EN_SPEED:-1.0}
-      TTS_TR_SPEAKER: ${TTS_TR_SPEAKER:-Chandra MacFarland}
-      TTS_TR_SPEED: ${TTS_TR_SPEED:-1.2}
+      TTS_TR_SPEAKER: ${TTS_TR_SPEAKER:-fahrettin}
+      TTS_TR_SPEED: ${TTS_TR_SPEED:-1.0}
       TTS_RU_SPEAKER: ${TTS_RU_SPEAKER:-xenia}
       TTS_RU_SAMPLE_RATE: ${TTS_RU_SAMPLE_RATE:-24000}
     volumes:
       - ai-widget-tts-cache:/app/cache
-      - ai-widget-coqui-cache:/root/.local/share/tts
 
   ai-widget:
     build:
@@ -48,4 +46,3 @@ services:
 volumes:
   ai-widget-data:
   ai-widget-tts-cache:
-  ai-widget-coqui-cache:

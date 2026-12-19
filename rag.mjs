@@ -87,7 +87,7 @@ export function detectLanguage(text, preferredLang = 'auto', defaultLang = 'ru')
   if (azHints.test(lower)) return 'az';
 
   const trHints =
-    /\b(merhaba|selam|kutu|kutular|ürün|ürünler|iletişim|adres|şirket|hizmet|fiyat|nasıl|nerede|evet|hayır|üretim|sipariş|hakkında)\b/i;
+    /\b(merhaba|selam|kutu|kutular|ürün|ürünler|iletişim|adres|şirket|hizmet|hizmetler|fiyat|fiyatlar|fiyatları|nasıl|nerede|evet|hayır|üretim|sipariş|hakkında|ambalaj|mukavva|oluklu|teslimat|kargo|bilgi|lütfen|teşekkür|çalışma|saatleri|numara|numarası|nedir|nelerdir|istiyorum)\b/i;
   if (trHints.test(lower)) return 'tr';
 
   if (/[ğşçıöüĞŞÇİÖÜ]/.test(sample)) return 'tr';

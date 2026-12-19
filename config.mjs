@@ -323,9 +323,10 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     },
     ttsVoices: {
       azSpeed: Number(env.TTS_AZ_SPEED || fileCfg.ttsAzSpeed || 1.0) || 1.0,
+      enVoice: (env.TTS_EN_VOICE || fileCfg.ttsEnVoice || 'af_heart').trim(),
       enSpeed: Number(env.TTS_EN_SPEED || fileCfg.ttsEnSpeed || 1.0) || 1.0,
-      trSpeaker: (env.TTS_TR_SPEAKER || fileCfg.ttsTrSpeaker || 'Chandra MacFarland').trim(),
-      trSpeed: Number(env.TTS_TR_SPEED || fileCfg.ttsTrSpeed || 1.2) || 1.2,
+      trSpeaker: (env.TTS_TR_SPEAKER || fileCfg.ttsTrSpeaker || 'fahrettin').trim(),
+      trSpeed: Number(env.TTS_TR_SPEED || fileCfg.ttsTrSpeed || 1.0) || 1.0,
       ruSpeaker: (env.TTS_RU_SPEAKER || fileCfg.ttsRuSpeaker || 'xenia').trim(),
       ruSampleRate: parsePositiveInt(env.TTS_RU_SAMPLE_RATE, 24000, { min: 8000, max: 48000 }),
     },

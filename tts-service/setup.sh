@@ -16,12 +16,12 @@ fi
 source .venv/bin/activate
 pip install --upgrade pip
 
-echo "==> Installing PyTorch 2.8.x + TTS dependencies ..."
-pip install "torch>=2.6,<2.9" "torchaudio>=2.6,<2.9"
+echo "==> Installing PyTorch 2.8.x + ONNX Neural TTS dependencies ..."
+pip install "torch>=2.6,<2.9"
 pip install -r requirements.txt
 
 if [ ! -d "engines/inflect_az" ]; then
-  echo "==> Cloning HuseynliIlqar/Inflect_Micro_v2_Azerbaijan (AZ + EN) with Git LFS ..."
+  echo "==> Cloning HuseynliIlqar/Inflect_Micro_v2_Azerbaijan (AZ) with Git LFS ..."
   git lfs install
   mkdir -p engines
   git clone --depth 1 https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan.git engines/inflect_az
