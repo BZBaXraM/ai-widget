@@ -1,0 +1,17 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "ai-widget",
+      "dependencies": {
+        "@elevenlabs/elevenlabs-js": "^2.85.0",
+      },
+    },
+  },
+  "packages": {
+    "@elevenlabs/elevenlabs-js": ["@elevenlabs/elevenlabs-js@2.85.0", "", { "dependencies": { "ws": "^8.18.3" } }, "sha512-Inlk+07nNcZ6eXo8NhnVRmiUtwcdI9xhFJfyB4a1K4oD7obuTVloLO4JY5K1HurBeh+B7Ncf/gw9Bp0LMw7Z4w=="],
+
+    "ws": ["ws@8.23.4", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw=="],
+  }
+}

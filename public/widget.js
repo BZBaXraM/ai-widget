@@ -37,19 +37,17 @@
     if (!document.body || document.getElementById('ai-widget-host')) return;
 
     const lang = detectLang();
-    const initAccent = safeColor(userCfg.accentColor || readAttr('data-accent'), '#2563EB');
-    const initDark = safeColor(userCfg.darkColor || readAttr('data-dark'), '#111827');
-    const initTitle = userCfg.title || readAttr('data-title') || 'AI Assistant';
+    const initAccent = safeColor(userCfg.accentColor || readAttr('data-accent'), '#FFDD00');
+    const initDark = safeColor(userCfg.darkColor || readAttr('data-dark'), '#1B1E23');
+    const initTitle = userCfg.title || readAttr('data-title') || 'Flazer Products';
     const initPosition = (userCfg.position || readAttr('data-position') || 'right').toLowerCase() === 'left' ? 'left' : 'right';
     const initGreeting = userCfg.greeting || readAttr('data-greeting') || '';
     const voiceAttr = userCfg.voice ?? readAttr('data-voice');
     const soundAttr = userCfg.sound ?? readAttr('data-sound');
-    const ttsAttr = userCfg.tts ?? readAttr('data-tts');
 
     const params = new URLSearchParams({ embed: '1', lang });
     if (voiceAttr !== null && voiceAttr !== undefined) params.set('voice', String(voiceAttr));
     if (soundAttr !== null && soundAttr !== undefined) params.set('sound', String(soundAttr));
-    if (ttsAttr !== null && ttsAttr !== undefined) params.set('tts', String(ttsAttr));
     if (userCfg.accentColor || readAttr('data-accent')) params.set('accent', initAccent);
     if (userCfg.darkColor || readAttr('data-dark')) params.set('dark', initDark);
     if (userCfg.title || readAttr('data-title')) params.set('title', initTitle);

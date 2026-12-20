@@ -2,25 +2,33 @@
 declare(strict_types=1);
 
 /**
- * Same-origin PHP proxy for AI Widget Node.js service.
+ * Same-origin PHP proxy for FLAZER AI Voice Sales Manager (assistant/).
  *
- * Supported endpoints:
+ * Supported public endpoints:
  *   GET  ?action=status       -> GET  /api/status (sanitized public payload)
  *   GET  ?action=config       -> GET  /api/config (white-label UI config)
+ *   GET  ?action=catalog&q=.. -> GET  /api/catalog/search (public catalog search & verified contacts)
  *   POST                      -> POST /api/chat
- *   POST ?action=transcribe   -> POST /api/transcribe (Whisper STT audio JSON)
- *   POST ?action=tts          -> POST /api/tts (Neural TTS binary audio/wav)
+ *   POST ?action=session      -> POST /api/session (ElevenLabs ConvAI signed URL / live pipeline config)
+ *   POST ?action=tts          -> POST /api/tts (ElevenLabs Streaming TTS audio/mpeg)
+ *   POST ?action=transcribe   -> POST /api/transcribe (ElevenLabs Scribe v2 STT, JSON base64 or raw audio/*)
+ *   POST ?action=leads        -> POST /api/leads (Order Lead Card FLZ-...)
  *
- * Admin endpoints (/api/crawl, /api/pages) are intentionally NOT exposed.
+ * Admin endpoints (/api/crawl, /api/pages, /api/agent/sync, GET /api/leads) are NOT exposed.
  */
 
-header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow');
 
+$action = isset($_GET['action']) && is_string($_GET['action']) ? strtolower(trim($_GET['action'])) : '';
+if ($action !== 'tts') {
+    header('Content-Type: application/json; charset=UTF-8');
+}
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!in_array($method, ['GET', 'POST'], true)) {
+    header('Content-Type: application/json; charset=UTF-8');
     http_response_code(405);
     echo json_encode(['error' => 'Method not allowed'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -33,6 +41,7 @@ if (!empty($_SERVER['HTTP_ORIGIN']) && !empty($_SERVER['HTTP_HOST'])) {
     $originAuthority = $originHost . ($originPort ? ':' . $originPort : '');
     $serverAuthority = strtolower((string)$_SERVER['HTTP_HOST']);
     if ($originHost !== '' && $originAuthority !== $serverAuthority && $originHost !== preg_replace('/:[0-9]+$/', '', $serverAuthority)) {
+        header('Content-Type: application/json; charset=UTF-8');
         http_response_code(403);
         echo json_encode(['error' => 'Cross-origin requests are not allowed'], JSON_UNESCAPED_UNICODE);
         exit;
@@ -68,12 +77,13 @@ $upstreamBase = rtrim($config['url'], '/');
 $timeout = (int)$config['timeout'];
 
 if (!function_exists('curl_init')) {
+    header('Content-Type: application/json; charset=UTF-8');
     http_response_code(500);
     echo json_encode(['error' => 'PHP cURL extension is required'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-function aiWidgetRequest(string $url, string $method, ?string $jsonBody, int $timeout): array
+function flazerProxyJson(string $url, string $method, ?string $jsonBody, int $timeout): array
 {
     $ch = curl_init($url);
     $headers = ['Accept: application/json'];
@@ -115,14 +125,50 @@ function aiWidgetRequest(string $url, string $method, ?string $jsonBody, int $ti
     ];
 }
 
-$action = isset($_GET['action']) && is_string($_GET['action']) ? strtolower(trim($_GET['action'])) : '';
+function flazerProxyRawPost(string $url, string $body, string $contentType, int $timeout): array
+{
+    $ch = curl_init($url);
+    $headers = ['Content-Type: ' . $contentType];
+    if (!empty($_SERVER['REMOTE_ADDR'])) {
+        $headers[] = 'X-Forwarded-For: ' . $_SERVER['REMOTE_ADDR'];
+    }
 
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => $timeout,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $body,
+        CURLOPT_HTTPHEADER => $headers,
+    ]);
+
+    $responseBody = curl_exec($ch);
+    $curlErr = curl_error($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $respContentType = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    curl_close($ch);
+
+    if ($responseBody === false) {
+        return ['ok' => false, 'status' => 502, 'error' => $curlErr ?: 'Upstream unavailable', 'body' => '', 'contentType' => 'application/json'];
+    }
+
+    return [
+        'ok' => $httpCode >= 200 && $httpCode < 300,
+        'status' => $httpCode > 0 ? $httpCode : 502,
+        'error' => null,
+        'body' => $responseBody,
+        'contentType' => $respContentType ?: 'application/octet-stream',
+    ];
+}
+
+// GET endpoints
 if ($method === 'GET') {
     if ($action === '' || $action === 'status') {
-        $res = aiWidgetRequest($upstreamBase . '/api/status', 'GET', null, 6);
+        $res = flazerProxyJson($upstreamBase . '/api/status', 'GET', null, 6);
         if (!$res['ok']) {
             http_response_code(503);
-            echo json_encode(['ok' => false, 'ready' => false, 'crawling' => false, 'voiceReady' => false, 'ttsReady' => false], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['ok' => false, 'ready' => false, 'crawling' => false, 'voiceReady' => false], JSON_UNESCAPED_UNICODE);
             exit;
         }
         $d = $res['data'];
@@ -131,13 +177,14 @@ if ($method === 'GET') {
             'ready' => !empty($d['ready']) && !empty($d['hasApiKey']),
             'crawling' => !empty($d['crawling']),
             'voiceReady' => !empty($d['voiceReady']),
-            'ttsReady' => !empty($d['ttsReady']),
+            'provider' => $d['provider'] ?? 'elevenlabs',
+            'headerBrand' => $d['headerBrand'] ?? 'Flazer Products',
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
     if ($action === 'config') {
-        $res = aiWidgetRequest($upstreamBase . '/api/config', 'GET', null, 6);
+        $res = flazerProxyJson($upstreamBase . '/api/config', 'GET', null, 6);
         if (!$res['ok']) {
             http_response_code(503);
             echo json_encode(['error' => 'Config unavailable'], JSON_UNESCAPED_UNICODE);
@@ -147,135 +194,96 @@ if ($method === 'GET') {
         exit;
     }
 
+    if ($action === 'catalog') {
+        $q = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
+        $lang = isset($_GET['lang']) && is_string($_GET['lang']) ? trim($_GET['lang']) : 'auto';
+        $intent = isset($_GET['intent']) && is_string($_GET['intent']) ? trim($_GET['intent']) : '';
+        $qs = http_build_query(['q' => $q, 'lang' => $lang, 'intent' => $intent]);
+        $res = flazerProxyJson($upstreamBase . '/api/catalog/search?' . $qs, 'GET', null, 10);
+        http_response_code($res['ok'] ? 200 : ($res['status'] >= 400 ? $res['status'] : 502));
+        echo json_encode($res['data'] ?? ['error' => $res['error'] ?: 'Catalog search unavailable'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+
     http_response_code(400);
     echo json_encode(['error' => 'Unsupported action'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-// POST ?action=transcribe -> Groq Whisper STT via Node.js backend
+// POST ?action=session -> ElevenLabs ConvAI signed WebSocket URL or live pipeline config
+if ($action === 'session') {
+    $raw = file_get_contents('php://input');
+    $res = flazerProxyJson($upstreamBase . '/api/session', 'POST', ($raw !== false && $raw !== '') ? $raw : '{}', 15);
+    http_response_code($res['ok'] ? 200 : ($res['status'] >= 400 ? $res['status'] : 502));
+    echo json_encode($res['data'] ?? ['error' => $res['error'] ?: 'Session unavailable'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+// POST ?action=tts -> ElevenLabs Streaming TTS (returns binary audio/mpeg)
+if ($action === 'tts') {
+    $raw = file_get_contents('php://input');
+    if ($raw === false || strlen($raw) === 0 || strlen($raw) > 32768) {
+        header('Content-Type: application/json; charset=UTF-8');
+        http_response_code(400);
+        echo json_encode(['error' => 'Invalid TTS payload'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $res = flazerProxyRawPost($upstreamBase . '/api/tts', $raw, 'application/json; charset=UTF-8', min(45, $timeout));
+    if (!$res['ok']) {
+        header('Content-Type: application/json; charset=UTF-8');
+        http_response_code($res['status'] >= 400 ? $res['status'] : 502);
+        echo $res['body'] !== '' ? $res['body'] : json_encode(['error' => $res['error'] ?: 'TTS unavailable'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    header('Content-Type: ' . $res['contentType']);
+    header('Content-Length: ' . strlen($res['body']));
+    echo $res['body'];
+    exit;
+}
+
+// POST ?action=leads -> Order Lead Card submission (FLZ-...)
+if ($action === 'leads') {
+    $raw = file_get_contents('php://input');
+    if ($raw === false || strlen($raw) > 65536) {
+        http_response_code(413);
+        echo json_encode(['error' => 'Request body too large'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $res = flazerProxyJson($upstreamBase . '/api/leads', 'POST', $raw ?: '{}', 15);
+    http_response_code($res['ok'] ? 201 : ($res['status'] >= 400 ? $res['status'] : 502));
+    echo json_encode($res['data'] ?? ['error' => $res['error'] ?: 'Lead submission unavailable'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+// POST ?action=transcribe -> ElevenLabs Scribe v2 STT (JSON base64 or raw audio/*)
 if ($action === 'transcribe') {
-    $maxAudioJsonBytes = 14 * 1024 * 1024; // ~10 MB raw audio encoded in base64
+    $maxAudioBytes = 14 * 1024 * 1024;
     $raw = file_get_contents('php://input');
     if ($raw === false || strlen($raw) === 0) {
         http_response_code(400);
         echo json_encode(['error' => 'Empty audio payload'], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    if (strlen($raw) > $maxAudioJsonBytes) {
+    if (strlen($raw) > $maxAudioBytes) {
         http_response_code(413);
         echo json_encode(['error' => 'Audio payload too large (max 10 MB)'], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
-    $input = json_decode($raw, true);
-    if (!is_array($input) || empty($input['audioBase64']) || !is_string($input['audioBase64'])) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Invalid audio JSON payload'], JSON_UNESCAPED_UNICODE);
+    $reqContentType = strtolower(trim((string)($_SERVER['CONTENT_TYPE'] ?? 'application/json')));
+    $langParam = isset($_GET['lang']) && is_string($_GET['lang']) ? strtolower(trim($_GET['lang'])) : '';
+    $qs = $langParam !== '' ? ('?lang=' . rawurlencode($langParam)) : '';
+
+    if (str_contains($reqContentType, 'application/json')) {
+        $res = flazerProxyJson($upstreamBase . '/api/transcribe' . $qs, 'POST', $raw, min(45, $timeout));
+        http_response_code($res['ok'] ? 200 : ($res['status'] >= 400 ? $res['status'] : 502));
+        echo json_encode($res['data'] ?? ['error' => $res['error'] ?: 'Transcription unavailable'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
-    $allowedLangs = ['', 'auto', 'az', 'ru', 'en', 'tr'];
-    $lang = isset($input['lang']) && is_string($input['lang']) ? strtolower(trim($input['lang'])) : '';
-    if (!in_array($lang, $allowedLangs, true)) {
-        $lang = '';
-    }
-
-    $mimeType = isset($input['mimeType']) && is_string($input['mimeType']) ? substr(trim($input['mimeType']), 0, 64) : 'audio/webm';
-
-    $payload = json_encode([
-        'audioBase64' => $input['audioBase64'],
-        'mimeType' => $mimeType,
-        'lang' => $lang,
-    ], JSON_UNESCAPED_UNICODE);
-
-    $res = aiWidgetRequest($upstreamBase . '/api/transcribe', 'POST', $payload ?: '{}', min(45, $timeout));
-    if (!$res['ok']) {
-        http_response_code($res['status'] >= 400 ? $res['status'] : 502);
-        echo json_encode([
-            'error' => $res['error'] ?: 'Voice transcription is temporarily unavailable',
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    $data = $res['data'];
-    echo json_encode([
-        'text' => (string)($data['text'] ?? ''),
-        'language' => $data['language'] ?? null,
-        'duration' => $data['duration'] ?? null,
-    ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-    exit;
-}
-
-// POST ?action=tts -> Neural TTS synthesis (streams binary audio/wav)
-if ($action === 'tts') {
-    $raw = file_get_contents('php://input');
-    if ($raw === false || strlen($raw) === 0 || strlen($raw) > 32768) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Invalid TTS request body', 'fallback' => 'browser'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    $input = json_decode($raw, true);
-    $text = is_array($input) && isset($input['text']) && is_string($input['text']) ? trim($input['text']) : '';
-    if ($text === '') {
-        http_response_code(400);
-        echo json_encode(['error' => 'Text is required', 'fallback' => 'browser'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    $allowedLangs = ['auto', 'az', 'ru', 'en', 'tr'];
-    $lang = is_array($input) && isset($input['lang']) && is_string($input['lang']) ? strtolower(trim($input['lang'])) : 'auto';
-    if (!in_array($lang, $allowedLangs, true)) {
-        $lang = 'auto';
-    }
-
-    $payload = json_encode([
-        'text' => mb_substr($text, 0, 2500, 'UTF-8'),
-        'lang' => $lang,
-    ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-
-    $ch = curl_init($upstreamBase . '/api/tts');
-    $reqHeaders = [
-        'Content-Type: application/json; charset=UTF-8',
-        'Accept: audio/wav, application/json',
-    ];
-    if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $reqHeaders[] = 'X-Forwarded-For: ' . $_SERVER['REMOTE_ADDR'];
-    }
-    $ttsEngineHeader = '';
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT => max(60, $timeout),
-        CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => $payload ?: '{}',
-        CURLOPT_HTTPHEADER => $reqHeaders,
-        CURLOPT_HEADERFUNCTION => static function ($curl, string $headerLine) use (&$ttsEngineHeader): int {
-            if (stripos($headerLine, 'X-TTS-Engine:') === 0) {
-                $ttsEngineHeader = trim(substr($headerLine, 13));
-            }
-            return strlen($headerLine);
-        },
-    ]);
-
-    $body = curl_exec($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $contentType = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
-    curl_close($ch);
-
-    if ($body !== false && $httpCode === 200 && stripos($contentType, 'audio/') !== false) {
-        header('Content-Type: audio/wav');
-        header('Content-Length: ' . strlen($body));
-        if ($ttsEngineHeader !== '') {
-            header('X-TTS-Engine: ' . $ttsEngineHeader);
-        }
-        echo $body;
-        exit;
-    }
-
-    http_response_code($httpCode >= 400 ? $httpCode : 503);
-    echo json_encode(['error' => 'Neural TTS unavailable', 'fallback' => 'browser'], JSON_UNESCAPED_UNICODE);
+    $res = flazerProxyRawPost($upstreamBase . '/api/transcribe' . $qs, $raw, $reqContentType ?: 'audio/webm', min(45, $timeout));
+    http_response_code($res['ok'] ? 200 : ($res['status'] >= 400 ? $res['status'] : 502));
+    echo $res['body'] !== '' ? $res['body'] : json_encode(['error' => $res['error'] ?: 'Transcription unavailable'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -338,7 +346,7 @@ $payload = json_encode([
     'lang' => $lang,
 ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
-$res = aiWidgetRequest($upstreamBase . '/api/chat', 'POST', $payload ?: '{}', $timeout);
+$res = flazerProxyJson($upstreamBase . '/api/chat', 'POST', $payload ?: '{}', $timeout);
 
 if (!$res['ok']) {
     http_response_code($res['status'] >= 400 ? $res['status'] : 502);
@@ -348,9 +356,4 @@ if (!$res['ok']) {
     exit;
 }
 
-$data = $res['data'];
-echo json_encode([
-    'reply' => (string)($data['reply'] ?? ''),
-    'sources' => is_array($data['sources'] ?? null) ? $data['sources'] : [],
-    'detectedLang' => (string)($data['detectedLang'] ?? $lang),
-], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+echo json_encode($res['data'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

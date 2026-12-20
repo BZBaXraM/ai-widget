@@ -1,0 +1,750 @@
+/**
+ * FLAZER AI — Клиент голосового диалога на базе ElevenLabs (без сборки).
+ * Поддерживает два режима автоматически:
+ *  1) ConvAI WebSocket (signedUrl от POST /api/session) — потоковый PCM 16 kHz, VAD, client_tool_call, barge-in.
+ *  2) Live Pipeline (Scribe v2 STT + Sales Manager + Streaming ElevenLabs TTS) — работает сразу на любом ключе с TTS+STT,
+ *     с браузерным VAD, автоостановкой паузы (~750 мс) и мгновенным перебиванием (barge-in < 50 мс).
+ */
+(function (global) {
+  'use strict';
+
+  function base64ToUint8(b64) {
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function uint8ToBase64(bytes) {
+    var bin = '';
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function downsampleFloatToPcm16(float32, inRate, outRate) {
+    if (outRate >= inRate) {
+      var direct = new Int16Array(float32.length);
+      for (var i = 0; i < float32.length; i++) {
+        var s = Math.max(-1, Math.min(1, float32[i]));
+        direct[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return direct;
+    }
+    var ratio = inRate / outRate;
+    var outLen = Math.round(float32.length / ratio);
+    var res = new Int16Array(outLen);
+    var offsetResult = 0;
+    var offsetBuffer = 0;
+    while (offsetResult < res.length) {
+      var nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+      var accum = 0;
+      var count = 0;
+      for (var j = offsetBuffer; j < nextOffsetBuffer && j < float32.length; j++) {
+        accum += float32[j];
+        count++;
+      }
+      var val = count > 0 ? Math.max(-1, Math.min(1, accum / count)) : 0;
+      res[offsetResult] = val < 0 ? val * 0x8000 : val * 0x7fff;
+      offsetResult++;
+      offsetBuffer = nextOffsetBuffer;
+    }
+    return res;
+  }
+
+  function FlazerVoiceClient(options) {
+    options = options || {};
+    this.apiBase = (options.apiBase || '').replace(/\/$/, '');
+    this.onState = options.onState || function () {};
+    this.onLevel = options.onLevel || function () {};
+    this.onUserTranscript = options.onUserTranscript || function () {};
+    this.onAgentResponse = options.onAgentResponse || function () {};
+    this.onError = options.onError || function () {};
+    this.getLang = options.getLang || function () { return 'ru'; };
+    this.getVoiceId = options.getVoiceId || function () { return ''; };
+    this.getSpeed = options.getSpeed || function () { return 0.95; };
+    this.getHistory = options.getHistory || function () { return []; };
+
+    this.state = 'idle'; // idle | connecting | listening | thinking | speaking
+    this.active = false;
+    this.mode = 'pipeline';
+
+    // Shared TTS playback (pipeline & one-click message playback)
+    this._currentAudio = null;
+    this._currentAudioUrl = null;
+    this._ttsAbort = null;
+
+    // Pipeline VAD / MediaRecorder state
+    this._vadStream = null;
+    this._vadAudioCtx = null;
+    this._vadAnalyser = null;
+    this._vadRaf = null;
+    this._mediaRecorder = null;
+    this._recChunks = [];
+    this._recMime = '';
+    this._speechActive = false;
+    this._speechStartTs = 0;
+    this._lastLoudTs = 0;
+    this._bargeInLoudFrames = 0;
+
+    // ConvAI WebSocket state
+    this._ws = null;
+    this._convAudioCtx = null;
+    this._convProcessor = null;
+    this._convPlayQueue = [];
+    this._convNextPlayTime = 0;
+    this._convSampleRate = 16000;
+  }
+
+  FlazerVoiceClient.prototype._setState = function (next) {
+    if (this.state === next) return;
+    this.state = next;
+    this.onState(next, this.mode);
+  };
+
+  /**
+   * Мгновенное перебивание (barge-in <= 50ms): обрывает текущую озвучку и очищает аудиоочередь.
+   */
+  FlazerVoiceClient.prototype.interrupt = function () {
+    if (this._ttsAbort) {
+      try {
+        this._ttsAbort.abort();
+      } catch (e) {}
+      this._ttsAbort = null;
+    }
+    if (this._currentAudio) {
+      try {
+        this._currentAudio.pause();
+        this._currentAudio.currentTime = 0;
+        this._currentAudio.src = '';
+      } catch (e) {}
+      this._currentAudio = null;
+    }
+    if (this._currentAudioUrl) {
+      try {
+        URL.revokeObjectURL(this._currentAudioUrl);
+      } catch (e) {}
+      this._currentAudioUrl = null;
+    }
+    // Flush ConvAI scheduled PCM sources
+    if (this._convPlayQueue.length) {
+      for (var i = 0; i < this._convPlayQueue.length; i++) {
+        try {
+          this._convPlayQueue[i].stop();
+        } catch (e) {}
+      }
+      this._convPlayQueue = [];
+      if (this._convAudioCtx) {
+        this._convNextPlayTime = this._convAudioCtx.currentTime;
+      }
+    }
+    if (this.active && this.state === 'speaking') {
+      this._setState('listening');
+    } else if (!this.active) {
+      this._setState('idle');
+    }
+  };
+
+  /**
+   * Озвучивает любую реплику через ElevenLabs Streaming TTS (/api/tts) с нужной эмоцией.
+   */
+  FlazerVoiceClient.prototype.speakText = async function (text, opts) {
+    opts = opts || {};
+    var clean = String(text || '').trim();
+    if (!clean) return;
+
+    this.interrupt();
+    var ctrl = new AbortController();
+    this._ttsAbort = ctrl;
+
+    try {
+      var res = await fetch(this.apiBase + '/api/tts', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: clean,
+          emotion: opts.emotion || 'warm',
+          lang: opts.lang || this.getLang() || 'ru',
+          voiceId: opts.voiceId || this.getVoiceId() || '',
+          speed: opts.speed !== undefined ? opts.speed : this.getSpeed(),
+          skipNormalization: Boolean(opts.skipNormalization),
+        }),
+      });
+      if (!res.ok) {
+        var errJson = await res.json().catch(function () { return {}; });
+        throw new Error(errJson.error || 'TTS HTTP ' + res.status);
+      }
+      var blob = await res.blob();
+      if (ctrl.signal.aborted) return;
+
+      var url = URL.createObjectURL(blob);
+      this._currentAudioUrl = url;
+      var audio = new Audio(url);
+      this._currentAudio = audio;
+      this._setState('speaking');
+
+      var self = this;
+      await new Promise(function (resolve) {
+        var finish = function () {
+          if (self._currentAudio === audio) {
+            self._currentAudio = null;
+          }
+          if (self._currentAudioUrl === url) {
+            URL.revokeObjectURL(url);
+            self._currentAudioUrl = null;
+          }
+          if (self.active && self.state === 'speaking') {
+            self._setState('listening');
+          } else if (!self.active) {
+            self._setState('idle');
+          }
+          resolve();
+        };
+        audio.onended = finish;
+        audio.onerror = finish;
+        audio.onpause = function () {
+          if (audio.currentTime === 0 || audio.ended) finish();
+        };
+        var p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(function (playErr) {
+            if (playErr && playErr.name !== 'AbortError') {
+              self.onError('Нажмите на экран или кнопку «Озвучить» для воспроизведения аудио');
+            }
+            finish();
+          });
+        }
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      this.onError(err.message || 'Voice playback error');
+      if (this.active) this._setState('listening');
+      else this._setState('idle');
+    } finally {
+      if (this._ttsAbort === ctrl) this._ttsAbort = null;
+    }
+  };
+
+  /**
+   * Запуск живого голосового диалога (сначала запрашивает POST /api/session).
+   */
+  FlazerVoiceClient.prototype.start = async function () {
+    if (this.active) return;
+    if (global.isSecureContext === false) {
+      throw new Error('HTTPS required for microphone');
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      throw new Error('Microphone is not supported in this browser');
+    }
+
+    this.active = true;
+    this._setState('connecting');
+
+    var session;
+    try {
+      var res = await fetch(this.apiBase + '/api/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang: this.getLang() }),
+      });
+      session = await res.json();
+      if (!res.ok) throw new Error(session.error || 'Session init failed');
+    } catch (err) {
+      this.active = false;
+      this._setState('idle');
+      throw err;
+    }
+
+    this.mode = session.mode || 'pipeline';
+
+    if (this.mode === 'convai' && session.signedUrl) {
+      await this._startConvAiSession(session);
+      return;
+    }
+
+    await this._startPipelineSession(session);
+  };
+
+  FlazerVoiceClient.prototype._startPipelineSession = async function (session) {
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+    } catch (err) {
+      this.active = false;
+      this._setState('idle');
+      throw err;
+    }
+
+    this._vadStream = stream;
+    var AC = global.AudioContext || global.webkitAudioContext;
+    this._vadAudioCtx = new AC();
+    var source = this._vadAudioCtx.createMediaStreamSource(stream);
+    this._vadAnalyser = this._vadAudioCtx.createAnalyser();
+    this._vadAnalyser.fftSize = 256;
+    this._vadAnalyser.smoothingTimeConstant = 0.72;
+    source.connect(this._vadAnalyser);
+
+    this._startVadLoop();
+
+    // Speak warm greeting on first start if history is empty
+    var hist = this.getHistory();
+    if ((!hist || hist.length === 0) && session.greeting) {
+      this.onAgentResponse({
+        reply: session.greeting,
+        emotion: 'warm',
+        detectedLang: session.lang || this.getLang(),
+        sources: [],
+      });
+      await this.speakText(session.greeting, { emotion: 'warm', lang: session.lang || this.getLang() });
+    } else {
+      this._setState('listening');
+    }
+  };
+
+  FlazerVoiceClient.prototype._pickRecorderMime = function () {
+    if (typeof MediaRecorder === 'undefined') return '';
+    var list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < list.length; i++) {
+      if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(list[i])) {
+        return list[i];
+      }
+    }
+    return '';
+  };
+
+  FlazerVoiceClient.prototype._beginUtteranceCapture = function () {
+    if (!this._vadStream || this._mediaRecorder) return;
+    this._recChunks = [];
+    this._recMime = this._pickRecorderMime();
+    var opts = this._recMime ? { mimeType: this._recMime } : undefined;
+    var mr = new MediaRecorder(this._vadStream, opts);
+    this._mediaRecorder = mr;
+    if (!this._recMime && mr.mimeType) this._recMime = mr.mimeType;
+    var self = this;
+    mr.ondataavailable = function (ev) {
+      if (ev.data && ev.data.size > 0) self._recChunks.push(ev.data);
+    };
+    mr.onstop = function () {
+      var chunks = self._recChunks;
+      var mime = self._recMime || 'audio/webm';
+      self._recChunks = [];
+      self._mediaRecorder = null;
+      if (!self.active || !chunks.length) return;
+      var blob = new Blob(chunks, { type: mime });
+      if (blob.size < 1600) return;
+      self._processUtteranceBlob(blob, mime);
+    };
+    mr.start(150);
+  };
+
+  FlazerVoiceClient.prototype._finishUtteranceCapture = function () {
+    if (this._mediaRecorder && this._mediaRecorder.state !== 'inactive') {
+      try {
+        this._mediaRecorder.stop();
+      } catch (e) {}
+    }
+  };
+
+  FlazerVoiceClient.prototype._processUtteranceBlob = async function (blob, mime) {
+    if (!this.active) return;
+    this._setState('thinking');
+    try {
+      var lang = this.getLang();
+      var res = await fetch(this.apiBase + '/api/transcribe?lang=' + encodeURIComponent(lang), {
+        method: 'POST',
+        headers: { 'Content-Type': mime || 'audio/webm' },
+        body: blob,
+      });
+      var stt = await res.json();
+      if (!res.ok) throw new Error(stt.error || 'STT failed');
+      var text = String(stt.text || '').trim();
+      if (!text || text.length < 2) {
+        if (this.active) this._setState('listening');
+        return;
+      }
+
+      this.onUserTranscript(text, stt.language || lang);
+
+      var chatRes = await fetch(this.apiBase + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: text,
+          history: this.getHistory(),
+          lang: stt.language || lang,
+        }),
+      });
+      var replyData = await chatRes.json();
+      if (!chatRes.ok) throw new Error(replyData.error || 'Chat failed');
+
+      this.onAgentResponse(replyData);
+      if (this.active && replyData.reply) {
+        await this.speakText(replyData.ttsText || replyData.reply, {
+          emotion: replyData.emotion || 'warm',
+          lang: replyData.detectedLang || lang,
+          skipNormalization: Boolean(replyData.ttsText),
+        });
+      }
+    } catch (err) {
+      this.onError(err.message || 'Voice dialogue error');
+      if (this.active) this._setState('listening');
+    }
+  };
+
+  FlazerVoiceClient.prototype._startVadLoop = function () {
+    var self = this;
+    var analyser = this._vadAnalyser;
+    if (!analyser) return;
+    var freqData = new Uint8Array(analyser.frequencyBinCount);
+    var timeData = new Uint8Array(analyser.fftSize);
+
+    var SPEECH_THRESHOLD = 0.032;
+    var BARGE_IN_THRESHOLD = 0.068;
+    var SILENCE_HOLD_MS = 780;
+    var MAX_UTTERANCE_MS = 25000;
+
+    var tick = function () {
+      if (!self.active || !self._vadAnalyser) return;
+      analyser.getByteFrequencyData(freqData);
+      analyser.getByteTimeDomainData(timeData);
+
+      // Compute RMS amplitude
+      var sumSq = 0;
+      for (var i = 0; i < timeData.length; i++) {
+        var norm = (timeData[i] - 128) / 128;
+        sumSq += norm * norm;
+      }
+      var rms = Math.sqrt(sumSq / timeData.length);
+
+      // Compute 12 visualizer bars
+      var bars = [];
+      var step = Math.max(1, Math.floor(freqData.length / 12));
+      for (var b = 0; b < 12; b++) {
+        var v = freqData[Math.min(freqData.length - 1, b * step)] || 0;
+        bars.push(Math.max(0.14, Math.min(1, v / 200)));
+      }
+      self.onLevel(bars, rms);
+
+      var now = Date.now();
+
+      // Barge-in detection while assistant is speaking
+      if (self.state === 'speaking') {
+        if (rms > BARGE_IN_THRESHOLD) {
+          self._bargeInLoudFrames++;
+          if (self._bargeInLoudFrames >= 4) {
+            self._bargeInLoudFrames = 0;
+            self.interrupt();
+            self._speechActive = true;
+            self._speechStartTs = now;
+            self._lastLoudTs = now;
+            self._beginUtteranceCapture();
+          }
+        } else {
+          self._bargeInLoudFrames = 0;
+        }
+      } else if (self.state === 'listening') {
+        if (rms > SPEECH_THRESHOLD) {
+          self._lastLoudTs = now;
+          if (!self._speechActive) {
+            self._speechActive = true;
+            self._speechStartTs = now;
+            self._beginUtteranceCapture();
+          }
+        }
+        if (self._speechActive) {
+          var silenceMs = now - self._lastLoudTs;
+          var totalMs = now - self._speechStartTs;
+          if (silenceMs >= SILENCE_HOLD_MS || totalMs >= MAX_UTTERANCE_MS) {
+            self._speechActive = false;
+            self._finishUtteranceCapture();
+          }
+        }
+      }
+
+      self._vadRaf = requestAnimationFrame(tick);
+    };
+
+    this._vadRaf = requestAnimationFrame(tick);
+  };
+
+  /**
+   * Отправка текстового сообщения в активную ConvAI-сессию.
+   */
+  FlazerVoiceClient.prototype.sendUserMessage = function (text) {
+    if (!this.active || this.mode !== 'convai' || !this._ws || this._ws.readyState !== 1) {
+      return false;
+    }
+    this.interrupt();
+    this._ws.send(JSON.stringify({ type: 'user_message', text: String(text || '') }));
+    this._setState('thinking');
+    return true;
+  };
+
+  /**
+   * ElevenLabs Conversational AI WebSocket режим (с поддержкой выбора языка, голоса и скорости).
+   */
+  FlazerVoiceClient.prototype._startConvAiSession = async function (session) {
+    var self = this;
+    var stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    this._vadStream = stream;
+
+    var AC = global.AudioContext || global.webkitAudioContext;
+    var ctx = new AC();
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch (e) {}
+    }
+    this._convAudioCtx = ctx;
+    this._convNextPlayTime = ctx.currentTime;
+    this._convSampleRate = 16000;
+
+    var ws = new WebSocket(session.signedUrl);
+    this._ws = ws;
+
+    ws.onopen = function () {
+      // Send conversation_initiation_client_data with selected language, greeting, voice & speed!
+      var override = {
+        agent: {
+          first_message: session.greeting || undefined,
+        },
+        tts: {
+          speed: Number(self.getSpeed() || session.speed || 0.95),
+        },
+      };
+      if (session.lang === 'ru' || session.lang === 'en' || session.lang === 'tr') {
+        override.agent.language = session.lang;
+      }
+      var vId = self.getVoiceId();
+      if (vId) {
+        override.tts.voice_id = vId;
+      }
+      ws.send(
+        JSON.stringify({
+          type: 'conversation_initiation_client_data',
+          conversation_config_override: override,
+        })
+      );
+
+      self._setState('listening');
+      var src = ctx.createMediaStreamSource(stream);
+      var analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.72;
+      src.connect(analyser);
+      self._vadAnalyser = analyser;
+
+      // Live visualizer bars in ConvAI mode
+      var freqData = new Uint8Array(analyser.frequencyBinCount);
+      var levelLoop = function () {
+        if (!self.active || !self._vadAnalyser) return;
+        analyser.getByteFrequencyData(freqData);
+        var bars = [];
+        var step = Math.max(1, Math.floor(freqData.length / 12));
+        for (var b = 0; b < 12; b++) {
+          var v = freqData[Math.min(freqData.length - 1, b * step)] || 0;
+          bars.push(Math.max(0.14, Math.min(1, v / 200)));
+        }
+        self.onLevel(bars, 0);
+        self._vadRaf = requestAnimationFrame(levelLoop);
+      };
+      self._vadRaf = requestAnimationFrame(levelLoop);
+
+      // Zero-gain node prevents microphone echo from playing through speakers
+      var silentGain = ctx.createGain();
+      silentGain.gain.value = 0;
+      var processor = ctx.createScriptProcessor(4096, 1, 1);
+      self._convProcessor = processor;
+      src.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(ctx.destination);
+
+      processor.onaudioprocess = function (ev) {
+        if (!self.active || !self._ws || self._ws.readyState !== 1) return;
+        var input = ev.inputBuffer.getChannelData(0);
+        var pcm16 = downsampleFloatToPcm16(input, ctx.sampleRate, 16000);
+        var b64 = uint8ToBase64(new Uint8Array(pcm16.buffer));
+        self._ws.send(JSON.stringify({ user_audio_chunk: b64 }));
+      };
+    };
+
+    ws.onmessage = async function (ev) {
+      var msg;
+      try {
+        msg = JSON.parse(ev.data);
+      } catch (e) {
+        return;
+      }
+      if (msg.type === 'conversation_initiation_metadata' && msg.conversation_initiation_metadata_event) {
+        var fmt = String(msg.conversation_initiation_metadata_event.agent_output_audio_format || 'pcm_16000');
+        var rateMatch = fmt.match(/pcm_(\d+)/i);
+        if (rateMatch) {
+          self._convSampleRate = Number(rateMatch[1]) || 16000;
+        }
+      } else if (msg.type === 'ping' && msg.ping_event) {
+        ws.send(JSON.stringify({ type: 'pong', event_id: msg.ping_event.event_id }));
+      } else if (msg.type === 'interruption') {
+        self.interrupt();
+      } else if (msg.type === 'user_transcript' && msg.user_transcription_event?.user_transcript) {
+        self.onUserTranscript(msg.user_transcription_event.user_transcript, self.getLang());
+      } else if (msg.type === 'agent_response' && msg.agent_response_event?.agent_response) {
+        self.onAgentResponse({
+          reply: msg.agent_response_event.agent_response,
+          emotion: 'warm',
+          detectedLang: self.getLang(),
+          sources: [],
+        });
+      } else if (msg.type === 'audio' && msg.audio_event?.audio_base_64) {
+        self._playConvPcmChunk(msg.audio_event.audio_base_64, self._convSampleRate);
+      } else if (msg.type === 'client_tool_call' && msg.client_tool_call) {
+        await self._handleConvClientTool(msg.client_tool_call);
+      }
+    };
+
+    ws.onerror = function () {
+      self.onError('ElevenLabs WebSocket connection error');
+    };
+
+    ws.onclose = function (ev) {
+      if (ev && ev.code && ev.code !== 1000 && ev.code !== 1005 && ev.reason) {
+        self.onError('Голосовая сессия закрыта: ' + ev.reason);
+      }
+      if (self.active) self.stop();
+    };
+  };
+
+  FlazerVoiceClient.prototype._playConvPcmChunk = function (b64, sampleRate) {
+    if (!this._convAudioCtx) return;
+    if (this._convAudioCtx.state === 'suspended') {
+      this._convAudioCtx.resume().catch(function () {});
+    }
+    this._setState('speaking');
+    var bytes = base64ToUint8(b64);
+    var int16 = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+    var buf = this._convAudioCtx.createBuffer(1, int16.length, sampleRate || 16000);
+    var ch = buf.getChannelData(0);
+    for (var i = 0; i < int16.length; i++) ch[i] = int16[i] / 32768;
+
+    var src = this._convAudioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(this._convAudioCtx.destination);
+    var startAt = Math.max(this._convAudioCtx.currentTime, this._convNextPlayTime);
+    src.start(startAt);
+    this._convNextPlayTime = startAt + buf.duration;
+    this._convPlayQueue.push(src);
+    var self = this;
+    src.onended = function () {
+      var idx = self._convPlayQueue.indexOf(src);
+      if (idx !== -1) self._convPlayQueue.splice(idx, 1);
+      if (self._convPlayQueue.length === 0 && self.active) {
+        self._setState('listening');
+      }
+    };
+  };
+
+  FlazerVoiceClient.prototype._handleConvClientTool = async function (call) {
+    var resultPayload = { ok: false };
+    try {
+      var params = call.parameters || {};
+      if (call.tool_name === 'search_catalog') {
+        var r1 = await fetch(
+          this.apiBase +
+            '/api/catalog/search?q=' +
+            encodeURIComponent(params.query || '') +
+            '&lang=' +
+            encodeURIComponent(params.lang || this.getLang())
+        );
+        resultPayload = await r1.json();
+      } else if (call.tool_name === 'get_company_contacts') {
+        var r2 = await fetch(
+          this.apiBase + '/api/catalog/search?intent=contacts&lang=' + encodeURIComponent(params.lang || this.getLang())
+        );
+        resultPayload = await r2.json();
+      } else if (call.tool_name === 'submit_order_lead') {
+        var r3 = await fetch(this.apiBase + '/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params),
+        });
+        resultPayload = await r3.json();
+      }
+    } catch (err) {
+      resultPayload = { error: err.message };
+    }
+    if (this._ws && this._ws.readyState === 1) {
+      this._ws.send(
+        JSON.stringify({
+          type: 'client_tool_result',
+          tool_call_id: call.tool_call_id,
+          result: JSON.stringify(resultPayload),
+          is_error: Boolean(resultPayload.error),
+        })
+      );
+    }
+  };
+
+  FlazerVoiceClient.prototype.stop = function () {
+    this.active = false;
+    this._speechActive = false;
+    this.interrupt();
+
+    if (this._vadRaf) {
+      cancelAnimationFrame(this._vadRaf);
+      this._vadRaf = null;
+    }
+    if (this._mediaRecorder && this._mediaRecorder.state !== 'inactive') {
+      try {
+        this._mediaRecorder.stop();
+      } catch (e) {}
+    }
+    this._mediaRecorder = null;
+
+    if (this._ws) {
+      try {
+        this._ws.close();
+      } catch (e) {}
+      this._ws = null;
+    }
+    if (this._convProcessor) {
+      try {
+        this._convProcessor.disconnect();
+      } catch (e) {}
+      this._convProcessor = null;
+    }
+    if (this._convAudioCtx) {
+      try {
+        this._convAudioCtx.close();
+      } catch (e) {}
+      this._convAudioCtx = null;
+    }
+    if (this._vadAudioCtx) {
+      try {
+        this._vadAudioCtx.close();
+      } catch (e) {}
+      this._vadAudioCtx = null;
+    }
+    if (this._vadStream) {
+      this._vadStream.getTracks().forEach(function (t) {
+        try {
+          t.stop();
+        } catch (e) {}
+      });
+      this._vadStream = null;
+    }
+    this._vadAnalyser = null;
+    this._setState('idle');
+  };
+
+  global.FlazerVoiceClient = FlazerVoiceClient;
+})(window);

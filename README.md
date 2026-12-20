@@ -1,23 +1,17 @@
-# AI Widget — умный AI-консультант для вашего сайта с голосом и звуком
+# FLAZER AI — Голосовой и текстовый AI-менеджер по продажам
 
-Автономный white-label чат-виджет для любого сайта на **Node.js 20+** без внешних npm-зависимостей и без отдельной базы данных. Виджет сам индексирует страницы вашего сайта (`sitemap.xml` + обход ссылок), отвечает строго по реальному контенту сайта с кликабельными ссылками на источники и поддерживает **голосовой ввод, звуковые уведомления и озвучку ответов (TTS)**.
+Автономный white-label голосовой ассистент и чат-виджет для **FLAZER Paper and Packaging** на **Bun / Node.js 20+** и **`@elevenlabs/elevenlabs-js`** (единый ключ `ELEVENLABS_API_KEY`, без отдельной БД). Подробная архитектура описана в [GEMINI.md](GEMINI.md), а чек-лист готовности по ТЗ — в [TZ_STATUS.md](TZ_STATUS.md).
 
 ---
 
 ## Возможности
 
-- **Индексация любого сайта (RAG без БД)** — встроенный краулер обходит `sitemap.xml` и внутренние ссылки, очищает вёрстку и строит локальный индекс `data/knowledge.json` (BM25 + intent-буст + точный поиск кодов/артикулов).
-- **Голосовой ввод (Speech-to-Text)** — запись с микрофона в браузере с живым 12-полосным эквалайзером и таймером (до 60 сек), распознавание через **Groq Whisper (`whisper-large-v3-turbo`)** с высокой точностью для русского, азербайджанского, английского и турецкого языков, а также автоматический fallback на браузерный Web Speech API.
-- **Звуковые уведомления и нейросетевая озвучка ответов (Neural TTS)** — мягкие синтезированные звуки интерфейса (Web Audio API, без внешних аудиофайлов) и реалистичная нейросетевая озвучка для всех 4 языков через встроенный сервис `tts-service/` (с автоматическим fallback на браузерный `speechSynthesis`):
-  - **Азербайджанский (`AZ`)**: [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) (`AzTTS`, 24 кГц, лёгкая CPU-модель ~37 МБ).
-  - **Английский (`EN`)**: [Kokoro-82M ONNX](https://github.com/thewh1teagle/kokoro-onnx) (`kokoro-onnx`, голос `af_heart`, 24 кГц, быстрый локальный ONNX).
-  - **Турецкий (`TR`)**: [Piper ONNX](https://huggingface.co/rhasspy/piper-voices) (`tr_TR-fahrettin-medium`, также `dfki` / `fettah`, 22.05 кГц, ~63 МБ, сверхбыстрый CPU ONNX).
-  - **Русский (`RU`)**: [zxcq544/russian_text_to_speech](https://github.com/zxcq544/russian_text_to_speech) (Silero `v3_1_ru`, `translit` + `num2words`, спикеры `xenia`, `baya`, `aidar`, `kseniya`, `eugene`).
-- **4 языка из коробки (`RU`, `AZ`, `EN`, `TR`)** — автоопределение языка страницы и текста вопроса + ручной переключатель языка в окне чата.
-- **White-label брендинг** — название, логотип/бейдж, фирменные цвета, расположение (справа/слева), приветствие, быстрые подсказки и системный промпт настраиваются через `.env` и `widget.config.json`.
-- **Изоляция стилей (Shadow DOM)** — виджет не конфликтует с CSS-фреймворками сайта (Bootstrap, Tailwind, WordPress/MODX/Bitrix темы) и полностью адаптирован под мобильные экраны.
-- **Продуманный UX** — копирование ответа в один клик, кнопка «Повторить» при ошибке, остановка генерации, расширение окна на десктопе, счётчик непрочитанных сообщений, сохранение истории в `sessionStorage`.
-- **Готов к продакшену** — встроенный rate-limiting по IP, опциональный `ADMIN_TOKEN` для защиты краулинга, настраиваемый CORS, встроенный планировщик автообновления базы и нулевые зависимости.
+- **Живой эмоциональный голос (ElevenLabs `eleven_v4_turbo`)** — профиль голоса из ТЗ V2.0 (голос по умолчанию `Vagif - Warm Azerbaijani Narrator`, комфортная скорость `0.95×` с регулятором `0.85×–1.05×`, `stability: 0.40`, `similarity_boost: 0.80`), 5 эмоциональных состояний (`warm`, `excited`, `neutral`, `empathetic`, `playful`), нормализация числительных/единиц измерения и словарь произношения (`FLAZER`, `FEFCO`, `ECT`, `BCT`, `SINajet`, `BC/BE`).
+- **Голосовой ввод и живой диалог с перебиванием (barge-in ≤ 300 мс)** — распознавание речи через **ElevenLabs Scribe v2** (`AZ / RU / EN / TR` и смешанная речь `az+ru`), интерактивный Voice Orb по центру с логотипом FLAZER, детекция речи (VAD) и мгновенное прерывание озвучки. При включении прав `convai_read`/`convai_write` на ключе также доступен режим **ElevenLabs Conversational AI Agent** (`bun run sync-agent`).
+- **База знаний AI Sales Manager + RAG по сайту** — проверенные факты о производстве Flazer с жёсткой защитой от выдумывания неподтверждённых («красных») цен и характеристик + BM25/FEFCO-поиск по `data/knowledge.json`.
+- **Сбор структурированных заявок (`FLZ-YYYYMMDD-XXXX`)** — пошаговая квалификация заказа (назначение, размеры, слои/профиль, тираж от 20 000, печать, контакты), бесплатный пробный образец на SINajet и сохранение карточки лида в `data/leads.json`.
+- **Фирменный UI и 4 языка (`AZ`, `RU`, `EN`, `TR`)** — `Flazer Products` в левом верхнем углу, логотип FLAZER по центру, параллельный текст + голос, копирование, быстрые подсказки и адаптивная вёрстка.
+- **Слепое A/B/C-тестирование голосов** — CLI-утилита `bun run qa:voices` для генерации аудиообразцов матрицы голосов и эмоций по разделу 14 ТЗ.
 
 ---
 
@@ -33,9 +27,7 @@
           └─► /assets/apps/ai-assistant.php ──► Node.js AI Widget (127.0.0.1:3030)
                                                        │
                                                        ├─► RAG по data/knowledge.json
-                                                       ├─► Groq LLM (ответы в чате)
-                                                       ├─► Groq Whisper (распознавание голоса)
-                                                       └─► Neural TTS Service (:5050, AZ/EN/TR/RU WAV)
+                                                       └─► ElevenLabs SDK (@elevenlabs/elevenlabs-js)
 ```
 
 | Критерий | Способ A: Прямой embed (`widget.js`) | Способ B: Same-origin PHP-прокси (`integrations/php/`) |
@@ -51,72 +43,92 @@
 ## Быстрый старт (5 минут)
 
 ### Требования
-- **Docker + Docker Compose** *или* **Node.js 20+** (внешние npm-пакеты не требуются).
-- API-ключ **Groq** — получить бесплатно можно в [console.groq.com/keys](https://console.groq.com/keys) (один ключ используется и для ответов LLM, и для распознавания голоса Whisper).
+- **Docker + Docker Compose** *или* **Node.js 20+ (npm)** *или* **Bun**.
+- API-ключ **ElevenLabs** (`ELEVENLABS_API_KEY`) с правами:
+  - `Text to Speech` (Access), `Speech to Text` (Access), `Voices` (Read) — базовый режим;
+  - `ElevenLabs Agents (Conversational AI)` (Read & Write) и `Pronunciation Dictionaries` (Read & Write) — для живого ConvAI-агента (`npm run sync-agent` / `bun run sync-agent`).
 
-### Шаг 1. Клонируйте репозиторий и создайте `.env`
+### Шаг 1. Клонируйте репозиторий, установите зависимости и создайте `.env`
 
 ```bash
 git clone https://github.com/BZBaXraM/ai-widget.git
 cd ai-widget
+npm install        # или: bun install
 cp .env.example .env
 ```
 
-Откройте `.env` и заполните как минимум обязательные поля:
+Откройте `.env` и заполните обязательные поля:
 
 ```env
-GROQ_API_KEY=gsk_ваш_ключ_groq
-TARGET_SITE_URL=https://example.com
-PUBLIC_SITE_URL=https://example.com
+ELEVENLABS_API_KEY=sk_ваш_ключ_elevenlabs
+ELEVENLABS_VOICE_ID=8A0lsaAyqqdOEdqG2HVj
+ELEVENLABS_TTS_MODEL=eleven_v4_turbo
+ELEVENLABS_SPEED=0.95
+TARGET_SITE_URL=https://flazer.az
+PUBLIC_SITE_URL=https://flazer.az
 
-WIDGET_BRAND_NAME=Example AI
-WIDGET_BADGE=E
-WIDGET_ACCENT_COLOR=#2563EB
-WIDGET_DARK_COLOR=#111827
-COMPANY_NAME=Example Corp
-COMPANY_DESCRIPTION=короткое описание деятельности компании
+WIDGET_BRAND_NAME=Flazer Products
+WIDGET_BADGE=F
+WIDGET_ACCENT_COLOR=#FFDD00
+WIDGET_DARK_COLOR=#1B1E23
+COMPANY_NAME=Flazer
+COMPANY_DESCRIPTION=производство гофрокартона и гофроупаковки в Баку, Азербайджан
 ```
 
-> **Совет для продакшена:** обязательно задайте случайный `ADMIN_TOKEN`, чтобы посторонние не могли запускать переиндексацию или просматривать список проиндексированных страниц.
+> **Совет для продакшена:** обязательно задайте случайный `ADMIN_TOKEN`, чтобы посторонние не могли запускать переиндексацию, синхронизацию агента или просмотр карточек заявок.
 
 ---
 
-### Шаг 2. Запустите сервис
+### Шаг 2. Проиндексируйте сайт, синхронизируйте агента и запустите сервис
 
 #### Вариант 1: Через Docker Compose (рекомендуется)
 
+Из корня проекта Flazer (поднимает сайт + БД + `assistant` одной командой):
+```bash
+docker compose up -d --build
+```
+
+Или автономно только `assistant/` из этой папки:
 ```bash
 docker compose up -d --build
 ```
 
 Проверьте состояние сервиса:
-
 ```bash
 curl -s http://127.0.0.1:3030/api/status
 ```
 
-#### Вариант 2: Напрямую через Node.js 20+ и `systemd`
+#### Вариант 2: Напрямую через Node.js 20+ (`npm`) или `Bun` и `systemd`
 
-1. Выполните первичную индексацию сайта:
+1. Установите зависимости:
    ```bash
-   npm run crawl
+   npm install        # или: bun install
+   ```
+2. Выполните первичную индексацию сайта:
+   ```bash
+   npm run crawl      # или: bun run crawl
    # или с явным указанием URL:
-   node crawler.mjs https://example.com https://example.com
+   node crawler.mjs https://flazer.az https://flazer.az
    ```
-2. Проверьте запуск вручную:
+3. Синхронизируйте агента, словарь произношения и базу знаний в ElevenLabs:
    ```bash
-   npm start
+   npm run sync-agent # или: bun run sync-agent
    ```
-3. Для постоянной работы на Linux-сервере создайте юнит `/etc/systemd/system/ai-widget.service`:
+4. Проверьте запуск вручную:
+   ```bash
+   npm start          # или: bun run start
+   ```
+5. Для постоянной работы на Linux-сервере создайте юнит `/etc/systemd/system/ai-widget.service`:
    ```ini
    [Unit]
-   Description=AI Widget Service
+   Description=FLAZER AI Voice Sales Manager
    After=network.target
 
    [Service]
    Type=simple
    WorkingDirectory=/opt/ai-widget
    ExecStart=/usr/bin/node /opt/ai-widget/server.mjs
+   # При использовании Bun замените на: ExecStart=/usr/local/bin/bun run server.mjs
    Restart=always
    RestartSec=3
    Environment=NODE_ENV=production
@@ -131,7 +143,7 @@ curl -s http://127.0.0.1:3030/api/status
    sudo systemctl status ai-widget
    ```
 
-Откройте в браузере `http://127.0.0.1:3030/` — там доступна встроенная тестовая панель: можно задать вопрос, проверить микрофон/озвучку и посмотреть список проиндексированных страниц.
+Откройте в браузере `http://127.0.0.1:3030/` — там доступна панель **Flazer Products** с логотипом FLAZER по центру, живым голосовым диалогом, выбором голоса/скорости, просмотром базы страниц и карточек заявок.
 
 ---
 
@@ -155,12 +167,12 @@ curl -s http://127.0.0.1:3030/api/status
 
 #### Способ B: Same-origin подключение для PHP-сайта (MODX, WordPress, Bitrix, самописный PHP)
 
-Node.js сервис работает локально на `127.0.0.1:3030` (наружу порт открывать не нужно), а PHP-скрипт безопасно проксирует только чат, статус, конфиг, распознавание голоса (STT) и нейросетевую озвучку (TTS).
+Сервис `assistant/` работает локально на `127.0.0.1:3030` (наружу порт открывать не нужно), а PHP-скрипт безопасно проксирует публичные эндпоинты: чат, статус, конфиг, инициализацию голосовой сессии (`session`), потоковую озвучку (`tts`), распознавание речи (`transcribe`), поиск по каталогу (`catalog`) и создание заявок (`leads`).
 
 1. Скопируйте файлы из `integrations/php/` в публичную директорию вашего сайта:
    - `integrations/php/ai-assistant.php` → `/assets/apps/ai-assistant.php`
    - `integrations/php/ai-widget.js` → `/assets/apps/js/ai-widget.js`
-2. Если Node.js сервис работает не на `http://127.0.0.1:3030` (например, в Docker или на другом сервере), укажите адрес одним из способов:
+2. Если сервис `assistant/` работает не на `http://127.0.0.1:3030` (например, в Docker или на другом сервере), укажите адрес одним из способов:
    - переменная окружения `ASSISTANT_UPSTREAM_URL=http://assistant:3030` (Docker / Apache `SetEnv`);
    - *или* файл `assistant.local.php` рядом с `ai-assistant.php` (либо в `core/config/assistant.local.php` для MODX):
      ```php
@@ -177,7 +189,7 @@ Node.js сервис работает локально на `127.0.0.1:3030` (н
 4. Проверьте работу прокси:
    ```bash
    curl -s https://example.com/assets/apps/ai-assistant.php?action=status
-   # Ожидаемый ответ: {"ok":true,"ready":true,"crawling":false,"voiceReady":true,"ttsReady":true}
+   # Ожидаемый ответ: {"ok":true,"ready":true,"crawling":false,"voiceReady":true,"provider":"elevenlabs","headerBrand":"Flazer Products"}
    ```
 5. Добавьте в `robots.txt`:
    ```text
@@ -192,19 +204,29 @@ Node.js сервис работает локально на `127.0.0.1:3030` (н
 
 | Переменная | По умолчанию | Описание |
 | :--- | :--- | :--- |
-| `GROQ_API_KEY` | — | **Обязательно.** Ключ API Groq для LLM и Whisper |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` | Основная LLM-модель |
-| `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-20b` | Резервная модель при HTTP 429 |
-| `GROQ_STT_MODEL` | `whisper-large-v3-turbo` | Модель распознавания речи (Whisper) |
+| `ELEVENLABS_API_KEY` | — | **Обязательно.** Ключ API ElevenLabs (TTS, Scribe STT, опц. ConvAI) |
+| `ELEVENLABS_VOICE_ID` | `8A0lsaAyqqdOEdqG2HVj` | ID голоса ElevenLabs (по умолчанию `Vagif - Warm Azerbaijani Narrator`) |
+| `ELEVENLABS_TTS_MODEL` | `eleven_v4_turbo` | Модель TTS (`eleven_v4_turbo` 90+ языков: AZ/RU/TR/EN, `eleven_multilingual_v2`, `eleven_v3`, `eleven_flash_v2_5`) |
+| `ELEVENLABS_STT_MODEL` | `scribe_v2` | Модель распознавания речи ElevenLabs Scribe |
+| `ELEVENLABS_AGENT_ID` | — | Опциональный ID агента Conversational AI (создаётся через `bun run sync-agent`) |
+| `ELEVENLABS_LLM` | `gemini-2.5-flash` | LLM для режима ElevenLabs Conversational AI Agent |
+| `ELEVENLABS_SPEED` | `0.95` | Базовая скорость речи (`0.70–1.20`) |
+| `ELEVENLABS_STABILITY` | `0.40` | Базовая стабильность голоса (`0.30–0.55`) |
+| `ELEVENLABS_SIMILARITY_BOOST` | `0.80` | Сходство с исходным голосом (`0.70–0.85`) |
+| `ELEVENLABS_STYLE` | `0.30` | Выразительность стиля (`0.15–0.45`) |
+| `LEAD_WEBHOOK_URL` | — | Опциональный URL вебхука для отправки новых карточек заявок (`FLZ-...`) |
 | `TARGET_SITE_URL` | `http://127.0.0.1:8084` | URL, с которого краулер забирает HTML |
 | `PUBLIC_SITE_URL` | `= TARGET_SITE_URL` | Домен, который подставляется в ссылки ответов |
 | `AUTO_CRAWL_ON_START` | `true` | Автоматический краулинг при первом запуске |
 | `AUTO_CRAWL_INTERVAL_HOURS` | `0` | Периодическое обновление базы в часах (`24` = раз в сутки) |
 | `CRAWL_MAX_PAGES` | `200` | Максимум индексируемых страниц |
+| `CRAWL_CONCURRENCY` | `6` | Количество параллельных потоков краулера |
 | `CRAWL_EXCLUDE_PATHS` | — | Исключённые пути через запятую (например, `/cart,/checkout`) |
-| `WIDGET_BRAND_NAME` | `AI Assistant` | Заголовок виджета и текст на кнопке |
-| `WIDGET_BADGE` | `AI` | Короткий текст на иконке (1–3 символа) |
-| `WIDGET_LOGO_URL` | — | URL картинки логотипа (заменяет `WIDGET_BADGE`) |
+| `ASSISTANT_HOST` | `127.0.0.1` | Адрес привязки HTTP-сервера |
+| `ASSISTANT_PORT` | `3030` | Порт HTTP-сервера |
+| `WIDGET_BRAND_NAME` | `Flazer Products` | Заголовок виджета и текст на кнопке |
+| `WIDGET_BADGE` | `F` | Короткий текст на иконке (1–3 символа) |
+| `WIDGET_LOGO_URL` | `/assets/flazer-logo.svg` | URL логотипа в центре виджета |
 | `WIDGET_ACCENT_COLOR` | `#2563EB` | Акцентный цвет (рамка, кнопки, ссылки) |
 | `WIDGET_DARK_COLOR` | `#111827` | Основной тёмный цвет шапки и кнопки |
 | `WIDGET_POSITION` | `right` | Расположение на экране: `right` или `left` |
@@ -213,22 +235,11 @@ Node.js сервис работает локально на `127.0.0.1:3030` (н
 | `SYSTEM_PROMPT_EXTRA` | — | Дополнительные правила поведения AI |
 | `SUPPORTED_LANGS` | `ru,az,en,tr` | Поддерживаемые языки |
 | `DEFAULT_LANG` | `ru` | Язык по умолчанию |
-| `VOICE_ENABLED` | `true` | Включить запись голоса и `/api/transcribe` |
-| `TTS_ENABLED` | `true` | Включить озвучку ответов |
-| `TTS_SERVICE_URL` | `http://127.0.0.1:5050` | URL единого Python Neural TTS (`http://tts:5050` в Docker; пусто = только браузерный TTS) |
-| `TTS_AZ_URL` / `TTS_EN_URL` / `TTS_TR_URL` / `TTS_RU_URL` | — | Опциональные отдельные URL TTS по языкам (для `RU` поддерживается `GET .../get_audio_file` из `zxcq544/russian_text_to_speech`) |
-| `TTS_RU_SPEAKER` / `TTS_RU_SAMPLE_RATE` | `xenia` / `24000` | Голос Silero (`aidar`, `baya`, `kseniya`, `xenia`, `eugene`) и частота (`8000`, `24000`, `48000`) |
-| `TTS_EN_VOICE` / `TTS_EN_SPEED` | `af_heart` / `1.0` | Голос и скорость Kokoro-82M ONNX для английского (`af_heart`, `af_bella`, `af_sarah`, `am_adam` и др.) |
-| `TTS_TR_SPEAKER` / `TTS_TR_SPEED` | `fahrettin` / `1.0` | Голос и скорость Piper ONNX для турецкого (`fahrettin`, `dfki`, `fettah`) |
-| `TTS_AZ_SPEED` | `1.0` | Скорость речи Inflect Micro v2 AZ (`0.5–2.0`) |
-| `SOUND_ENABLED` | `true` | Включить звуки интерфейса (Web Audio) |
-| `VOICE_MAX_SECONDS` | `60` | Максимальная длительность голосовой записи (5–180 сек) |
 | `ADMIN_TOKEN` | — | Токен защиты `POST /api/crawl` и `GET /api/pages` |
 | `ALLOWED_ORIGINS` | `*` | Список разрешённых доменов через запятую |
 | `TRUST_PROXY` | `false` | Включите `true`, если сервис работает за Nginx / PHP-прокси |
 | `RATE_LIMIT_CHAT_RPM` | `20` | Лимит чат-запросов с 1 IP в минуту |
 | `RATE_LIMIT_STT_RPM` | `10` | Лимит голосовых запросов с 1 IP в минуту |
-| `RATE_LIMIT_TTS_RPM` | `20` | Лимит TTS-запросов с 1 IP в минуту |
 
 ### 2. Расширенная настройка (`widget.config.json`)
 
@@ -255,7 +266,6 @@ cp widget.config.example.json widget.config.json
   data-greeting="Здравствуйте! Подсказать по товарам?"
   data-voice="true"
   data-sound="true"
-  data-tts="true"
   defer
 ></script>
 ```
@@ -269,8 +279,7 @@ cp widget.config.example.json widget.config.json
     lang: 'ru',
     position: 'right',
     voice: true,
-    sound: true,
-    tts: true
+    sound: true
   };
 </script>
 ```
@@ -280,35 +289,6 @@ cp widget.config.example.json widget.config.json
 ```html
 <script>window.AI_WIDGET_DISABLED = true;</script>
 ```
-
----
-
-## Нейросетевая озвучка (Neural TTS: AZ / EN / TR / RU)
-
-Папка `tts-service/` объединяет четыре специализированных локальных нейросетевых движка в одном FastAPI-сервисе (порт `5050`) с предзагрузкой моделей и LRU-кэшированием WAV:
-
-| Язык | Репозиторий / движок | Особенности |
-| :--- | :--- | :--- |
-| **AZ** | [HuseynliIlqar/Inflect_Micro_v2_Azerbaijan](https://github.com/HuseynliIlqar/Inflect_Micro_v2_Azerbaijan) | `AzTTS` (`model/`), 24 кГц, ~37 МБ, работает быстрее реального времени на CPU |
-| **EN** | [Kokoro-82M ONNX](https://github.com/thewh1teagle/kokoro-onnx) | Естественный женский голос `af_heart`, 24 кГц, нормализация телефонов/email/времени/размеров |
-| **TR** | [Piper ONNX (`rhasspy/piper-voices`)](https://huggingface.co/rhasspy/piper-voices) | `tr_TR-fahrettin-medium` (также `dfki`, `fettah`), 22.05 кГц, ~63 МБ, синтез ~0.2–0.5 с на CPU |
-| **RU** | [zxcq544/russian_text_to_speech](https://github.com/zxcq544/russian_text_to_speech) | Silero `v3_1_ru`, `translit` + `num2words`, спикер `xenia` (также `aidar`, `baya`, `kseniya`, `eugene`) |
-
-### Запуск Neural TTS
-
-- **Через Docker Compose** — контейнер `tts` уже включён в `docker-compose.yml` и запускается автоматически вместе с виджетом:
-  ```bash
-  docker compose up -d --build
-  curl -s http://127.0.0.1:3030/api/status
-  ```
-- **Локально без Docker (Python 3.11 + Git LFS)**:
-  ```bash
-  cd tts-service
-  chmod +x setup.sh && ./setup.sh
-  source .venv/bin/activate
-  uvicorn server:app --host 127.0.0.1 --port 5050
-  ```
-- **Ресурсы и оптимизация:** все 4 языка (`AZ + EN + TR + RU`) предзагружаются при старте (`TTS_PRELOAD_LANGS=az,en,tr,ru`), синтезируют речь на CPU за **~0.2–1.5 сек** (с нормализацией телефонов, email, времени, процентов и размеров) и требуют ~1–1.5 ГБ RAM без GPU. Состояние моделей доступно на `GET http://tts:5050/health`. Если какие-то языки не нужны, ограничьте их через `TTS_ENABLED_LANGS=az,en,tr,ru`. Если `tts-service` выключен или `TTS_SERVICE_URL` пуст, виджет автоматически переключается на браузерный `speechSynthesis`.
 
 ---
 
@@ -334,7 +314,7 @@ cp widget.config.example.json widget.config.json
 3. **Лимит размера тела запроса для голосовых сообщений.**
    - Nginx: `client_max_body_size 12m;`
    - PHP (при использовании PHP-прокси): убедитесь, что `post_max_size >= 16M` и `memory_limit >= 128M`.
-4. **Защита админских эндпоинтов.** Задайте `ADMIN_TOKEN` в `.env` и закройте `/api/crawl` и `/api/pages` на уровне Nginx.
+4. **Защита админских эндпоинтов.** Задайте `ADMIN_TOKEN` в `.env` и закройте `/api/crawl`, `/api/pages`, `/api/agent/sync`, `/api/qa/preview` и `GET /api/leads` на уровне Nginx.
 5. **Точный rate-limiting за прокси.** Если перед Node.js стоит Nginx или PHP-прокси, установите `TRUST_PROXY=true`, чтобы лимиты считались по реальному IP посетителя, а не по `127.0.0.1`.
 
 ---
@@ -344,22 +324,34 @@ cp widget.config.example.json widget.config.json
 | Метод и путь | Доступ | Назначение |
 | :--- | :--- | :--- |
 | `GET /api/health` | Публичный | Liveness-проверка (`{"ok":true,"status":"ok","uptimeSec":...}`) |
-| `GET /api/status` | Публичный | Состояние базы знаний, модели LLM/STT, готовность голоса |
+| `GET /api/status` | Публичный | Состояние базы знаний, наличие `ELEVENLABS_API_KEY`, выбранный голос/модель и режим работы |
 | `GET /api/config` | Публичный | Безопасная white-label конфигурация для фронтенда (без секретов) |
-| `POST /api/chat` | Публичный (rate-limited) | Вопрос в чат: `{"message":"...","history":[...],"lang":"auto"}` |
-| `POST /api/transcribe` | Публичный (rate-limited) | Распознавание аудио (JSON `{audioBase64,mimeType,lang}` или raw `audio/*`) |
-| `POST /api/tts` | Публичный (rate-limited) | Нейросетевой синтез речи (`{"text":"...","lang":"az\|en\|tr\|ru"}`) → `audio/wav` |
+| `POST /api/session` | Публичный (rate-limited) | Инициализация голосовой сессии (ConvAI signed WebSocket URL или live-конвейер Scribe + Streaming TTS) |
+| `POST /api/chat` | Публичный (rate-limited) | Вопрос в чат: `{"message":"...","history":[...],"lang":"auto"}` → `{reply, emotion, ttsText, sources, leadCard, followUpChips}` |
+| `POST /api/transcribe` | Публичный (rate-limited) | Распознавание аудио через ElevenLabs Scribe v2 (JSON `{audioBase64,mimeType,lang}` или raw `audio/*`) |
+| `POST /api/tts` | Публичный (rate-limited) | Потоковый синтез речи ElevenLabs TTS с профилем эмоции и нормализацией произношения |
+| `GET /api/catalog/search` | Публичный | BM25/FEFCO-поиск по каталогу сайта (`?q=...&lang=...`) |
+| `POST /api/leads` | Публичный (rate-limited) | Создание структурированной карточки заявки (`FLZ-YYYYMMDD-XXXX`) |
+| `GET /api/voices` | Публичный | Список доступных голосов ElevenLabs для выбора и QA-прослушивания |
+| `GET /api/leads` | Админ (`ADMIN_TOKEN`) | Список сохранённых заявок из `data/leads.json` |
+| `POST /api/agent/sync` | Админ (`ADMIN_TOKEN`) | Синхронизация агента, словаря произношения и базы знаний в ElevenLabs ConvAI |
+| `POST /api/qa/preview` | Админ (`ADMIN_TOKEN`) | Генерация аудиофрагмента для A/B/C-прослушивания |
 | `POST /api/crawl` | Админ (`ADMIN_TOKEN`) | Ручной запуск переиндексации сайта |
 | `GET /api/pages?lang=all` | Админ (`ADMIN_TOKEN`) | Просмотр списка проиндексированных страниц |
 
 ---
 
-## Тестирование и разработка
+## Тестирование, синхронизация и A/B/C QA
 
-Запуск встроенных автотестов (без установки зависимостей):
+Поддерживаются как **npm (Node.js 20+)**, так и **Bun**:
 
 ```bash
-npm test
+npm install           # или: bun install
+npm test              # или: bun run test        (node --test test/*.test.mjs)
+npm run crawl         # или: bun run crawl       (индексация сайта в data/knowledge.json)
+npm run sync-agent    # или: bun run sync-agent  (синхронизация ConvAI Agent в ElevenLabs)
+npm run qa:voices     # или: bun run qa:voices   (генерация образцов для слепого A/B/C-теста)
+npm start             # или: bun run start       (запуск http://127.0.0.1:3030)
 ```
 
 ---
@@ -372,7 +364,6 @@ npm test
 | В iframe-режиме микрофон не запрашивает разрешение | Проверьте, что используется актуальный `widget.js` (`allow="microphone; autoplay; clipboard-write"`) и в Nginx нет `Permissions-Policy: microphone=()`. |
 | Ошибка `413` при отправке длинного голосового сообщения | Увеличьте `client_max_body_size 12m;` в Nginx и `post_max_size = 16M` в `php.ini` (для PHP-прокси). |
 | Виджет отвечает «временно недоступен» | Проверьте `curl http://127.0.0.1:3030/api/status`. В Docker проверьте логи `docker compose logs ai-widget` и `ASSISTANT_UPSTREAM_URL`. |
-| `{"ok":true,"ready":false}` в статусе | Не указан `GROQ_API_KEY` в `.env` или база пуста — выполните `npm run crawl` или `POST /api/crawl`. |
+| `{"ok":true,"ready":false}` в статусе | Не указан `ELEVENLABS_API_KEY` в `.env` или база пуста — выполните `npm run crawl` или `POST /api/crawl`. |
 | Ссылки в ответах ведут на `127.0.0.1` | Укажите реальный домен в `PUBLIC_SITE_URL=https://example.com` и повторно запустите краулинг. |
 | PHP-прокси возвращает ошибку cURL | Установите расширение `php-curl` (`php -m \| grep curl`) и перезапустите PHP-FPM / Apache. |
-| Нет озвучки (TTS) на выбранном языке | В браузере/ОС не установлен голосовой пакет для этого языка (для `AZ` автоматически используется fallback на `TR`). |

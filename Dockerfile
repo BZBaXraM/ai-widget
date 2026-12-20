@@ -2,8 +2,12 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-COPY package.json config.mjs crawler.mjs rag.mjs server.mjs ./
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi
+
+COPY config.mjs crawler.mjs rag.mjs voice-profile.mjs sales-knowledge.mjs sales-dialogue.mjs leads.mjs elevenlabs-service.mjs server.mjs ./
 COPY public/ ./public/
+COPY scripts/ ./scripts/
 
 RUN mkdir -p /app/data
 

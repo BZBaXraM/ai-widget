@@ -2,44 +2,17 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, getPublicConfig, hasNeuralTtsConfigured } from './config.mjs';
+import { loadConfig, getPublicConfig } from './config.mjs';
 import { crawlSite } from './crawler.mjs';
 import { SiteKnowledgeBase, detectLanguage } from './rag.mjs';
+import { ElevenLabsService } from './elevenlabs-service.mjs';
+import { LeadStore } from './leads.mjs';
+import { generateSalesReply } from './sales-dialogue.mjs';
+import { VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
+import { EMOTION_PROFILES, LANGUAGE_VOICE_PRESETS } from './voice-profile.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_STT_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
-const MAX_TTS_TEXT_CHARS = 2500;
-const TTS_CACHE_MAX_ITEMS = 32;
-const TTS_CACHE_MAX_BYTES = 20 * 1024 * 1024;
-
-export function stripMarkdownForSpeech(md) {
-  return String(md || '')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/[*_~>|]/g, ' ')
-    .replace(/^\s*[-•]\s+/gm, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-const MIME_TO_EXT = {
-  'audio/webm': 'webm',
-  'audio/ogg': 'ogg',
-  'audio/mp4': 'm4a',
-  'audio/x-m4a': 'm4a',
-  'audio/m4a': 'm4a',
-  'audio/mpeg': 'mp3',
-  'audio/mp3': 'mp3',
-  'audio/wav': 'wav',
-  'audio/x-wav': 'wav',
-  'audio/flac': 'flac',
-};
 
 export class SlidingWindowLimiter {
   constructor(windowMs = 60_000) {
@@ -81,12 +54,6 @@ function getClientIp(req, trustProxy) {
   return req.socket?.remoteAddress || 'unknown';
 }
 
-function normalizeMime(rawMime) {
-  const base = String(rawMime || 'audio/webm').split(';')[0].trim().toLowerCase();
-  if (MIME_TO_EXT[base]) return base;
-  return 'audio/webm';
-}
-
 async function readBodyBuffer(req, maxBytes) {
   const chunks = [];
   let total = 0;
@@ -115,42 +82,58 @@ async function readJsonBody(req, maxBytes = 64 * 1024) {
   }
 }
 
+async function pipeReadableStream(webStream, res) {
+  if (!webStream) {
+    res.end();
+    return;
+  }
+  if (typeof webStream.getReader === 'function') {
+    const reader = webStream.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) res.write(Buffer.from(value));
+      }
+    } finally {
+      reader.releaseLock();
+      res.end();
+    }
+    return;
+  }
+  for await (const chunk of webStream) {
+    res.write(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  res.end();
+}
+
 export function createAssistantApp({
   config,
   dataPath = path.join(__dirname, 'data', 'knowledge.json'),
+  leadsPath = path.join(__dirname, 'data', 'leads.json'),
+  agentStatePath = path.join(__dirname, 'data', 'agent-state.json'),
   publicDir = path.join(__dirname, 'public'),
   initialKnowledge = null,
-  fetchImpl = fetch,
+  elevenlabsService = null,
+  leadStore = null,
 } = {}) {
   const cfg = config || loadConfig({ baseDir: __dirname });
   const limiter = new SlidingWindowLimiter(60_000);
-  const ttsCache = new Map(); // key -> { buf, engine, lang }
-  let ttsCacheBytes = 0;
   const startedAt = Date.now();
 
-  function ttsCacheGet(key) {
-    const entry = ttsCache.get(key);
-    if (!entry) return null;
-    ttsCache.delete(key);
-    ttsCache.set(key, entry);
-    return entry;
-  }
+  const elService =
+    elevenlabsService ||
+    new ElevenLabsService({
+      config: cfg,
+      statePath: agentStatePath,
+    });
 
-  function ttsCacheSet(key, entry) {
-    if (entry.buf.length > TTS_CACHE_MAX_BYTES / 2) return;
-    if (ttsCache.has(key)) {
-      ttsCacheBytes -= ttsCache.get(key).buf.length;
-      ttsCache.delete(key);
-    }
-    ttsCache.set(key, entry);
-    ttsCacheBytes += entry.buf.length;
-    while (ttsCache.size > TTS_CACHE_MAX_ITEMS || ttsCacheBytes > TTS_CACHE_MAX_BYTES) {
-      const oldestKey = ttsCache.keys().next().value;
-      const oldest = ttsCache.get(oldestKey);
-      ttsCache.delete(oldestKey);
-      ttsCacheBytes -= oldest ? oldest.buf.length : 0;
-    }
-  }
+  const leads =
+    leadStore ||
+    new LeadStore({
+      filePath: leadsPath,
+      webhookUrl: cfg.leadWebhookUrl,
+    });
 
   let kb = initialKnowledge ? makeKb(initialKnowledge) : null;
   let crawlingPromise = null;
@@ -235,196 +218,6 @@ export function createAssistantApp({
     return false;
   }
 
-  async function callGroqChatWithModel(apiKey, model, messages) {
-    const payload = {
-      model,
-      messages,
-      temperature: 0.25,
-      max_completion_tokens: 2048,
-    };
-    if (model.startsWith('openai/gpt-oss')) {
-      payload.reasoning_effort = 'low';
-    }
-
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 40_000);
-    try {
-      const res = await fetchImpl(GROQ_CHAT_URL, {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => ({}));
-      return { ok: res.ok, status: res.status, data };
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function callGroqChat(messages) {
-    const apiKey = cfg.groqApiKey;
-    if (!apiKey) {
-      throw new Error('GROQ_API_KEY is not configured in .env');
-    }
-
-    let res = await callGroqChatWithModel(apiKey, cfg.groqModel, messages);
-    if (!res.ok && res.status === 429 && cfg.groqFallbackModel && cfg.groqFallbackModel !== cfg.groqModel) {
-      res = await callGroqChatWithModel(apiKey, cfg.groqFallbackModel, messages);
-    }
-    if (!res.ok) {
-      const msg = res.data?.error?.message || `Groq API HTTP ${res.status}`;
-      throw new Error(msg);
-    }
-
-    let reply = res.data?.choices?.[0]?.message?.content || '';
-    reply = reply.replace(/<think>[\s\S]*?<\/think>\s*/gi, '').trim();
-    return {
-      reply,
-      model: res.data.model || cfg.groqModel,
-      usage: res.data.usage || null,
-    };
-  }
-
-  async function callGroqTranscribe(audioBuffer, mimeType, langHint) {
-    const apiKey = cfg.groqApiKey;
-    if (!apiKey) {
-      throw new Error('GROQ_API_KEY is not configured in .env');
-    }
-
-    const cleanMime = normalizeMime(mimeType);
-    const ext = MIME_TO_EXT[cleanMime] || 'webm';
-    const form = new FormData();
-    form.append('file', new Blob([audioBuffer], { type: cleanMime }), `voice.${ext}`);
-    form.append('model', cfg.groqSttModel);
-    form.append('response_format', 'verbose_json');
-    form.append('temperature', '0');
-    if (langHint && ['ru', 'az', 'en', 'tr'].includes(langHint)) {
-      form.append('language', langHint);
-    }
-
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30_000);
-    try {
-      const res = await fetchImpl(GROQ_STT_URL, {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: form,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = data?.error?.message || `Groq Whisper HTTP ${res.status}`;
-        throw new Error(msg);
-      }
-      return {
-        text: String(data.text || '').trim(),
-        language: data.language || langHint || null,
-        duration: typeof data.duration === 'number' ? Number(data.duration.toFixed(2)) : null,
-        model: cfg.groqSttModel,
-      };
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function callNeuralTts(text, lang) {
-    const langOverride = cfg.ttsLangUrls?.[lang] || '';
-    const baseUrl = langOverride || cfg.ttsServiceUrl || '';
-    if (!baseUrl) {
-      const err = new Error('Neural TTS service is not configured');
-      err.statusCode = 503;
-      throw err;
-    }
-
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), cfg.ttsTimeoutMs || 60_000);
-    try {
-      let res;
-      let defaultEngine = lang === 'az'
-        ? 'inflect-micro-v2-az'
-        : lang === 'en'
-          ? 'kokoro-82m-en'
-          : lang === 'tr'
-            ? 'piper-tr'
-            : 'silero-v3_1-ru';
-
-      // Direct compatibility with standalone zxcq544/russian_text_to_speech GET /get_audio_file
-      if (lang === 'ru' && /\/get_audio_file$/i.test(baseUrl)) {
-        const u = new URL(baseUrl);
-        u.searchParams.set('words', text);
-        u.searchParams.set('speaker', cfg.ttsVoices?.ruSpeaker || 'xenia');
-        u.searchParams.set('sample_rate', String(cfg.ttsVoices?.ruSampleRate || 24000));
-        res = await fetchImpl(u.toString(), { method: 'GET', signal: ctrl.signal });
-      } else {
-        const endpoint = /\/synthesize$/i.test(baseUrl) ? baseUrl : `${baseUrl}/synthesize`;
-        const payload = { text, lang };
-        if (lang === 'az') payload.speed = cfg.ttsVoices?.azSpeed || 1.0;
-        if (lang === 'en') {
-          payload.speaker = cfg.ttsVoices?.enVoice || 'af_heart';
-          payload.speed = cfg.ttsVoices?.enSpeed || 1.0;
-        }
-        if (lang === 'tr') {
-          payload.speaker = cfg.ttsVoices?.trSpeaker || 'fahrettin';
-          payload.speed = cfg.ttsVoices?.trSpeed || 1.0;
-        }
-        if (lang === 'ru') {
-          payload.speaker = cfg.ttsVoices?.ruSpeaker || 'xenia';
-          payload.sample_rate = cfg.ttsVoices?.ruSampleRate || 24000;
-        }
-        res = await fetchImpl(endpoint, {
-          method: 'POST',
-          signal: ctrl.signal,
-          headers: { 'Content-Type': 'application/json', Accept: 'audio/wav, application/octet-stream' },
-          body: JSON.stringify(payload),
-        });
-      }
-
-      if (!res.ok) {
-        let detail = `TTS upstream HTTP ${res.status}`;
-        try {
-          const errJson = await res.json();
-          if (errJson?.detail || errJson?.error) detail = String(errJson.detail || errJson.error);
-        } catch {}
-        const err = new Error(detail);
-        err.statusCode = res.status >= 400 && res.status < 500 ? res.status : 502;
-        throw err;
-      }
-
-      const arrBuf = await res.arrayBuffer();
-      const buf = Buffer.from(arrBuf);
-      if (buf.length < 44) {
-        const err = new Error('TTS upstream returned empty audio');
-        err.statusCode = 502;
-        throw err;
-      }
-
-      return {
-        buf,
-        contentType: res.headers.get('content-type') || 'audio/wav',
-        engine: res.headers.get('x-tts-engine') || defaultEngine,
-        lang,
-      };
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        const timeoutErr = new Error('TTS synthesis timed out');
-        timeoutErr.statusCode = 504;
-        throw timeoutErr;
-      }
-      if (!err.statusCode) {
-        err.statusCode = 503;
-      }
-      throw err;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   function getStatusPayload() {
     const k = kb?.knowledge;
     return {
@@ -437,18 +230,14 @@ export function createAssistantApp({
       durationMs: k?.durationMs || null,
       targetUrl: cfg.targetSiteUrl,
       publicUrl: cfg.publicSiteUrl,
-      model: cfg.groqModel,
-      sttModel: cfg.groqSttModel,
-      hasApiKey: Boolean(cfg.groqApiKey),
-      voiceReady: Boolean(cfg.voiceEnabled && cfg.groqApiKey),
-      ttsReady: hasNeuralTtsConfigured(cfg),
-      ttsEngines: {
-        az: 'HuseynliIlqar/Inflect_Micro_v2_Azerbaijan',
-        en: 'hexgrad/Kokoro-82M (kokoro-onnx)',
-        tr: 'rhasspy/piper-voices (tr_TR-fahrettin-medium)',
-        ru: 'zxcq544/russian_text_to_speech',
-      },
+      provider: 'elevenlabs',
+      voiceId: elService.getEffectiveVoiceId(),
+      ttsModel: elService.getEffectiveTtsModel(),
+      sttModel: elService.getEffectiveSttModel(),
+      hasApiKey: Boolean(cfg.elevenlabsApiKey),
+      voiceReady: Boolean(cfg.voiceEnabled && cfg.elevenlabsApiKey),
       brandName: cfg.brandName,
+      headerBrand: cfg.headerBrand,
     };
   }
 
@@ -494,20 +283,120 @@ export function createAssistantApp({
       );
     }
 
+    if (req.method === 'GET' && url.pathname === '/elevenlabs-session.js') {
+      return serveStatic(
+        req,
+        res,
+        path.join(publicDir, 'elevenlabs-session.js'),
+        'application/javascript; charset=utf-8'
+      );
+    }
+
+    if (req.method === 'GET' && url.pathname === '/assets/flazer-logo.svg') {
+      return serveStatic(
+        req,
+        res,
+        path.join(publicDir, 'assets', 'flazer-logo.svg'),
+        'image/svg+xml; charset=utf-8'
+      );
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return sendJson(req, res, 200, {
         ok: true,
         status: 'ok',
+        provider: 'elevenlabs',
         uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
       });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/config') {
-      return sendJson(req, res, 200, getPublicConfig(cfg));
+      return sendJson(req, res, 200, {
+        ...getPublicConfig(cfg),
+        presets: LANGUAGE_VOICE_PRESETS,
+        emotions: EMOTION_PROFILES,
+      });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/status') {
       return sendJson(req, res, 200, getStatusPayload());
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/catalog/search') {
+      const q = String(url.searchParams.get('q') || '').trim();
+      const langParam = String(url.searchParams.get('lang') || 'auto').toLowerCase();
+      const intent = String(url.searchParams.get('intent') || '').toLowerCase();
+
+      if (intent === 'contacts') {
+        const lang = ['az', 'ru', 'en', 'tr'].includes(langParam) ? langParam : cfg.defaultLang;
+        return sendJson(req, res, 200, {
+          contacts: {
+            companyName: VERIFIED_COMPANY_CONTACTS.companyName,
+            address: VERIFIED_COMPANY_CONTACTS.address[lang] || VERIFIED_COMPANY_CONTACTS.address.ru,
+            officePhone: VERIFIED_COMPANY_CONTACTS.officePhone,
+            email: VERIFIED_COMPANY_CONTACTS.email,
+            salesEmail: VERIFIED_COMPANY_CONTACTS.salesEmail,
+            workingHours: VERIFIED_COMPANY_CONTACTS.workingHours[lang] || VERIFIED_COMPANY_CONTACTS.workingHours.ru,
+          },
+        });
+      }
+
+      if (!q) {
+        return sendJson(req, res, 400, { error: 'Query parameter q is required' });
+      }
+      const lang = detectLanguage(q, langParam, cfg.defaultLang);
+      const hits = kb ? kb.retrieve(q, lang, { topK: 6 }) : [];
+      return sendJson(req, res, 200, {
+        query: q,
+        lang,
+        results: hits.map(({ page, score }) => ({
+          title: page.h1 || page.title,
+          url: page.url,
+          path: page.path,
+          lang: page.lang,
+          description: page.description || '',
+          preview: (page.text || '').slice(0, 260),
+          score: Number(score.toFixed(2)),
+        })),
+      });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/voices') {
+      try {
+        const search = String(url.searchParams.get('search') || '').trim();
+        const voices = await elService.listVoices({ search });
+        return sendJson(req, res, 200, {
+          defaultVoiceId: elService.getEffectiveVoiceId(),
+          count: voices.length,
+          voices,
+        });
+      } catch (err) {
+        const code = err.statusCode || 500;
+        return sendJson(req, res, code, { error: err.message || 'Failed to load voices' });
+      }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/session') {
+      const ip = getClientIp(req, cfg.trustProxy);
+      const rl = limiter.check(`session:${ip}`, cfg.rateLimitChatRpm);
+      if (!rl.allowed) {
+        return sendJson(
+          req,
+          res,
+          429,
+          { error: 'Too many session requests. Please wait a moment.' },
+          { 'Retry-After': String(rl.retryAfterSec) }
+        );
+      }
+      try {
+        const body = await readJsonBody(req);
+        const lang = String(body.lang || cfg.defaultLang || 'ru').toLowerCase();
+        const session = await elService.createSession({ lang });
+        return sendJson(req, res, 200, session);
+      } catch (err) {
+        const code = err.statusCode || 500;
+        return sendJson(req, res, code, { error: err.message || 'Failed to initialize voice session' });
+      }
     }
 
     if (req.method === 'GET' && url.pathname === '/api/pages') {
@@ -527,6 +416,34 @@ export function createAssistantApp({
       return sendJson(req, res, 200, { count: pages.length, pages });
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/leads') {
+      if (!checkAdminAuth(req, res)) return;
+      const items = await leads.list();
+      return sendJson(req, res, 200, { count: items.length, leads: items });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/leads') {
+      const ip = getClientIp(req, cfg.trustProxy);
+      const rl = limiter.check(`leads:${ip}`, cfg.rateLimitChatRpm);
+      if (!rl.allowed) {
+        return sendJson(
+          req,
+          res,
+          429,
+          { error: 'Too many lead submissions. Please wait a moment.' },
+          { 'Retry-After': String(rl.retryAfterSec) }
+        );
+      }
+      try {
+        const body = await readJsonBody(req);
+        const lead = await leads.create(body);
+        return sendJson(req, res, 201, { ok: true, lead });
+      } catch (err) {
+        const code = err.statusCode || 500;
+        return sendJson(req, res, code, { ok: false, error: err.message || 'Failed to save lead' });
+      }
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/crawl') {
       if (!checkAdminAuth(req, res)) return;
       try {
@@ -542,6 +459,73 @@ export function createAssistantApp({
         });
       } catch (err) {
         return sendJson(req, res, 500, { ok: false, error: err.message });
+      }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/agent/sync') {
+      if (!checkAdminAuth(req, res)) return;
+      try {
+        const result = await elService.syncAgent({ crawledKnowledge: kb?.knowledge || null });
+        return sendJson(req, res, result.ok ? 200 : 200, result);
+      } catch (err) {
+        const code = err.statusCode || 500;
+        return sendJson(req, res, code, { ok: false, error: err.message || 'Agent sync failed' });
+      }
+    }
+
+    if (req.method === 'POST' && (url.pathname === '/api/tts' || url.pathname === '/api/qa/preview')) {
+      if (url.pathname === '/api/qa/preview' && !checkAdminAuth(req, res)) return;
+      if (!cfg.voiceEnabled) {
+        return sendJson(req, res, 403, { error: 'Voice synthesis is disabled' });
+      }
+      const ip = getClientIp(req, cfg.trustProxy);
+      const rl = limiter.check(`tts:${ip}`, Math.max(cfg.rateLimitChatRpm, 30));
+      if (!rl.allowed) {
+        return sendJson(
+          req,
+          res,
+          429,
+          { error: 'Too many voice synthesis requests. Please wait a moment.' },
+          { 'Retry-After': String(rl.retryAfterSec) }
+        );
+      }
+
+      try {
+        const body = await readJsonBody(req);
+        const text = typeof body.text === 'string' ? body.text.trim() : '';
+        if (!text) {
+          return sendJson(req, res, 400, { error: 'text is required' });
+        }
+        if (text.length > 2500) {
+          return sendJson(req, res, 400, { error: 'text exceeds 2500 characters' });
+        }
+
+        const synth = await elService.synthesizeSpeech({
+          text,
+          emotion: typeof body.emotion === 'string' ? body.emotion : 'warm',
+          lang: typeof body.lang === 'string' ? body.lang : cfg.defaultLang,
+          voiceId: typeof body.voiceId === 'string' ? body.voiceId : '',
+          modelId: typeof body.modelId === 'string' ? body.modelId : '',
+          speed: body.speed,
+          stability: body.stability,
+          similarityBoost: body.similarityBoost,
+          style: body.style,
+          skipNormalization: Boolean(body.skipNormalization),
+        });
+
+        setCorsHeaders(req, res);
+        res.writeHead(200, {
+          'Content-Type': synth.contentType,
+          'Cache-Control': 'no-store',
+          'X-Flazer-Emotion': synth.emotion,
+          'X-Flazer-Voice-Id': synth.voiceId,
+          'X-Flazer-Model-Id': synth.modelId,
+        });
+        await pipeReadableStream(synth.stream, res);
+        return;
+      } catch (err) {
+        const code = err.statusCode || 500;
+        return sendJson(req, res, code, { error: err.message || 'Voice synthesis failed' });
       }
     }
 
@@ -591,74 +575,11 @@ export function createAssistantApp({
           return sendJson(req, res, 413, { error: 'Audio file exceeds 10 MB limit' });
         }
 
-        const result = await callGroqTranscribe(audioBuffer, mimeType, langHint === 'auto' ? '' : langHint);
+        const result = await elService.transcribeAudio(audioBuffer, mimeType, langHint === 'auto' ? '' : langHint);
         return sendJson(req, res, 200, result);
       } catch (err) {
         const code = err.statusCode || 500;
         return sendJson(req, res, code, { error: err.message || 'Transcription failed' });
-      }
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/tts') {
-      if (!cfg.ttsEnabled) {
-        return sendJson(req, res, 403, { error: 'TTS is disabled' });
-      }
-      if (!hasNeuralTtsConfigured(cfg)) {
-        return sendJson(req, res, 503, { error: 'Neural TTS service is not configured', fallback: 'browser' });
-      }
-      const ip = getClientIp(req, cfg.trustProxy);
-      const rl = limiter.check(`tts:${ip}`, cfg.rateLimitTtsRpm);
-      if (!rl.allowed) {
-        return sendJson(
-          req,
-          res,
-          429,
-          { error: 'Too many TTS requests. Please wait a moment.' },
-          { 'Retry-After': String(rl.retryAfterSec) }
-        );
-      }
-
-      try {
-        const body = await readJsonBody(req, 32 * 1024);
-        const rawText = typeof body.text === 'string' ? body.text : '';
-        const cleanText = stripMarkdownForSpeech(rawText).slice(0, MAX_TTS_TEXT_CHARS).trim();
-        if (!cleanText) {
-          return sendJson(req, res, 400, { error: 'Text is required for TTS' });
-        }
-
-        const lang = detectLanguage(cleanText, body.lang || 'auto', cfg.defaultLang);
-        const cacheKey = `${lang}|${cleanText}`;
-        const cached = ttsCacheGet(cacheKey);
-        if (cached) {
-          setCorsHeaders(req, res);
-          res.writeHead(200, {
-            'Content-Type': cached.contentType || 'audio/wav',
-            'Content-Length': cached.buf.length,
-            'X-TTS-Engine': cached.engine,
-            'X-TTS-Lang': cached.lang,
-            'X-TTS-Cache': 'HIT',
-            'Cache-Control': 'private, max-age=3600',
-          });
-          res.end(cached.buf);
-          return;
-        }
-
-        const audio = await callNeuralTts(cleanText, lang);
-        ttsCacheSet(cacheKey, audio);
-        setCorsHeaders(req, res);
-        res.writeHead(200, {
-          'Content-Type': audio.contentType || 'audio/wav',
-          'Content-Length': audio.buf.length,
-          'X-TTS-Engine': audio.engine,
-          'X-TTS-Lang': audio.lang,
-          'X-TTS-Cache': 'MISS',
-          'Cache-Control': 'private, max-age=3600',
-        });
-        res.end(audio.buf);
-        return;
-      } catch (err) {
-        const code = err.statusCode || 503;
-        return sendJson(req, res, code, { error: err.message || 'TTS synthesis failed', fallback: 'browser' });
       }
     }
 
@@ -685,31 +606,18 @@ export function createAssistantApp({
           return sendJson(req, res, 400, { error: 'Слишком длинный вопрос (макс. 2000 символов)' });
         }
 
-        if (!kb || kb.pages.length === 0) {
-          await runCrawl();
-        }
-        if (!kb || kb.pages.length === 0) {
-          return sendJson(req, res, 503, {
-            error: `Не удалось получить страницы с ${cfg.targetSiteUrl}. Убедитесь, что сайт доступен.`,
-          });
-        }
-
         const history = Array.isArray(body.history) ? body.history : [];
-        const detectedLang = detectLanguage(message, body.lang || 'auto', cfg.defaultLang);
-        const { messages, sources } = kb.buildPromptMessages({
-          query: message,
+        const result = await generateSalesReply({
+          message,
           history,
-          lang: detectedLang,
+          preferredLang: body.lang || 'auto',
+          defaultLang: cfg.defaultLang,
+          kb,
+          leadStore: leads,
+          ttsModel: elService.getEffectiveTtsModel(),
         });
 
-        const llm = await callGroqChat(messages);
-        return sendJson(req, res, 200, {
-          reply: llm.reply,
-          sources,
-          detectedLang,
-          model: llm.model,
-          usage: llm.usage,
-        });
+        return sendJson(req, res, 200, result);
       } catch (err) {
         const code = err.statusCode || 500;
         return sendJson(req, res, code, { error: err.message || 'Internal error' });
@@ -739,6 +647,8 @@ export function createAssistantApp({
   return {
     server,
     config: cfg,
+    elevenlabs: elService,
+    leads,
     loadKnowledgeFromDisk,
     runCrawl,
     getStatusPayload,
@@ -769,9 +679,11 @@ async function start() {
   app.startAutoCrawlSchedule();
 
   app.server.listen(cfg.port, cfg.host, () => {
-    console.log(`${cfg.brandName} running at http://${cfg.host}:${cfg.port}`);
+    console.log(`${cfg.headerBrand} AI running at http://${cfg.host}:${cfg.port}`);
     console.log(`Target site for crawling: ${cfg.targetSiteUrl} (links -> ${cfg.publicSiteUrl})`);
-    console.log(`LLM: ${cfg.groqModel} | STT: ${cfg.voiceEnabled ? cfg.groqSttModel : 'disabled'} | Neural TTS: ${cfg.ttsServiceUrl || 'browser-only'}`);
+    console.log(
+      `ElevenLabs: key=${cfg.elevenlabsApiKey ? 'OK' : 'MISSING'} | voice=${cfg.elevenlabsVoiceId} | TTS=${cfg.elevenlabsTtsModel} | STT=${cfg.elevenlabsSttModel}`
+    );
   });
 
   const shutdown = (sig) => {

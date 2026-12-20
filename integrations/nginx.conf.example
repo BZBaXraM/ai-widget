@@ -34,7 +34,7 @@ server {
         proxy_read_timeout 120s;
     }
 
-    # Публичные эндпоинты виджета (/, /widget.js, /audio-engine.js, /api/chat, /api/transcribe, /api/tts, /api/config, /api/status)
+    # Публичные эндпоинты виджета (/, /widget.js, /audio-engine.js, /api/chat, /api/transcribe, /api/config, /api/status)
     location / {
         proxy_pass http://127.0.0.1:3030;
         proxy_http_version 1.1;

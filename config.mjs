@@ -1,5 +1,13 @@
 import fsSync from 'node:fs';
 import path from 'node:path';
+import {
+  DEFAULT_CONVAI_LLM,
+  DEFAULT_STT_MODEL,
+  DEFAULT_TTS_MODEL,
+  DEFAULT_TTS_SETTINGS,
+  DEFAULT_VOICE_ID,
+  VOICE_DESIGN_TARGETS,
+} from './voice-profile.mjs';
 
 export const ALL_SUPPORTED_LANGS = ['ru', 'az', 'en', 'tr'];
 
@@ -17,10 +25,6 @@ export const DEFAULT_UI_COPY = {
     collapseLabel: 'Свернуть окно',
     soundOnLabel: 'Звук уведомлений: вкл',
     soundOffLabel: 'Звук уведомлений: выкл',
-    ttsAutoOnLabel: 'Автоозвучка ответов: вкл',
-    ttsAutoOffLabel: 'Автоозвучка ответов: выкл',
-    listenLabel: 'Озвучить',
-    stopListenLabel: 'Остановить озвучку',
     copyLabel: 'Копировать',
     copiedLabel: 'Скопировано',
     retryLabel: 'Повторить',
@@ -55,10 +59,6 @@ export const DEFAULT_UI_COPY = {
     collapseLabel: 'Pəncərəni kiçilt',
     soundOnLabel: 'Bildiriş səsi: açıq',
     soundOffLabel: 'Bildiriş səsi: bağlı',
-    ttsAutoOnLabel: 'Cavabların səsləndirilməsi: açıq',
-    ttsAutoOffLabel: 'Cavabların səsləndirilməsi: bağlı',
-    listenLabel: 'Dinlə',
-    stopListenLabel: 'Səsləndirməni dayandır',
     copyLabel: 'Kopyala',
     copiedLabel: 'Kopyalandı',
     retryLabel: 'Yenidən cəhd et',
@@ -93,10 +93,6 @@ export const DEFAULT_UI_COPY = {
     collapseLabel: 'Collapse window',
     soundOnLabel: 'Notification sound: on',
     soundOffLabel: 'Notification sound: off',
-    ttsAutoOnLabel: 'Auto-read replies: on',
-    ttsAutoOffLabel: 'Auto-read replies: off',
-    listenLabel: 'Listen',
-    stopListenLabel: 'Stop speaking',
     copyLabel: 'Copy',
     copiedLabel: 'Copied',
     retryLabel: 'Retry',
@@ -131,10 +127,6 @@ export const DEFAULT_UI_COPY = {
     collapseLabel: 'Pencereyi küçült',
     soundOnLabel: 'Bildirim sesi: açık',
     soundOffLabel: 'Bildirim sesi: kapalı',
-    ttsAutoOnLabel: 'Yanıtları sesli oku: açık',
-    ttsAutoOffLabel: 'Yanıtları sesli oku: kapalı',
-    listenLabel: 'Dinle',
-    stopListenLabel: 'Okumayı durdur',
     copyLabel: 'Kopyala',
     copiedLabel: 'Kopyalandı',
     retryLabel: 'Tekrar dene',
@@ -193,6 +185,13 @@ function parsePositiveInt(val, fallback, { min = 0, max = 100000 } = {}) {
   const n = Number(val);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+function parseFloatClamped(val, fallback, { min = 0, max = 2 } = {}) {
+  if (val === undefined || val === null || val === '') return fallback;
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Number(n.toFixed(2))));
 }
 
 function sanitizeColor(val, fallback) {
@@ -263,9 +262,10 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const brandName = (env.WIDGET_BRAND_NAME || fileCfg.brandName || 'AI Assistant').trim();
-  const badge = (env.WIDGET_BADGE || fileCfg.badge || brandName.slice(0, 2).toUpperCase() || 'AI').trim().slice(0, 3);
-  const logoUrl = (env.WIDGET_LOGO_URL || fileCfg.logoUrl || '').trim();
+  const brandName = (env.WIDGET_BRAND_NAME || fileCfg.brandName || 'Flazer Products').trim();
+  const headerBrand = (env.WIDGET_HEADER_BRAND || fileCfg.headerBrand || 'Flazer Products').trim();
+  const badge = (env.WIDGET_BADGE || fileCfg.badge || brandName.slice(0, 2).toUpperCase() || 'F').trim().slice(0, 3);
+  const logoUrl = (env.WIDGET_LOGO_URL || fileCfg.logoUrl || '/assets/flazer-logo.svg').trim();
   const position = (env.WIDGET_POSITION || fileCfg.position || 'right').toLowerCase() === 'left' ? 'left' : 'right';
 
   const intentRules = Array.isArray(fileCfg.intentRules) ? fileCfg.intentRules : [];
@@ -281,19 +281,30 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     crawlConcurrency: parsePositiveInt(env.CRAWL_CONCURRENCY, 6, { min: 1, max: 20 }),
     crawlExcludePaths: excludePaths,
 
-    groqApiKey: (env.GROQ_API_KEY || '').trim(),
-    groqModel: (env.GROQ_MODEL || 'openai/gpt-oss-120b').trim(),
-    groqFallbackModel: (env.GROQ_FALLBACK_MODEL || 'openai/gpt-oss-20b').trim(),
-    groqSttModel: (env.GROQ_STT_MODEL || 'whisper-large-v3-turbo').trim(),
+    elevenlabsApiKey: (env.ELEVENLABS_API_KEY || '').trim(),
+    elevenlabsAgentId: (env.ELEVENLABS_AGENT_ID || '').trim(),
+    elevenlabsVoiceId: (env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE_ID).trim(),
+    elevenlabsTtsModel: (env.ELEVENLABS_TTS_MODEL || DEFAULT_TTS_MODEL).trim(),
+    elevenlabsSttModel: (env.ELEVENLABS_STT_MODEL || DEFAULT_STT_MODEL).trim(),
+    elevenlabsLlm: (env.ELEVENLABS_LLM || DEFAULT_CONVAI_LLM).trim(),
+    elevenlabsSpeed: parseFloatClamped(env.ELEVENLABS_SPEED, DEFAULT_TTS_SETTINGS.speed, { min: 0.7, max: 1.2 }),
+    elevenlabsStability: parseFloatClamped(env.ELEVENLABS_STABILITY, DEFAULT_TTS_SETTINGS.stability, { min: 0, max: 1 }),
+    elevenlabsSimilarityBoost: parseFloatClamped(
+      env.ELEVENLABS_SIMILARITY_BOOST,
+      DEFAULT_TTS_SETTINGS.similarityBoost,
+      { min: 0, max: 1 }
+    ),
+    elevenlabsStyle: parseFloatClamped(env.ELEVENLABS_STYLE, DEFAULT_TTS_SETTINGS.style, { min: 0, max: 1 }),
+    leadWebhookUrl: (env.LEAD_WEBHOOK_URL || '').trim(),
 
     adminToken: (env.ADMIN_TOKEN || '').trim(),
     allowedOrigins,
     trustProxy: parseBool(env.TRUST_PROXY, false),
     rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 20, { min: 1, max: 600 }),
     rateLimitSttRpm: parsePositiveInt(env.RATE_LIMIT_STT_RPM, 10, { min: 1, max: 300 }),
-    rateLimitTtsRpm: parsePositiveInt(env.RATE_LIMIT_TTS_RPM, 20, { min: 1, max: 600 }),
 
     brandName,
+    headerBrand,
     badge,
     logoUrl,
     accentColor: sanitizeColor(env.WIDGET_ACCENT_COLOR || fileCfg.accentColor, '#2563EB'),
@@ -309,43 +320,18 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     defaultLang,
 
     voiceEnabled: parseBool(env.VOICE_ENABLED, true),
-    ttsEnabled: parseBool(env.TTS_ENABLED, true),
     soundEnabled: parseBool(env.SOUND_ENABLED, true),
     voiceMaxSeconds: parsePositiveInt(env.VOICE_MAX_SECONDS, 60, { min: 5, max: 180 }),
-
-    ttsServiceUrl: (env.TTS_SERVICE_URL || fileCfg.ttsServiceUrl || '').trim().replace(/\/$/, ''),
-    ttsTimeoutMs: parsePositiveInt(env.TTS_TIMEOUT_MS, 60000, { min: 5000, max: 180000 }),
-    ttsLangUrls: {
-      az: (env.TTS_AZ_URL || fileCfg.ttsAzUrl || '').trim().replace(/\/$/, ''),
-      en: (env.TTS_EN_URL || fileCfg.ttsEnUrl || '').trim().replace(/\/$/, ''),
-      tr: (env.TTS_TR_URL || fileCfg.ttsTrUrl || '').trim().replace(/\/$/, ''),
-      ru: (env.TTS_RU_URL || fileCfg.ttsRuUrl || '').trim().replace(/\/$/, ''),
-    },
-    ttsVoices: {
-      azSpeed: Number(env.TTS_AZ_SPEED || fileCfg.ttsAzSpeed || 1.0) || 1.0,
-      enVoice: (env.TTS_EN_VOICE || fileCfg.ttsEnVoice || 'af_heart').trim(),
-      enSpeed: Number(env.TTS_EN_SPEED || fileCfg.ttsEnSpeed || 1.0) || 1.0,
-      trSpeaker: (env.TTS_TR_SPEAKER || fileCfg.ttsTrSpeaker || 'fahrettin').trim(),
-      trSpeed: Number(env.TTS_TR_SPEED || fileCfg.ttsTrSpeed || 1.0) || 1.0,
-      ruSpeaker: (env.TTS_RU_SPEAKER || fileCfg.ttsRuSpeaker || 'xenia').trim(),
-      ruSampleRate: parsePositiveInt(env.TTS_RU_SAMPLE_RATE, 24000, { min: 8000, max: 48000 }),
-    },
 
     copy: mergeCopy(fileCfg.copy),
     intentRules,
   };
 }
 
-export function hasNeuralTtsConfigured(cfg) {
-  if (!cfg || !cfg.ttsEnabled) return false;
-  if (cfg.ttsServiceUrl) return true;
-  const u = cfg.ttsLangUrls || {};
-  return Boolean(u.az || u.en || u.tr || u.ru);
-}
-
 export function getPublicConfig(cfg) {
   return {
     brandName: cfg.brandName,
+    headerBrand: cfg.headerBrand,
     badge: cfg.badge,
     logoUrl: cfg.logoUrl,
     accentColor: cfg.accentColor,
@@ -354,11 +340,18 @@ export function getPublicConfig(cfg) {
     greeting: cfg.greeting,
     supportedLangs: cfg.supportedLangs,
     defaultLang: cfg.defaultLang,
+    voiceProfile: {
+      voiceId: cfg.elevenlabsVoiceId,
+      ttsModel: cfg.elevenlabsTtsModel,
+      sttModel: cfg.elevenlabsSttModel,
+      speed: cfg.elevenlabsSpeed,
+      targets: VOICE_DESIGN_TARGETS,
+    },
     features: {
       voice: Boolean(cfg.voiceEnabled),
-      serverStt: Boolean(cfg.voiceEnabled && cfg.groqApiKey),
-      tts: Boolean(cfg.ttsEnabled),
-      serverTts: hasNeuralTtsConfigured(cfg),
+      serverStt: Boolean(cfg.voiceEnabled && cfg.elevenlabsApiKey),
+      serverTts: Boolean(cfg.voiceEnabled && cfg.elevenlabsApiKey),
+      liveVoice: Boolean(cfg.voiceEnabled && cfg.elevenlabsApiKey),
       sound: Boolean(cfg.soundEnabled),
       maxRecordSeconds: cfg.voiceMaxSeconds,
     },
