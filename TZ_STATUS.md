@@ -3,8 +3,11 @@
 Актуальный трекер готовности голосового и текстового AI Sales Manager по документам:
 - [FLAZER_AI_Golosovoy_Assistent_TZ_V2_RU.pdf](../FLAZER_AI_Golosovoy_Assistent_TZ_V2_RU.pdf)
 - [FLAZER_AI_Sales_Manager_RU.pdf](../FLAZER_AI_Sales_Manager_RU.pdf)
+- [Задачи_по_этапу_1_демо_AI_ассистента_1.pdf](../Задачи_по_этапу_1_демо_AI_ассистента_1.pdf) — подробный статус этапа 1 в [STAGE1.md](STAGE1.md)
 
-Последнее обновление: **21.12.2026**
+Последнее обновление: **22.12.2026**
+
+**Коротко:** тестовая версия работает на **https://ai.bahram.site** (Render, автодеплой после проверок GitHub Actions). Все замечания `CODE_REVIEW.md` закрыты. Для приёмки этапа 1 не хватает ключа текстовой модели и согласованного проверочного набора.
 
 ---
 
@@ -15,18 +18,27 @@
 | **01–02. Цель и профиль голоса** | ✅ Готово | Внедрены все 5 слоёв живости: голос `Vagif - Warm Azerbaijani Narrator` (`8A0lsaAyqqdOEdqG2HVj`), параметры тембра и комфортная скорость `0.95×` (с регулятором `0.85×–1.05×` в UI), эмоциональный промпт V2.0, barge-in и нормализация произношения (`voice-profile.mjs`). |
 | **03–04. Архитектура и компоненты (`ELEVENLABS_API_KEY`)** | ✅ Готово | Единый стек на `@elevenlabs/elevenlabs-js`: **Scribe Realtime / Scribe v2 (STT)** → **Gemini 2.5 Flash (LLM в ElevenLabs)** → **ElevenLabs v4 Turbo (TTS)** на 4 языках (`AZ / RU / EN / TR`). Создан и синхронизирован ConvAI-агент `agent_5801maamqn4df13r0hbsrvxfctt0`. |
 | **05–07. Речь, эмоции и System Prompt** | ✅ Готово | Полный промпт раздела 07 + правила Sales Manager (`sales-knowledge.mjs`, `sales-dialogue.mjs`), 5 профилей эмоций (`excited`, `warm`, `neutral`, `empathetic`, `playful`), запрет шуток при жалобах, смех ≤ 1 раза за диалог, 1–3 предложения, максимум 1 конкретный вопрос. |
-| **09. Конфигурация ElevenLabs TTS** | ✅ Готово | Потоковый TTS `eleven_v4_turbo` (`stability: 0.40`, `similarityBoost: 0.80`, `speed: 0.95`), API-ключ хранится строго на сервере. Из браузера разрешено менять только `language` и `speed`; голос, приветствие (по языковым пресетам) и настройки синтеза задаёт сервер, разговор ограничен `CONVAI_MAX_DURATION_SEC` (CODE_REVIEW M4; вступает в силу после `npm run sync-agent`). |
+| **09. Конфигурация ElevenLabs TTS** | ✅ Готово | Потоковый TTS `eleven_v4_turbo` (`stability: 0.40`, `similarityBoost: 0.80`, `speed: 0.95`), API-ключ хранится строго на сервере. Из браузера разрешено менять только `language` и `speed`; голос, приветствие (по языковым пресетам) и настройки синтеза задаёт сервер, разговор ограничен 600 с (`CONVAI_MAX_DURATION_SEC`). Озвучивается только текст, подписанный сервером (`ttsToken`), есть дневной лимит символов. Агент синхронизирован 22.12.2026 по базе https://flazer.az. |
 | **11. Динамика диалога (barge-in и филлеры)** | ✅ Базово готово | Потоковый WebSocket, `turnEagerness: eager`, `speculativeTurn: true`, мгновенный сброс аудио-буфера при `interruption`, опоздавшие куски прерванного ответа отбрасываются по `event_id` (CODE_REVIEW M6) + кнопка «Перебить», локализованные фразы-заполнители (`softTimeoutConfig`) на `RU / AZ / EN / TR`, подавление эха микрофона (`GainNode(0)`). |
 | **12. Словарь произношения и нормализация** | ✅ Готово | Словарь произношения в ElevenLabs (`FLAZER`, `FEFCO`, `SINajet`, `ECT`, `BCT`, `BC`, `BE`, `Kraftliner`, `Testliner`, `Fluting`) + `normalizeTextForTts()` (коды FEFCO по цифрам, `г/м²`, `AZN`, телефоны группами, очистка Markdown/скобок/эмодзи). |
-| **13. Веб-сайт и карточки заявок** | ✅ Веб-канал готов | Фирменный UI (`Flazer Products` слева сверху, логотип FLAZER по центру в Voice Orb), same-origin PHP-прокси (`local-site/assets/apps/ai-assistant.php`), Shadow DOM виджет (`local-site/assets/apps/js/ai-widget.js`), `docker-compose.yml` (`db + web + assistant`), база из 92 страниц сайта + Sales Manager KB, сохранение карточек `FLZ-YYYYMMDD-XXXX` в `data/leads.json` + хук `LEAD_WEBHOOK_URL`. |
-| **14. Инструмент для QA и автотесты** | ✅ Готово | Автотесты `npm test` (98 шт.: чат, заявки, озвучка, голосовой клиент, маршрутизация шаблонов, локализация), CLI-генератор образцов для слепого тестирования `bun run qa:voices` (`scripts/voice-ab-test.mjs`). |
+| **13. Веб-сайт и карточки заявок** | ✅ Веб-канал готов | Фирменный UI (`Flazer Products` слева сверху, логотип FLAZER по центру в Voice Orb), Shadow DOM виджет и same-origin PHP-прокси (канонические копии — `integrations/php/`, на локальном сайте — `local-site/assets/apps/`), тексты и ошибки на `AZ / RU / EN / TR`. База из 92 страниц сайта + Sales Manager KB. Карточки `FLZ-YYYYMMDD-XXXX`: нужен проверенный телефон или email и токен от сервера, повтор за 24 ч не создаёт заявку, лимиты на посетителя; хранятся в `data/leads.json` (на Render — постоянный диск), вебхук `LEAD_WEBHOOK_URL` с подписью и повторами. |
+| **Этап 1. Текстовый помощник с моделью** | 🟡 Готово, ждёт ключ | Модель в чате (Gemini по умолчанию, OpenAI-совместимый адаптер), потоковые ответы SSE, история диалога в PostgreSQL, журнал запросов и дневной лимит токенов, переходы на страницы сайта (`open_page`), шаблоны как страховка без ключа. Подробно — [STAGE1.md](STAGE1.md). |
+| **Безопасность (CODE_REVIEW.md)** | ✅ Все пункты закрыты | C1–C3, H1–H4, M1–M8, L1–L6: защита заявок и озвучки токенами, админ-маршруты только с `ADMIN_TOKEN`, IP посетителя не подделывается, таймауты ElevenLabs, микрофон не остаётся включённым, прерванный ответ агента не доигрывается. |
+| **Развёртывание** | ✅ Тестовая среда | https://ai.bahram.site на Render: Docker-сервис, PostgreSQL, диск для заявок (`render.yaml`, [DEPLOY_RENDER.md](DEPLOY_RENDER.md)). GitHub Actions (тесты на Node 20/22, сборка образа) — Render деплоит только после зелёных проверок. Вход администратора на странице: `?admin=1` и `ADMIN_TOKEN`. |
+| **14. Инструмент для QA и автотесты** | ✅ Готово | Автотесты `npm test` (101 шт.: чат, заявки, озвучка, голосовой клиент, маршрутизация шаблонов, локализация, синхронизация агента), проверочный набор `npm run eval` (20 вопросов + 10 переходов), CLI-генератор образцов для слепого тестирования `npm run qa:voices` (`scripts/voice-ab-test.mjs`). Виджет проверен в Chrome с эмуляцией iPhone и Android. |
 
 ---
 
 ## 2. Что осталось сделать
 
+### 0. Приёмка этапа 1 (нужно от заказчика)
+- [ ] **Ключ текстовой модели** — `LLM_API_KEY` в Render (**flazer-ai → Environment**); затем `npm run eval -- --base-url https://ai.bahram.site`: норма ≥ 15/20 ответов и ≥ 8/10 переходов (на шаблонах без модели — 8/20 и 0/10).
+- [ ] **Согласовать проверочный набор** — 20 вопросов и 10 просьб в `evals/phrases.json`.
+- [ ] **Проверка на живых устройствах** — голос и микрофон в iOS Safari и Android Chrome на https://ai.bahram.site.
+- [ ] **Показ заказчику** — тестовая страница https://ai.bahram.site (пункт 1.13).
+
 ### A. Бизнес-данные и внешние интеграции (раздел 13 ТЗ V2.0 + опросник Sales Manager)
-- [ ] **Закрыть 32 «красных» вопроса** из [FLAZER_AI_Sales_Manager_RU.pdf](../FLAZER_AI_Sales_Manager_RU.pdf) и обновить `sales-knowledge.mjs` + перезапустить `bun run sync-agent`:
+- [ ] **Закрыть 32 «красных» вопроса** из [FLAZER_AI_Sales_Manager_RU.pdf](../FLAZER_AI_Sales_Manager_RU.pdf) и обновить `sales-knowledge.mjs` + перезапустить `npm run sync-agent -- --site https://flazer.az`:
   - Фамилии руководства и рабочие контакты Sales Manager / технолога / дизайнера / ОТК.
   - Полный каталог готовых коробок с размерами, фото и утверждёнными ценами.
   - Конкретные марки картона, плотности в `г/м²`, результаты испытаний `ECT / BCT`, комбинации 5-слойных профилей (`BC / BE`).
@@ -35,7 +47,7 @@
   - Минимальные/максимальные размеры и допуски по моделям оборудования, форматы готовых макетов.
   - Условия бесплатной разработки конструкции и окончательные юридические формулировки рекламаций.
 - [ ] **Источник остатков и цен (`1C / ERP / Google Sheets`)** — подключить API/выгрузку с датой актуальности для подтверждённых позиций каталога.
-- [ ] **CRM и уведомления менеджеру** — подключить реальную CRM (или отправку карточек `FLZ-...` и истории диалога на `sales@flazer.az` через почтовый контур сайта / `LEAD_WEBHOOK_URL`).
+- [ ] **CRM и уведомления менеджеру** — подключить реальную CRM или отправку карточек `FLZ-...` на `sales@flazer.az`. Со стороны помощника готово: вебхук `LEAD_WEBHOOK_URL` с подписью `X-Flazer-Signature`, повторами и статусом доставки в заявке; нужен адрес приёмника.
 - [ ] **Дополнительные каналы связи:**
   - [ ] **WhatsApp** (приём и отправка голосовых сообщений).
   - [ ] **SIP-телефония** (входящие/исходящие звонки через ElevenLabs SIP Trunk / LiveKit).
@@ -50,10 +62,11 @@
 - [ ] **Стресс-тест STT (Scribe)** — телефонное качество, шум цеха, быстрая речь, акцент, смешанная речь `az+ru`, отраслевые термины.
 
 ### C. Боевой запуск и опциональные этапы (раздел 04, этап 7)
-- [ ] **Публикация на `https://flazer.az/`:**
-  - Убедиться в наличии HTTPS (обязательно для микрофона в браузере).
-  - Обновить `TARGET_SITE_URL=https://flazer.az` и `PUBLIC_SITE_URL=https://flazer.az` в `assistant/.env`, задать `ADMIN_TOKEN` и `TRUST_PROXY=true`.
-  - Выполнить `bun run crawl` и `bun run sync-agent` на боевом домене.
+- [x] **Тестовая среда** — https://ai.bahram.site (Render), база знаний по https://flazer.az, IP посетителя проверен (`/api/admin/client-ip`).
+- [ ] **Виджет на `https://flazer.az/`** (после приёмки):
+  - Положить на сайт `integrations/php/ai-widget.js` и `ai-assistant.php` (см. [AI_WIDGET_INTEGRATION.md](../AI_WIDGET_INTEGRATION.md)), в прокси указать `ASSISTANT_UPSTREAM_URL` боевого помощника, поднять `?v=` у скрипта.
+  - В настройках помощника: `ALLOWED_ORIGINS=https://flazer.az`, своя база и свои секреты для рабочей среды.
+  - HTTPS на сайте обязателен (микрофон).
 - [ ] *(Опционально, этап 7)* **Клонирование голоса живого диктора бренда (Professional Voice Clone)** с письменным согласием диктора.
 - [ ] *(Опционально)* **WebRTC-транспорт** вместо WebSocket (при необходимости аппаратного эхоподавления на громких динамиках / слабой мобильной сети).
 
@@ -69,7 +82,8 @@ docker compose up -d --build
 npm install          # или: bun install
 npm start            # или: bun run start      (http://127.0.0.1:3030)
 npm run crawl        # или: bun run crawl      (переиндексация сайта в data/knowledge.json)
-npm run sync-agent   # или: bun run sync-agent (синхронизация агента, словаря и KB в ElevenLabs)
+npm run sync-agent -- --site https://flazer.az   # синхронизация агента, словаря и KB в ElevenLabs (агент общий для всех сред)
+npm run eval -- --base-url https://ai.bahram.site # проверочный набор на тестовой среде
 npm run qa:voices    # или: bun run qa:voices  (генерация аудиообразцов для слепого A/B/C-теста)
 npm test             # или: bun run test       (автотесты)
 ```
