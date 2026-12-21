@@ -398,7 +398,7 @@ cp widget.config.example.json widget.config.json
 | `GET /api/catalog/search` | Публичный | BM25/FEFCO-поиск по каталогу сайта (`?q=...&lang=...`) |
 | `POST /api/leads` | Публичный, только с `leadToken` | Карточка заявки (`FLZ-YYYYMMDD-XXXX`) от голосового инструмента `submit_order_lead`. `leadToken` выдаётся в ответе `/api/chat` (заявка получает переписку диалога из базы) или `/api/session`. Нужен телефон или email в правильном формате; повтор с тем же контактом за `LEAD_DEDUP_HOURS` → `200 {duplicate:true}` без вебхука; лимиты `LEADS_PER_CLIENT_DAY`, `LEADS_PER_CONVERSATION` → 429 |
 | `GET /api/voices` | Админ (`ADMIN_TOKEN`) | Список голосов аккаунта ElevenLabs для QA-прослушивания |
-| `GET /api/leads` | Админ (`ADMIN_TOKEN`) | Список сохранённых заявок из `data/leads.json` |
+| `GET /api/leads[?webhook=failed]` | Админ (`ADMIN_TOKEN`) | Список сохранённых заявок из `data/leads.json`; `lead.webhook` — статус доставки на `LEAD_WEBHOOK_URL` (`pending` / `delivered` / `failed`, попытки, последняя ошибка) |
 | `POST /api/agent/sync` | Админ (`ADMIN_TOKEN`) | Синхронизация агента, словаря произношения и базы знаний в ElevenLabs ConvAI |
 | `POST /api/qa/preview` | Админ (`ADMIN_TOKEN`) | Генерация аудиофрагмента для A/B/C-прослушивания |
 | `POST /api/crawl` | Админ (`ADMIN_TOKEN`) | Ручной запуск переиндексации сайта |

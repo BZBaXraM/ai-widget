@@ -172,8 +172,15 @@ export function createAssistantApp({
     new LeadStore({
       filePath: leadsPath,
       webhookUrl: cfg.leadWebhookUrl,
+      webhookSecret: cfg.leadWebhookSecret,
       dedupHours: cfg.leadDedupHours ?? 24,
     });
+  // CODE_REVIEW M7: заявки, доставка которых прервалась перезапуском или временной ошибкой, досылаются.
+  Promise.resolve(leads.retryPendingWebhooks?.())
+    .then((n) => {
+      if (n) console.log(`Lead webhook: retrying delivery of ${n} lead(s)`);
+    })
+    .catch((err) => console.error(`Lead webhook retry scan failed: ${err.message}`));
   // CODE_REVIEW H2: заявки только с leadToken от сервера, с лимитами на посетителя и диалог.
   const leadsGuard =
     leadGuard ||
@@ -651,7 +658,10 @@ export function createAssistantApp({
     if (req.method === 'GET' && url.pathname === '/api/leads') {
       if (!checkAdminAuth(req, res)) return;
       try {
-        const items = await leads.list();
+        let items = await leads.list();
+        // ?webhook=failed|pending|delivered — заявки по статусу доставки вебхука
+        const webhookStatus = url.searchParams.get('webhook');
+        if (webhookStatus) items = items.filter((l) => l?.webhook?.status === webhookStatus);
         return sendJson(req, res, 200, { count: items.length, leads: items });
       } catch (err) {
         console.error(`GET /api/leads failed: ${err.message}`);

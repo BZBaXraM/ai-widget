@@ -129,6 +129,9 @@ export class LeadStore {
   constructor({
     filePath,
     webhookUrl = '',
+    webhookSecret = '',
+    webhookRetryDelaysMs = [2_000, 15_000, 60_000],
+    webhookTimeoutMs = 8_000,
     fetchImpl = fetch,
     fileLimit = LEADS_FILE_LIMIT,
     dedupHours = 24,
@@ -138,6 +141,10 @@ export class LeadStore {
     this.dedupMs = dedupHours * 3600_000;
     this.memory = [];
     this.webhookUrl = String(webhookUrl || '').trim();
+    this.webhookSecret = String(webhookSecret || '');
+    this.webhookRetryDelaysMs = webhookRetryDelaysMs;
+    this.webhookTimeoutMs = webhookTimeoutMs;
+    this.inFlight = new Set();
     this.fetchImpl = fetchImpl;
     this.fileLimit = fileLimit;
     this.logger = logger;
@@ -182,6 +189,7 @@ export class LeadStore {
       throw leadError('Укажите телефон или email для связи', 400, 'lead_contact_required');
     }
     const lead = normalizeLeadPayload(rawPayload, trusted);
+    if (this.webhookUrl) lead.webhook = { status: 'pending', attempts: 0 };
     if (!lead.contact.phone && !lead.contact.email) {
       throw leadError(
         'Телефон или email указан в неверном формате (пример: +994 50 123 45 67 или name@company.az)',
@@ -195,11 +203,7 @@ export class LeadStore {
     const saved = await run;
     if (saved.duplicate) return saved;
 
-    if (this.webhookUrl) {
-      this._notifyWebhook(lead).catch((err) => {
-        console.warn(`Lead webhook delivery failed (${lead.leadId}): ${err.message}`);
-      });
-    }
+    if (this.webhookUrl) this.deliverWebhook(lead);
 
     return lead;
   }
@@ -246,6 +250,11 @@ export class LeadStore {
       current = current.slice(0, this.fileLimit);
     }
 
+    await this.#write(current);
+    return lead;
+  }
+
+  async #write(current) {
     const tmp = `${this.filePath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
     try {
       await fs.writeFile(tmp, JSON.stringify(current, null, 2), 'utf8');
@@ -254,21 +263,108 @@ export class LeadStore {
       await fs.rm(tmp, { force: true });
       throw err;
     }
-    return lead;
   }
 
-  async _notifyWebhook(lead) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
+  /** Обновляет статус доставки вебхука у заявки (через ту же очередь записи). */
+  #setWebhookStatus(leadId, webhook) {
+    const run = this.#queue.then(async () => {
+      if (!this.filePath) {
+        const l = this.memory.find((x) => x.leadId === leadId);
+        if (l) l.webhook = webhook;
+        return;
+      }
+      const current = await this.#read();
+      const l = current.find((x) => x?.leadId === leadId);
+      if (!l) return; // уже в архиве — статус не обновляем
+      l.webhook = webhook;
+      await this.#write(current);
+    });
+    this.#queue = run.catch(() => {});
+    return run;
+  }
+
+  /**
+   * Доставка заявки на LEAD_WEBHOOK_URL (CODE_REVIEW M7).
+   * Успех — только HTTP 2xx. Сбой сети, таймаут, 408/429/5xx — повтор через webhookRetryDelaysMs;
+   * прочие 4xx — без повторов (адрес или формат не принимает заявку). Итог пишется в lead.webhook
+   * (pending → delivered / failed) и виден в GET /api/leads; провал — в лог сервера как ошибка.
+   * Тело подписывается: X-Flazer-Signature: sha256=HMAC(LEAD_WEBHOOK_SECRET, "<timestamp>.<body>").
+   * @returns {Promise<object>} итоговый статус
+   */
+  async deliverWebhook(lead) {
+    if (!this.webhookUrl || this.inFlight.has(lead.leadId)) return lead.webhook || null;
+    this.inFlight.add(lead.leadId);
+    const { webhook: _omit, ...payload } = lead;
+    const body = JSON.stringify(payload);
+    const maxAttempts = this.webhookRetryDelaysMs.length + 1;
+    let attempts = Number(lead.webhook?.attempts) || 0;
+    let status;
     try {
-      await this.fetchImpl(this.webhookUrl, {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(lead),
+      for (let i = 0; i < maxAttempts; i += 1) {
+        if (i > 0) await new Promise((r) => setTimeout(r, this.webhookRetryDelaysMs[i - 1]).unref?.());
+        attempts += 1;
+        const result = await this.#postWebhook(lead.leadId, body, attempts);
+        const at = new Date().toISOString();
+        if (result.ok) {
+          status = { status: 'delivered', attempts, deliveredAt: at };
+          break;
+        }
+        status = { status: 'failed', attempts, lastAttemptAt: at, lastError: result.error, retryable: result.retryable };
+        if (!result.retryable) break;
+        if (i < maxAttempts - 1) await this.#setWebhookStatus(lead.leadId, { ...status, status: 'pending' }).catch(() => {});
+      }
+      if (status.status === 'failed') {
+        this.logger.error(`Lead webhook delivery failed (${lead.leadId}) after ${status.attempts} attempt(s): ${status.lastError}`);
+      }
+      lead.webhook = status;
+      await this.#setWebhookStatus(lead.leadId, status).catch((err) => {
+        this.logger.error(`leads: could not save webhook status for ${lead.leadId}: ${err.message}`);
       });
+      return status;
+    } finally {
+      this.inFlight.delete(lead.leadId);
+    }
+  }
+
+  async #postWebhook(leadId, body, attempt) {
+    const ts = String(Math.floor(Date.now() / 1000));
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-Flazer-Lead-Id': leadId,
+      'X-Flazer-Delivery-Attempt': String(attempt),
+      'X-Flazer-Timestamp': ts,
+    };
+    if (this.webhookSecret) {
+      headers['X-Flazer-Signature'] = `sha256=${crypto.createHmac('sha256', this.webhookSecret).update(`${ts}.${body}`).digest('hex')}`;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), this.webhookTimeoutMs);
+    try {
+      const res = await this.fetchImpl(this.webhookUrl, { method: 'POST', signal: ctrl.signal, headers, body });
+      if (res.ok) return { ok: true };
+      return { ok: false, error: `HTTP ${res.status}`, retryable: res.status === 408 || res.status === 429 || res.status >= 500 };
+    } catch (err) {
+      return { ok: false, error: err.name === 'AbortError' ? `timeout ${this.webhookTimeoutMs} ms` : err.message, retryable: true };
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /**
+   * После перезапуска: дослать заявки, доставка которых прервалась (pending) или упала с временной ошибкой.
+   * @returns {Promise<number>} сколько заявок поставлено в доставку
+   */
+  async retryPendingWebhooks({ maxAgeHours = 72 } = {}) {
+    if (!this.webhookUrl) return 0;
+    const since = Date.now() - maxAgeHours * 3600_000;
+    const leads = await this.list();
+    const todo = leads.filter(
+      (l) =>
+        l?.webhook &&
+        Date.parse(l.createdAt) >= since &&
+        (l.webhook.status === 'pending' || (l.webhook.status === 'failed' && l.webhook.retryable))
+    );
+    for (const l of todo) this.deliverWebhook(l);
+    return todo.length;
   }
 }

@@ -10,7 +10,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
+import { ElevenLabsClient, ElevenLabsTimeoutError } from '@elevenlabs/elevenlabs-js';
 import {
   ASR_KEYWORDS,
   DEFAULT_CONVAI_LLM,
@@ -74,6 +74,35 @@ function buildVoiceSettingsPayload(profile, modelId) {
   return settings;
 }
 
+/**
+ * Явные таймауты и повторы для вызовов ElevenLabs (CODE_REVIEW M8).
+ * По умолчанию SDK ждёт до 240 с и повторяет 2 раза — распознавание речи могло висеть минутами.
+ * Таймаут — до получения ответа (для потокового TTS — до первых байтов звука).
+ * Посетитель ждёт stt/tts/signedUrl; sync — фоновая синхронизация агента администратором.
+ */
+export const ELEVENLABS_REQUEST_OPTIONS = Object.freeze({
+  stt: Object.freeze({ timeoutInSeconds: 45, maxRetries: 0 }),
+  tts: Object.freeze({ timeoutInSeconds: 15, maxRetries: 1 }),
+  signedUrl: Object.freeze({ timeoutInSeconds: 8, maxRetries: 1 }),
+  voices: Object.freeze({ timeoutInSeconds: 15, maxRetries: 1 }),
+  sync: Object.freeze({ timeoutInSeconds: 120, maxRetries: 2 }),
+});
+
+/** Таймаут ElevenLabs → понятная ошибка 504 вместо 500 с текстом SDK. */
+async function withTimeout(promise, what) {
+  try {
+    return await promise;
+  } catch (err) {
+    if (err instanceof ElevenLabsTimeoutError || err?.name === 'ElevenLabsTimeoutError') {
+      const e = new Error(`ElevenLabs ${what} did not respond in time`);
+      e.statusCode = 504;
+      e.code = 'elevenlabs_timeout';
+      throw e;
+    }
+    throw err;
+  }
+}
+
 export class ElevenLabsService {
   constructor({ config, statePath, client = null } = {}) {
     this.cfg = config;
@@ -93,7 +122,8 @@ export class ElevenLabsService {
       err.statusCode = 503;
       throw err;
     }
-    this._client = new ElevenLabsClient({ apiKey: this.cfg.elevenlabsApiKey });
+    // Значения клиента действуют для синхронизации агента; вызовы посетителя задают свои (ELEVENLABS_REQUEST_OPTIONS).
+    this._client = new ElevenLabsClient({ apiKey: this.cfg.elevenlabsApiKey, ...ELEVENLABS_REQUEST_OPTIONS.sync });
     return this._client;
   }
 
@@ -148,7 +178,7 @@ export class ElevenLabsService {
       req.languageCode = iso3;
     }
 
-    const res = await client.speechToText.convert(req);
+    const res = await withTimeout(client.speechToText.convert(req, ELEVENLABS_REQUEST_OPTIONS.stt), 'speech-to-text');
     const text = String(res?.text || '').trim();
     const detectedIso = String(res?.languageCode || langHint || '').toLowerCase();
     const isoTo2 = { rus: 'ru', aze: 'az', eng: 'en', tur: 'tr' };
@@ -207,12 +237,19 @@ export class ElevenLabsService {
     }
 
     const voiceSettings = buildVoiceSettingsPayload(profile, effectiveModel);
-    const stream = await client.textToSpeech.stream(effectiveVoice, {
-      text: cleanText,
-      modelId: effectiveModel,
-      outputFormat: 'mp3_44100_128',
-      voiceSettings,
-    });
+    const stream = await withTimeout(
+      client.textToSpeech.stream(
+        effectiveVoice,
+        {
+          text: cleanText,
+          modelId: effectiveModel,
+          outputFormat: 'mp3_44100_128',
+          voiceSettings,
+        },
+        ELEVENLABS_REQUEST_OPTIONS.tts
+      ),
+      'text-to-speech'
+    );
 
     return {
       stream,
@@ -230,10 +267,16 @@ export class ElevenLabsService {
    */
   async listVoices({ search = '', pageSize = 40 } = {}) {
     const client = this.getClient();
-    const res = await client.voices.search({
-      search: search || undefined,
-      pageSize: Math.min(100, Math.max(5, Number(pageSize) || 40)),
-    });
+    const res = await withTimeout(
+      client.voices.search(
+        {
+          search: search || undefined,
+          pageSize: Math.min(100, Math.max(5, Number(pageSize) || 40)),
+        },
+        ELEVENLABS_REQUEST_OPTIONS.voices
+      ),
+      'voices'
+    );
     const voices = (res?.voices || []).map((v) => ({
       voiceId: v.voiceId,
       name: v.name,
@@ -591,7 +634,10 @@ export class ElevenLabsService {
     if (agentId && this.hasApiKey) {
       try {
         const client = this.getClient();
-        const signed = await client.conversationalAi.conversations.getSignedUrl({ agentId });
+        const signed = await withTimeout(
+          client.conversationalAi.conversations.getSignedUrl({ agentId }, ELEVENLABS_REQUEST_OPTIONS.signedUrl),
+          'signed URL'
+        );
         if (signed?.signedUrl) {
           return {
             mode: 'convai',
