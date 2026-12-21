@@ -615,8 +615,13 @@ export function createAssistantApp({
 
     if (req.method === 'GET' && url.pathname === '/api/leads') {
       if (!checkAdminAuth(req, res)) return;
-      const items = await leads.list();
-      return sendJson(req, res, 200, { count: items.length, leads: items });
+      try {
+        const items = await leads.list();
+        return sendJson(req, res, 200, { count: items.length, leads: items });
+      } catch (err) {
+        console.error(`GET /api/leads failed: ${err.message}`);
+        return sendJson(req, res, 500, { error: 'Leads file is unreadable; see server log' });
+      }
     }
 
     if (req.method === 'POST' && url.pathname === '/api/leads') {

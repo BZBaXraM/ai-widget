@@ -95,22 +95,52 @@ export function normalizeLeadPayload(raw = {}) {
   };
 }
 
+/** Сколько заявок держать в leads.json; более старые переносятся в архив (leads-archive.jsonl), не удаляются. */
+export const LEADS_FILE_LIMIT = 1000;
+
+/**
+ * Хранилище заявок в data/leads.json.
+ *
+ * Записи идут строго по очереди (CODE_REVIEW C2): раньше параллельные POST /api/leads читали
+ * один и тот же файл и перезаписывали друг друга — из 20 одновременных заявок сохранялась одна.
+ * Файл пишется атомарно (временный файл + rename), поэтому сбой посреди записи не портит его.
+ * Повреждённый файл не затирается: он сохраняется рядом как leads.json.corrupt-<время>.
+ * Очередь работает в пределах одного процесса — сервис запускается одним процессом.
+ */
 export class LeadStore {
-  constructor({ filePath, webhookUrl = '', fetchImpl = fetch } = {}) {
+  #queue = Promise.resolve();
+
+  constructor({ filePath, webhookUrl = '', fetchImpl = fetch, fileLimit = LEADS_FILE_LIMIT, logger = console } = {}) {
     this.filePath = filePath;
     this.webhookUrl = String(webhookUrl || '').trim();
     this.fetchImpl = fetchImpl;
+    this.fileLimit = fileLimit;
+    this.logger = logger;
   }
 
+  get archivePath() {
+    return this.filePath ? this.filePath.replace(/\.json$/i, '') + '-archive.jsonl' : null;
+  }
+
+  /** Список заявок. Если файл повреждён — ошибка, а не пустой список. */
   async list() {
     if (!this.filePath) return [];
+    await this.#queue; // не читать файл посреди записи
+    return this.#read();
+  }
+
+  async #read() {
+    let raw;
     try {
-      const raw = await fs.readFile(this.filePath, 'utf8');
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
+      raw = await fs.readFile(this.filePath, 'utf8');
+    } catch (err) {
+      if (err.code === 'ENOENT') return [];
+      throw err;
     }
+    if (!raw.trim()) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error(`${this.filePath}: ожидался массив заявок`);
+    return parsed;
   }
 
   async create(rawPayload) {
@@ -131,11 +161,9 @@ export class LeadStore {
     const lead = normalizeLeadPayload(rawPayload);
 
     if (this.filePath) {
-      await fs.mkdir(path.dirname(this.filePath), { recursive: true });
-      const current = await this.list();
-      current.unshift(lead);
-      const bounded = current.slice(0, 1000);
-      await fs.writeFile(this.filePath, JSON.stringify(bounded, null, 2), 'utf8');
+      const run = this.#queue.then(() => this.#append(lead));
+      this.#queue = run.catch(() => {});
+      await run;
     }
 
     if (this.webhookUrl) {
@@ -145,6 +173,38 @@ export class LeadStore {
     }
 
     return lead;
+  }
+
+  async #append(lead) {
+    await fs.mkdir(path.dirname(this.filePath), { recursive: true });
+    let current;
+    try {
+      current = await this.#read();
+    } catch (err) {
+      // Не теряем то, что было в файле: откладываем его в сторону и начинаем новый.
+      const backup = `${this.filePath}.corrupt-${Date.now()}`;
+      await fs.rename(this.filePath, backup);
+      this.logger.error(`leads: ${this.filePath} не читается (${err.message}); сохранён как ${backup}`);
+      current = [];
+    }
+    while (current.some((l) => l?.leadId === lead.leadId)) lead.leadId = generateLeadId();
+    current.unshift(lead);
+
+    if (current.length > this.fileLimit) {
+      const overflow = current.slice(this.fileLimit);
+      // Архив пишется до сокращения основного файла: при сбое заявка окажется в двух местах, но не пропадёт.
+      await fs.appendFile(this.archivePath, overflow.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8');
+      current = current.slice(0, this.fileLimit);
+    }
+
+    const tmp = `${this.filePath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+    try {
+      await fs.writeFile(tmp, JSON.stringify(current, null, 2), 'utf8');
+      await fs.rename(tmp, this.filePath);
+    } catch (err) {
+      await fs.rm(tmp, { force: true });
+      throw err;
+    }
   }
 
   async _notifyWebhook(lead) {
