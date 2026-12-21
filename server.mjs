@@ -9,6 +9,7 @@ import { SiteKnowledgeBase, detectLanguage } from './rag.mjs';
 import { ElevenLabsService } from './elevenlabs-service.mjs';
 import { LeadStore } from './leads.mjs';
 import { TtsTokenSigner, TtsDailyBudget, pickAllowed } from './tts-guard.mjs';
+import { LeadGuard } from './lead-guard.mjs';
 import { generateSalesReply } from './sales-dialogue.mjs';
 import { VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { EMOTION_PROFILES, LANGUAGE_VOICE_PRESETS } from './voice-profile.mjs';
@@ -151,6 +152,7 @@ export function createAssistantApp({
   store = null,
   llmClient = null,
   ttsSigner = null,
+  leadGuard = null,
 } = {}) {
   const cfg = config || loadConfig({ baseDir: __dirname });
   const db = store || new MemoryStore({ utcOffsetHours: cfg.usageUtcOffsetHours ?? 4 });
@@ -170,6 +172,16 @@ export function createAssistantApp({
     new LeadStore({
       filePath: leadsPath,
       webhookUrl: cfg.leadWebhookUrl,
+      dedupHours: cfg.leadDedupHours ?? 24,
+    });
+  // CODE_REVIEW H2: заявки только с leadToken от сервера, с лимитами на посетителя и диалог.
+  const leadsGuard =
+    leadGuard ||
+    new LeadGuard({
+      secret: cfg.leadTokenSecret,
+      perClientPerDay: cfg.leadsPerClientPerDay ?? 5,
+      perTokenMax: cfg.leadsPerConversation ?? 3,
+      utcOffsetHours: cfg.usageUtcOffsetHours ?? 4,
     });
 
   let kb = initialKnowledge ? makeKb(initialKnowledge) : null;
@@ -185,7 +197,15 @@ export function createAssistantApp({
   const ttsAllowedVoices = cfg.ttsAllowedVoiceIds instanceof Set ? cfg.ttsAllowedVoiceIds : new Set();
   const ttsAllowedModels = cfg.ttsAllowedModels instanceof Set ? cfg.ttsAllowedModels : new Set();
 
-  const chat = new ChatService({ cfg, store: db, llm, getKb: () => kb, leadStore: leads, ttsSigner: tts });
+  const chat = new ChatService({
+    cfg,
+    store: db,
+    llm,
+    getKb: () => kb,
+    leadStore: leads,
+    ttsSigner: tts,
+    leadGuard: leadsGuard,
+  });
 
   function makeKb(knowledge) {
     return new SiteKnowledgeBase(knowledge, {
@@ -603,6 +623,7 @@ export function createAssistantApp({
         const lang = String(body.lang || cfg.defaultLang || 'ru').toLowerCase();
         const session = await elService.createSession({ lang });
         if (session?.greeting) session.greetingTtsToken = tts.sign(session.greeting);
+        if (session) session.leadToken = leadsGuard.issueForSession();
         return sendJson(req, res, 200, session);
       } catch (err) {
         const code = err.statusCode || 500;
@@ -640,23 +661,47 @@ export function createAssistantApp({
 
     if (req.method === 'POST' && url.pathname === '/api/leads') {
       const ip = getClientIp(req, cfg.trustProxy);
-      const rl = limiter.check(`leads:${ip}`, cfg.rateLimitChatRpm);
+      const rl = limiter.check(`leads:${ip}`, cfg.rateLimitLeadsRpm || 3);
       if (!rl.allowed) {
         return sendJson(
           req,
           res,
           429,
-          { error: 'Too many lead submissions. Please wait a moment.' },
+          { ok: false, error: 'Too many lead submissions. Please wait a moment.', code: 'rate_limited' },
           { 'Retry-After': String(rl.retryAfterSec) }
         );
       }
       try {
         const body = await readJsonBody(req);
-        const lead = await leads.create(body);
+        // CODE_REVIEW H2: заявка — только из диалога или голосовой сессии, которые выдал сервер.
+        const token = leadsGuard.verify(body.leadToken || req.headers['x-lead-token']);
+        if (!token.ok) {
+          return sendJson(req, res, 403, {
+            ok: false,
+            error: 'Lead token is missing or expired',
+            code: token.reason === 'expired' ? 'lead_token_expired' : 'lead_token_invalid',
+          });
+        }
+        const clientKey = hashClient(ip, cfg.clientHashSalt);
+        const allowed = leadsGuard.check({ clientKey, ref: token.ref });
+        if (!allowed.ok) {
+          return sendJson(req, res, 429, { ok: false, error: 'Lead limit reached', code: allowed.code });
+        }
+        // Переписку для менеджера берём из базы сервера, присланную клиентом — игнорируем.
+        const trusted = { source: token.ref.startsWith('conv:') ? 'chat-tool' : 'voice' };
+        if (token.ref.startsWith('conv:')) {
+          const conversationId = token.ref.slice(5);
+          trusted.conversationId = conversationId;
+          const messages = await db.getMessages(conversationId, { limit: 20 }).catch(() => []);
+          trusted.transcript = messages.map((m) => ({ role: m.role, content: m.content }));
+        }
+        const lead = await leads.create(body, trusted);
+        if (lead.duplicate) return sendJson(req, res, 200, { ok: true, duplicate: true, lead });
+        leadsGuard.record({ clientKey, ref: token.ref });
         return sendJson(req, res, 201, { ok: true, lead });
       } catch (err) {
         const code = err.statusCode || 500;
-        return sendJson(req, res, code, { ok: false, error: err.message || 'Failed to save lead' });
+        return sendJson(req, res, code, { ok: false, error: err.message || 'Failed to save lead', code: err.code });
       }
     }
 

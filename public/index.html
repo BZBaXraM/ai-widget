@@ -1052,6 +1052,7 @@
         // Диалог переживает переход между страницами сайта: conversation_id и сообщения — в sessionStorage.
         const STORE_KEY = 'ai_widget_chat_v1';
         let conversationId = null;
+        let chatLeadToken = null; // разрешение сервера на заявку из этого диалога
         let savedMessages = [];
         function saveChatState() {
           try {
@@ -1365,6 +1366,10 @@
           getSpeed: () => Number(speedSelect.value || 0.95),
           getHistory: () => history.slice(-10),
           getConversationId: () => conversationId,
+          getLeadToken: () => chatLeadToken,
+          setLeadToken: (tok) => {
+            chatLeadToken = tok;
+          },
           setConversationId: (id) => {
             conversationId = id;
             saveChatState();
@@ -1560,6 +1565,7 @@
 
           const shown = aborted ? `${finalText}\n\n${getCopy().stopped}` : streamError ? `${finalText}\n\n${streamError}` : finalText;
           const meta = done || {};
+          if (meta.leadToken) chatLeadToken = meta.leadToken;
           if (meta.detectedLang && ['ru', 'az', 'en', 'tr'].includes(meta.detectedLang) && langSelect.value === 'auto') {
             uiLang = meta.detectedLang;
             applyCopy();

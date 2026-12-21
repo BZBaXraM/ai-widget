@@ -337,7 +337,7 @@ export class ElevenLabsService {
         type: 'client',
         name: 'submit_order_lead',
         description:
-          'Create a structured FLAZER order / quote request card (FLZ-...) for the technical department and Sales Manager once the client provides packaging details and/or contact info.',
+          'Create a structured FLAZER order / quote request card (FLZ-...) for the Sales Manager. Call it only after the client has said a phone number or an email; ask for one first. If the result says the contact is invalid, ask the client to repeat it; if it says duplicate, tell them the request is already registered.',
         expectsResponse: true,
         responseTimeoutSecs: 10,
         parameters: {
@@ -345,8 +345,8 @@ export class ElevenLabsService {
           properties: {
             company: { type: 'string', description: 'Client company name' },
             contactName: { type: 'string', description: 'Contact person name' },
-            phone: { type: 'string', description: 'Phone number' },
-            email: { type: 'string', description: 'Work email' },
+            phone: { type: 'string', description: 'Phone number in international format, e.g. +994501234567 (phone or email is required)' },
+            email: { type: 'string', description: 'Work email (phone or email is required)' },
             purpose: { type: 'string', description: 'What product is being packed' },
             construction: { type: 'string', description: 'Box style or FEFCO code' },
             dimensions: { type: 'string', description: 'Box dimensions in mm or cm' },

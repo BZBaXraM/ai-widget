@@ -396,7 +396,7 @@ cp widget.config.example.json widget.config.json
 | `POST /api/transcribe` | Публичный (rate-limited) | Распознавание аудио через ElevenLabs Scribe v2 (JSON `{audioBase64,mimeType,lang}` или raw `audio/*`) |
 | `POST /api/tts` | Публичный (rate-limited) | Потоковый синтез речи ElevenLabs. Озвучивает только ответы ассистента: `{"text": ttsText, "ttsToken": ...}` из ответа `/api/chat` (или `greeting` + `greetingTtsToken` из `/api/session`); голос и модель — только из `ELEVENLABS_*` и `TTS_ALLOWED_*`; дневной лимит `DAILY_TTS_CHAR_LIMIT` |
 | `GET /api/catalog/search` | Публичный | BM25/FEFCO-поиск по каталогу сайта (`?q=...&lang=...`) |
-| `POST /api/leads` | Публичный (rate-limited) | Создание структурированной карточки заявки (`FLZ-YYYYMMDD-XXXX`) |
+| `POST /api/leads` | Публичный, только с `leadToken` | Карточка заявки (`FLZ-YYYYMMDD-XXXX`) от голосового инструмента `submit_order_lead`. `leadToken` выдаётся в ответе `/api/chat` (заявка получает переписку диалога из базы) или `/api/session`. Нужен телефон или email в правильном формате; повтор с тем же контактом за `LEAD_DEDUP_HOURS` → `200 {duplicate:true}` без вебхука; лимиты `LEADS_PER_CLIENT_DAY`, `LEADS_PER_CONVERSATION` → 429 |
 | `GET /api/voices` | Админ (`ADMIN_TOKEN`) | Список голосов аккаунта ElevenLabs для QA-прослушивания |
 | `GET /api/leads` | Админ (`ADMIN_TOKEN`) | Список сохранённых заявок из `data/leads.json` |
 | `POST /api/agent/sync` | Админ (`ADMIN_TOKEN`) | Синхронизация агента, словаря произношения и базы знаний в ElevenLabs ConvAI |

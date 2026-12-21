@@ -316,6 +316,12 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 20, { min: 1, max: 600 }),
     rateLimitSttRpm: parsePositiveInt(env.RATE_LIMIT_STT_RPM, 10, { min: 1, max: 300 }),
     rateLimitTtsRpm: parsePositiveInt(env.RATE_LIMIT_TTS_RPM, 30, { min: 1, max: 600 }),
+    // Защита заявок (CODE_REVIEW H2): leadToken от сервера, лимиты, повторы за сутки.
+    leadTokenSecret: (env.LEAD_TOKEN_SECRET || env.TTS_TOKEN_SECRET || '').trim(),
+    leadsPerClientPerDay: parsePositiveInt(env.LEADS_PER_CLIENT_DAY, 5, { min: 0, max: 10_000 }),
+    leadsPerConversation: parsePositiveInt(env.LEADS_PER_CONVERSATION, 3, { min: 0, max: 1000 }),
+    leadDedupHours: parsePositiveInt(env.LEAD_DEDUP_HOURS, 24, { min: 0, max: 720 }),
+    rateLimitLeadsRpm: parsePositiveInt(env.RATE_LIMIT_LEADS_RPM, 3, { min: 1, max: 600 }),
     // Защита /api/tts (CODE_REVIEW H1): озвучивается только текст с подписью сервера.
     ttsTokenSecret: (env.TTS_TOKEN_SECRET || '').trim(),
     ttsTokenTtlSec: parsePositiveInt(env.TTS_TOKEN_TTL_SEC, 7200, { min: 60, max: 7 * 24 * 3600 }),

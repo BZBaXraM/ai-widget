@@ -393,7 +393,13 @@ describe('server.mjs HTTP API (ElevenLabs mocked)', () => {
     const leadRes = await fetch(`${baseUrl}/api/leads`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ company: 'AgroExport', phone: '+994 50 123 45 67', purpose: 'Яблоки', quantity: 25000 }),
+      body: JSON.stringify({
+        company: 'AgroExport',
+        phone: '+994 50 123 45 67',
+        purpose: 'Яблоки',
+        quantity: 25000,
+        leadToken: sess.leadToken,
+      }),
     });
     assert.equal(leadRes.status, 201);
     const leadData = await leadRes.json();

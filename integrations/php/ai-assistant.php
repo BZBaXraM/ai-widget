@@ -259,7 +259,8 @@ if ($action === 'leads') {
         exit;
     }
     $res = flazerProxyJson($upstreamBase . '/api/leads', 'POST', $raw ?: '{}', 15);
-    http_response_code($res['ok'] ? 201 : ($res['status'] >= 400 ? $res['status'] : 502));
+    // 201 — новая заявка, 200 — повтор (duplicate), 4xx — отказ ассистента
+    http_response_code($res['status'] >= 200 ? $res['status'] : 502);
     echo json_encode($res['data'] ?? ['error' => $res['error'] ?: 'Lead submission unavailable'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }

@@ -61,13 +61,14 @@ export class ChatService {
    * @param {() => object|null} deps.getKb  текущая база знаний (SiteKnowledgeBase)
    * @param {object|null} deps.leadStore
    */
-  constructor({ cfg, store, llm = null, getKb, leadStore = null, ttsSigner = null, logger = console }) {
+  constructor({ cfg, store, llm = null, getKb, leadStore = null, ttsSigner = null, leadGuard = null, logger = console }) {
     this.cfg = cfg;
     this.store = store;
     this.llm = llm;
     this.getKb = getKb;
     this.leadStore = leadStore;
     this.ttsSigner = ttsSigner;
+    this.leadGuard = leadGuard;
     this.logger = logger;
     this.promptCache = new Map();
   }
@@ -151,7 +152,16 @@ export class ChatService {
       }
     }
     if (!result) {
-      result = await this._runTemplates({ text, lang, history, kb, emit, engine: engine === 'llm' ? 'templates-fallback' : 'templates' });
+      result = await this._runTemplates({
+        text,
+        lang,
+        history,
+        kb,
+        emit,
+        engine: engine === 'llm' ? 'templates-fallback' : 'templates',
+        convId,
+        clientHash,
+      });
     }
 
     const meta = {
@@ -185,6 +195,8 @@ export class ChatService {
     };
     // Разрешение озвучить именно этот ответ (POST /api/tts принимает только подписанный сервером текст).
     if (this.ttsSigner && final.ttsText) final.ttsToken = this.ttsSigner.sign(final.ttsText, { skipNormalization: true });
+    // Разрешение на заявку из этого диалога (голосовой инструмент submit_order_lead → POST /api/leads).
+    if (this.leadGuard) final.leadToken = this.leadGuard.issue(`conv:${convId}`);
     if (result.error && result.error !== 'aborted') {
       emit('error', { code: result.error, message: t(result.error, lang), conversationId: convId });
     }
@@ -192,14 +204,35 @@ export class ChatService {
     return final;
   }
 
-  async _runTemplates({ text, lang, history, kb, emit, engine }) {
+  /** Заявки из чата: лимиты LeadGuard, переписка и диалог — с сервера (CODE_REVIEW H2). */
+  _guardedLeadStore({ convId, clientHash }) {
+    if (!this.leadStore) return null;
+    const guard = this.leadGuard;
+    const ref = `conv:${convId}`;
+    return {
+      create: async (payload, trusted = {}) => {
+        const check = guard ? guard.check({ clientKey: clientHash, ref }) : { ok: true };
+        if (!check.ok) {
+          const err = new Error('Lead limit reached');
+          err.statusCode = 429;
+          err.code = check.code;
+          throw err;
+        }
+        const lead = await this.leadStore.create(payload, { ...trusted, conversationId: convId });
+        if (guard && !lead.duplicate) guard.record({ clientKey: clientHash, ref });
+        return lead;
+      },
+    };
+  }
+
+  async _runTemplates({ text, lang, history, kb, emit, engine, convId = null, clientHash = null }) {
     const r = await generateSalesReply({
       message: text,
       history,
       preferredLang: lang,
       defaultLang: this.cfg.defaultLang,
       kb,
-      leadStore: this.leadStore,
+      leadStore: this._guardedLeadStore({ convId, clientHash }),
     });
     emit('delta', { text: r.reply });
     return {

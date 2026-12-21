@@ -196,6 +196,37 @@ function getDefaultChips(lang) {
 /**
  * Генерирует структурированный, эмоционально уместный ответ AI Sales Manager.
  */
+/** Заявку создать не удалось: неверный контакт или лимит (CODE_REVIEW H2). */
+function leadFailureReply(code, lang, contacts) {
+  const invalid = code === 'lead_contact_invalid' || code === 'lead_contact_required';
+  if (lang === 'az') {
+    return invalid
+      ? `Bu nömrəni tanıya bilmədim. Telefonu +994 50 123 45 67 formatında və ya e-mail ünvanınızı yazın. Ofis: ${contacts.officePhone}, ${contacts.salesEmail}.`
+      : `Müraciətinizi indi qəbul edə bilmirəm. Zəhmət olmasa, menecerlə birbaşa əlaqə saxlayın: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+  }
+  if (lang === 'en') {
+    return invalid
+      ? `I couldn't recognise that number. Please write your phone as +994 50 123 45 67 or leave an email. Office: ${contacts.officePhone}, ${contacts.salesEmail}.`
+      : `I can't accept another request right now. Please contact our manager directly: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+  }
+  if (lang === 'tr') {
+    return invalid
+      ? `Bu numarayı tanıyamadım. Lütfen telefonunuzu +994 50 123 45 67 biçiminde veya e-posta adresinizi yazın. Ofis: ${contacts.officePhone}, ${contacts.salesEmail}.`
+      : `Şu anda yeni bir talep alamıyorum. Lütfen yöneticimizle doğrudan iletişime geçin: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+  }
+  return invalid
+    ? `Не получилось распознать номер. Напишите телефон в формате +994 50 123 45 67 или оставьте email. Офис: ${contacts.officePhone}, ${contacts.salesEmail}.`
+    : `Сейчас не могу принять ещё одну заявку. Пожалуйста, свяжитесь с менеджером напрямую: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+}
+
+/** Повтор: с этим контактом заявка уже есть за последние сутки. */
+function leadDuplicateReply(leadId, lang, contacts) {
+  if (lang === 'az') return `Bu əlaqə ilə müraciətiniz artıq qeydə alınıb: **${leadId}**. Menecer sizinlə əlaqə saxlayacaq; təcili sual üçün: ${contacts.officePhone}.`;
+  if (lang === 'en') return `Your request with these contacts is already registered: **${leadId}**. Our manager will get back to you; for urgent questions: ${contacts.officePhone}.`;
+  if (lang === 'tr') return `Bu iletişim bilgileriyle talebiniz zaten kayıtlı: **${leadId}**. Yöneticimiz size dönecek; acil sorular için: ${contacts.officePhone}.`;
+  return `Заявка с этими контактами уже есть: **${leadId}**. Менеджер свяжется с вами; по срочным вопросам: ${contacts.officePhone}.`;
+}
+
 export async function generateSalesReply({
   message,
   history = [],
@@ -255,21 +286,30 @@ export async function generateSalesReply({
     const ctxDim = dimensions || extractDimensions(contextText);
     const ctxFefco = fefco || extractFefco(contextText);
 
-    leadCard = await leadStore.create({
-      lang,
-      phone,
-      email,
-      purpose: contextText.slice(0, 240),
-      construction: ctxFefco ? `FEFCO ${ctxFefco}` : '',
-      dimensions: ctxDim,
-      quantity: ctxQty,
-      summary: contextText.slice(0, 600),
-      transcript: [...history.slice(-8), { role: 'user', content: text }],
-    });
+    let leadError = null;
+    try {
+      leadCard = await leadStore.create(
+        {
+          lang,
+          phone,
+          email,
+          purpose: contextText.slice(0, 240),
+          construction: ctxFefco ? `FEFCO ${ctxFefco}` : '',
+          dimensions: ctxDim,
+          quantity: ctxQty,
+          summary: contextText.slice(0, 600),
+        },
+        // history здесь — сообщения из базы сервера, не из браузера (CODE_REVIEW H2)
+        { source: 'chat', transcript: [...history.slice(-8), { role: 'user', content: text }] }
+      );
+    } catch (err) {
+      leadError = err?.code || 'lead_failed';
+      leadCard = null;
+    }
 
-    emotion = 'excited';
+    emotion = leadCard ? 'excited' : 'warm';
     const warnText =
-      leadCard.warnings.length > 0
+      leadCard?.warnings?.length > 0 && !leadCard.duplicate
         ? lang === 'az'
           ? ` Qeyd: minimum istehsal tirajı 20 000 qutudur, amma SINajet-də pulsuz nümunə hazırlaya bilərik.`
           : lang === 'en'
@@ -279,7 +319,11 @@ export async function generateSalesReply({
               : ` Уточню: минимальный тираж производства — 20 000 коробок, но на SINajet можем сделать бесплатный пробный образец.`
         : '';
 
-    if (lang === 'az') {
+    if (!leadCard) {
+      reply = leadFailureReply(leadError, lang, contacts);
+    } else if (leadCard.duplicate) {
+      reply = leadDuplicateReply(leadCard.leadId, lang, contacts);
+    } else if (lang === 'az') {
       reply = `Əla! Sizin üçün **${leadCard.leadId}** nömrəli müraciət kartını yaratdım və bütün detallarla satış menecerinə yönləndirdim.${warnText} Fərdi hesablamalar 3 iş gününə qədər hazırlanır; təcili sual üçün ofis: ${contacts.officePhone}, ${contacts.salesEmail}.`;
     } else if (lang === 'en') {
       reply = `Awesome! I've created your request card **${leadCard.leadId}** and attached our full conversation so you won't need to repeat anything.${warnText} Custom quotes are prepared within 3 business days; you can also reach us directly at ${contacts.officePhone} or ${contacts.salesEmail}.`;

@@ -67,6 +67,10 @@
     var ownConversationId = null;
     this.getConversationId = options.getConversationId || function () { return ownConversationId; };
     this.setConversationId = options.setConversationId || function (id) { ownConversationId = id; };
+    // leadToken — разрешение сервера на заявку: от диалога чата (с перепиской) или от голосовой сессии.
+    var ownLeadToken = null;
+    this.getLeadToken = options.getLeadToken || function () { return ownLeadToken; };
+    this.setLeadToken = options.setLeadToken || function (t) { ownLeadToken = t; };
     this.getLang = options.getLang || function () { return 'ru'; };
     this.getVoiceId = options.getVoiceId || function () { return ''; };
     this.getSpeed = options.getSpeed || function () { return 0.95; };
@@ -257,6 +261,7 @@
         body: JSON.stringify({ lang: this.getLang() }),
       });
       session = await res.json();
+      if (session && session.leadToken) this._sessionLeadToken = session.leadToken;
       if (!res.ok) throw new Error(session.error || 'Session init failed');
     } catch (err) {
       this.active = false;
@@ -396,6 +401,7 @@
       var replyData = await chatRes.json();
       if (!chatRes.ok) throw new Error(replyData.error || 'Chat failed');
       if (replyData.conversationId) this.setConversationId(replyData.conversationId);
+      if (replyData.leadToken) this.setLeadToken(replyData.leadToken);
 
       this.onAgentResponse(replyData);
       if (this.active && replyData.reply) {
@@ -694,10 +700,12 @@
           resultPayload = { ok: false, error: 'Unknown page: use an exact URL from the website knowledge base' };
         }
       } else if (call.tool_name === 'submit_order_lead') {
+        var leadBody = Object.assign({}, params, { leadToken: this.getLeadToken() || this._sessionLeadToken || '' });
+        delete leadBody.transcript;
         var r3 = await fetch(this.apiBase + '/api/leads', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(params),
+          body: JSON.stringify(leadBody),
         });
         resultPayload = await r3.json();
       }

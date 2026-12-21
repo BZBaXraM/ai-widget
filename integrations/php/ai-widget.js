@@ -265,6 +265,7 @@
 
     // Диалог переживает переход между страницами: conversation_id (история на сервере) + сообщения для показа.
     var conversationId = null;
+    var leadToken = null; // разрешение сервера на заявку: из ответа чата или голосовой сессии
     var savedMessages = [];
     try {
       var saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
@@ -716,6 +717,7 @@
           body: JSON.stringify({ lang: uiLang }),
         });
         var sess = await sRes.json();
+        if (sess && sess.leadToken && !leadToken) leadToken = sess.leadToken;
         if (!sRes.ok) throw new Error(sess.error || 'Session unavailable');
         voiceMode = sess.mode || 'pipeline';
 
@@ -821,7 +823,9 @@
                   setTimeout(function () { if (vdest !== window.location.href) window.location.assign(vdest); }, 1200);
                 }
               } else if (call.tool_name === 'submit_order_lead') {
-                out = await (await fetch(apiUrl + '?action=leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) })).json();
+                var leadBody = Object.assign({}, p, { leadToken: leadToken || '' });
+                delete leadBody.transcript;
+                out = await (await fetch(apiUrl + '?action=leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(leadBody) })).json();
               }
             } catch (err) {
               out = { error: err.message };
@@ -950,6 +954,7 @@
       }
       var shown = aborted ? finalText + '\n\n' + x().stopped : streamError ? finalText + '\n\n' + streamError : finalText;
       var meta = done || {};
+      if (meta.leadToken) leadToken = meta.leadToken;
       history.push({ role: 'assistant', content: finalText, emotion: meta.emotion });
       appendMessage('assistant', shown, meta);
       rememberMessage('assistant', shown, meta);

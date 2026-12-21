@@ -8,6 +8,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
+import { normalizePhone, normalizeEmail } from './lead-guard.mjs';
+
+function leadError(message, statusCode, code) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  err.code = code;
+  return err;
+}
 
 function cleanStr(val, maxLen = 500) {
   if (val === undefined || val === null) return '';
@@ -31,7 +39,12 @@ export function generateLeadId(now = new Date()) {
   return `FLZ-${y}${m}${d}-${rnd}`;
 }
 
-export function normalizeLeadPayload(raw = {}) {
+/**
+ * @param {object} raw Поля заявки от посетителя или модели.
+ * @param {object} [trusted] Данные, которые знает только сервер (CODE_REVIEW H2):
+ *   transcript — переписка из базы, conversationId, source.
+ */
+export function normalizeLeadPayload(raw = {}, trusted = {}) {
   const quantity = parseQuantity(raw.quantity);
   const warnings = [];
   if (quantity !== null && quantity > 0 && quantity < SALES_FACTS.minOrderQuantity) {
@@ -57,9 +70,11 @@ export function normalizeLeadPayload(raw = {}) {
     contact: {
       company: cleanStr(raw.company, 160),
       name: cleanStr(raw.contactName || raw.name, 160),
-      phone: cleanStr(raw.phone, 60),
-      email: cleanStr(raw.email, 160),
+      phone: normalizePhone(raw.phone) || '',
+      email: normalizeEmail(raw.email) || '',
     },
+    source: cleanStr(trusted.source, 20) || 'api',
+    conversationId: cleanStr(trusted.conversationId, 64) || null,
     specification: {
       purpose: cleanStr(raw.purpose || raw.product, 300),
       construction: cleanStr(raw.construction || raw.boxType || raw.fefcoCode, 200),
@@ -77,8 +92,9 @@ export function normalizeLeadPayload(raw = {}) {
     openQuestions,
     warnings,
     summary: cleanStr(raw.summary || raw.notes, 1500),
-    transcript: Array.isArray(raw.transcript)
-      ? raw.transcript
+    // Переписка — только из базы сервера: присланную клиентом историю менеджер не увидит.
+    transcript: Array.isArray(trusted.transcript)
+      ? trusted.transcript
           .slice(-20)
           .map((t) => ({
             role: t?.role === 'assistant' ? 'assistant' : 'user',
@@ -110,8 +126,17 @@ export const LEADS_FILE_LIMIT = 1000;
 export class LeadStore {
   #queue = Promise.resolve();
 
-  constructor({ filePath, webhookUrl = '', fetchImpl = fetch, fileLimit = LEADS_FILE_LIMIT, logger = console } = {}) {
+  constructor({
+    filePath,
+    webhookUrl = '',
+    fetchImpl = fetch,
+    fileLimit = LEADS_FILE_LIMIT,
+    dedupHours = 24,
+    logger = console,
+  } = {}) {
     this.filePath = filePath;
+    this.dedupMs = dedupHours * 3600_000;
+    this.memory = [];
     this.webhookUrl = String(webhookUrl || '').trim();
     this.fetchImpl = fetchImpl;
     this.fileLimit = fileLimit;
@@ -124,7 +149,7 @@ export class LeadStore {
 
   /** Список заявок. Если файл повреждён — ошибка, а не пустой список. */
   async list() {
-    if (!this.filePath) return [];
+    if (!this.filePath) return [...this.memory];
     await this.#queue; // не читать файл посреди записи
     return this.#read();
   }
@@ -143,28 +168,32 @@ export class LeadStore {
     return parsed;
   }
 
-  async create(rawPayload) {
-    const hasContact = Boolean(
-      cleanStr(rawPayload?.phone) || cleanStr(rawPayload?.email) || cleanStr(rawPayload?.contactName || rawPayload?.name)
-    );
-    const hasNeed = Boolean(
-      cleanStr(rawPayload?.purpose || rawPayload?.product) ||
-        cleanStr(rawPayload?.construction || rawPayload?.boxType || rawPayload?.fefcoCode) ||
-        cleanStr(rawPayload?.summary || rawPayload?.notes)
-    );
-    if (!hasContact && !hasNeed) {
-      const err = new Error('Укажите контактные данные или параметры упаковки для создания заявки');
-      err.statusCode = 400;
-      throw err;
+  /**
+   * Создаёт заявку. Нужен телефон или email в правильном формате.
+   * Повтор с тем же телефоном или email за dedupHours не создаёт новую заявку и не вызывает вебхук:
+   * возвращается прежняя с duplicate: true.
+   * @param {object} rawPayload
+   * @param {object} [trusted] см. normalizeLeadPayload
+   */
+  async create(rawPayload, trusted = {}) {
+    const hasPhone = cleanStr(rawPayload?.phone) !== '';
+    const hasEmail = cleanStr(rawPayload?.email) !== '';
+    if (!hasPhone && !hasEmail) {
+      throw leadError('Укажите телефон или email для связи', 400, 'lead_contact_required');
+    }
+    const lead = normalizeLeadPayload(rawPayload, trusted);
+    if (!lead.contact.phone && !lead.contact.email) {
+      throw leadError(
+        'Телефон или email указан в неверном формате (пример: +994 50 123 45 67 или name@company.az)',
+        400,
+        'lead_contact_invalid'
+      );
     }
 
-    const lead = normalizeLeadPayload(rawPayload);
-
-    if (this.filePath) {
-      const run = this.#queue.then(() => this.#append(lead));
-      this.#queue = run.catch(() => {});
-      await run;
-    }
+    const run = this.#queue.then(() => this.#append(lead));
+    this.#queue = run.catch(() => {});
+    const saved = await run;
+    if (saved.duplicate) return saved;
 
     if (this.webhookUrl) {
       this._notifyWebhook(lead).catch((err) => {
@@ -175,7 +204,25 @@ export class LeadStore {
     return lead;
   }
 
+  #findDuplicate(current, lead) {
+    const since = Date.parse(lead.createdAt) - this.dedupMs;
+    return current.find(
+      (l) =>
+        l &&
+        Date.parse(l.createdAt) >= since &&
+        ((lead.contact.phone && l.contact?.phone === lead.contact.phone) ||
+          (lead.contact.email && l.contact?.email === lead.contact.email))
+    );
+  }
+
   async #append(lead) {
+    if (!this.filePath) {
+      const dup = this.#findDuplicate(this.memory, lead);
+      if (dup) return { ...dup, duplicate: true };
+      this.memory.unshift(lead);
+      this.memory.length = Math.min(this.memory.length, this.fileLimit);
+      return lead;
+    }
     await fs.mkdir(path.dirname(this.filePath), { recursive: true });
     let current;
     try {
@@ -187,6 +234,8 @@ export class LeadStore {
       this.logger.error(`leads: ${this.filePath} не читается (${err.message}); сохранён как ${backup}`);
       current = [];
     }
+    const dup = this.#findDuplicate(current, lead);
+    if (dup) return { ...dup, duplicate: true };
     while (current.some((l) => l?.leadId === lead.leadId)) lead.leadId = generateLeadId();
     current.unshift(lead);
 
@@ -205,6 +254,7 @@ export class LeadStore {
       await fs.rm(tmp, { force: true });
       throw err;
     }
+    return lead;
   }
 
   async _notifyWebhook(lead) {
