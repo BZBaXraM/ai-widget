@@ -764,6 +764,16 @@ export function createAssistantApp({
 
     if (req.method === 'POST' && url.pathname === '/api/agent/sync') {
       if (!checkAdminAuth(req, res)) return;
+      // Агент общий для всех сред: база со ссылками на localhost (копия сайта) в него не уходит.
+      const localHosts = [...new Set((kb?.knowledge?.pages || []).map((p) => { try { return new URL(p.url).host; } catch { return ''; } }))]
+        .filter((h) => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)(:\d+)?$/i.test(h));
+      if (localHosts.length && url.searchParams.get('allowLocal') !== '1') {
+        return sendJson(req, res, 409, {
+          ok: false,
+          code: 'local_knowledge',
+          error: `Knowledge base links to ${localHosts.join(', ')}; the agent is shared by all environments. Run: npm run sync-agent -- --site https://flazer.az`,
+        });
+      }
       try {
         const result = await elService.syncAgent({ crawledKnowledge: kb?.knowledge || null });
         // Нехватка прав ключа — штатный ответ с подсказкой (ok: false), а не ошибка сервера.

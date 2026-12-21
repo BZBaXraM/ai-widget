@@ -126,3 +126,46 @@ describe('Синхронизация базы знаний агента (CODE_RE
     assert.deepEqual(r.knowledgeBaseChanges.deleted.sort(), ['legacy-sales', 'legacy-site']);
   });
 });
+
+describe('sync-agent: агент общий для всех сред', () => {
+  it('находит локальные ссылки в базе знаний', async () => {
+    const { knowledgeHosts } = await import('../scripts/sync-agent.mjs');
+    assert.deepEqual(
+      knowledgeHosts({ pages: [{ url: 'http://127.0.0.1:8084/ru/' }, { url: 'https://flazer.az/' }, { url: 'bad' }] }).sort(),
+      ['127.0.0.1:8084', 'flazer.az']
+    );
+  });
+});
+
+describe('POST /api/agent/sync: локальная база в общий агент не уходит', () => {
+  it('ссылки на 127.0.0.1 → 409, агент не трогается', async () => {
+    const { createAssistantApp } = await import('../server.mjs');
+    let synced = 0;
+    const cfg = loadConfig({ baseDir: null, skipDotEnv: true, env: { ADMIN_TOKEN: 'tok-123', PUBLIC_SITE_URL: 'http://127.0.0.1:8084' } });
+    const app = createAssistantApp({
+      config: cfg,
+      initialKnowledge: { pages: [{ url: 'http://127.0.0.1:8084/ru/', lang: 'ru', title: 'Главная', text: 'Гофрокартон' }] },
+      leadsPath: path.join(os.tmpdir(), `flazer-sync-${process.pid}-${Date.now()}.json`),
+      elevenlabsService: {
+        hasApiKey: true,
+        getEffectiveVoiceId: () => 'v',
+        getEffectiveTtsModel: () => 'm',
+        getEffectiveSttModel: () => 's',
+        syncAgent: async () => { synced++; return { ok: true }; },
+      },
+    });
+    await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${app.server.address().port}`;
+    try {
+      const res = await fetch(`${base}/api/agent/sync`, { method: 'POST', headers: { Authorization: 'Bearer tok-123' } });
+      assert.equal(res.status, 409);
+      assert.equal((await res.json()).code, 'local_knowledge');
+      assert.equal(synced, 0);
+      const forced = await fetch(`${base}/api/agent/sync?allowLocal=1`, { method: 'POST', headers: { Authorization: 'Bearer tok-123' } });
+      assert.equal(forced.status, 200);
+      assert.equal(synced, 1);
+    } finally {
+      await new Promise((r) => app.server.close(r));
+    }
+  });
+});
