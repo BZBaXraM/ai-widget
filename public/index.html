@@ -1550,7 +1550,13 @@
             appendMessage('assistant', streamError);
             return;
           }
-          if (!finalText && aborted) return;
+          if (!finalText && aborted) {
+            // Остановлено до первых слов: под вопросом видно, что ответ прерван.
+            appendMessage('assistant', getCopy().stopped);
+            savedMessages.push({ role: 'assistant', content: getCopy().stopped });
+            saveChatState();
+            return;
+          }
 
           const shown = aborted ? `${finalText}\n\n${getCopy().stopped}` : streamError ? `${finalText}\n\n${streamError}` : finalText;
           const meta = done || {};

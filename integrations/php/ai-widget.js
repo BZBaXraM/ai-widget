@@ -941,10 +941,11 @@
       pending.remove();
       var finalText = (done && done.reply) || answer;
       if (!finalText) {
-        if (streamError) {
-          appendMessage('assistant', streamError, {});
-          showToast(streamError);
-        }
+        // Остановлено до первых слов или ошибка без текста — под вопросом всё равно видно, что произошло.
+        var notice = aborted ? x().stopped : streamError || x().errorGeneric;
+        appendMessage('assistant', notice, {});
+        rememberMessage('assistant', notice, {});
+        if (streamError && !aborted) showToast(streamError);
         return;
       }
       var shown = aborted ? finalText + '\n\n' + x().stopped : streamError ? finalText + '\n\n' + streamError : finalText;
