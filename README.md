@@ -62,7 +62,8 @@ npm run usage -- --conversation <uuid>         # полный диалог с з
 1. Переобойти сайт: `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:3030/api/crawl` (или `AUTO_CRAWL_INTERVAL_HOURS=24`). Страницы и фрагменты сохраняются в PostgreSQL (`sources`, `chunks`) с датой сбора; `data/knowledge.json` остаётся локальным снимком.
 2. Проверить результат: `GET /api/status` (`pageCount`, `chunkCount`, `crawledAt`) и `GET /api/pages?lang=ru` с тем же токеном.
 3. Прогнать `npm run eval` и сравнить протокол с предыдущим в `evals/reports/`.
-4. Если изменились контакты или условия продаж — поправить `sales-knowledge.mjs`; голосовому агенту — `npm run sync-agent`.
+4. Если изменились контакты или условия продаж — поправить `sales-knowledge.mjs`.
+5. Голосовому агенту — `npm run sync-agent` (или `POST /api/agent/sync`). Документы базы знаний агента сравниваются по хешу текста: изменившиеся загружаются заново, прежние удаляются после переключения агента; в ответе — `knowledgeBaseChanges` (`uploaded`, `reused`, `deleted`). Если загрузка не удалась, агент остаётся со старой версией, и следующая синхронизация повторит загрузку.
 
 ---
 

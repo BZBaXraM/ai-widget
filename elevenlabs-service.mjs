@@ -8,6 +8,7 @@
  *   автоматически активируемый при наличии прав convai_read / convai_write на ключе.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ElevenLabsClient, ElevenLabsTimeoutError } from '@elevenlabs/elevenlabs-js';
@@ -511,7 +512,7 @@ export class ElevenLabsService {
     const voiceId = this.getEffectiveVoiceId();
     const warnings = [];
 
-    // 1. Pronunciation dictionary (reuse existing unless force=true)
+    // 1. Pronunciation dictionary: создаётся один раз и дальше переиспользуется
     const pronLocators = Array.isArray(existing.pronunciationDictionaryLocators)
       ? [...existing.pronunciationDictionaryLocators]
       : [];
@@ -533,41 +534,22 @@ export class ElevenLabsService {
       }
     }
 
-    // 2. Knowledge Base documents (reuse existing unless missing)
-    const kbLocators = Array.isArray(existing.knowledgeBase) ? [...existing.knowledgeBase] : [];
-    if (kbLocators.length === 0) {
-      try {
-        const salesDoc = await client.conversationalAi.knowledgeBase.documents.createFromText({
-          name: 'FLAZER AI Sales Manager KB (Verified)',
-          text: buildSalesManagerKnowledgeDoc(),
-        });
-        if (salesDoc?.id) {
-          kbLocators.push({ type: 'text', id: salesDoc.id, name: salesDoc.name || 'FLAZER Sales Manager KB' });
-        }
-        if (crawledKnowledge?.pages?.length) {
-          const siteDoc = await client.conversationalAi.knowledgeBase.documents.createFromText({
-            name: 'FLAZER Website Catalog (Crawled)',
-            text: buildWebsiteCatalogKnowledgeDoc(crawledKnowledge),
-          });
-          if (siteDoc?.id) {
-            kbLocators.push({ type: 'text', id: siteDoc.id, name: siteDoc.name || 'FLAZER Website Catalog' });
-          }
-        }
-      } catch (err) {
-        if (isMissingPermissionError(err)) {
-          return {
-            ok: false,
-            mode: 'pipeline',
-            missingPermission: true,
-            message:
-              'Текущий ELEVENLABS_API_KEY работает в режиме Scribe v2 STT + Streaming TTS. Для включения ElevenLabs Conversational AI Agent добавьте права convai_read и convai_write к ключу в панели ElevenLabs.',
-            detail: err?.body?.detail?.message || err.message,
-            warnings,
-          };
-        }
-        warnings.push(`Knowledge base upload warning: ${err?.body?.detail?.message || err.message}`);
-      }
+    // 2. Knowledge Base documents (CODE_REVIEW M2): каждый документ с хешем текста.
+    //    Изменился текст (новый краул, новые факты) или документ ещё не загружен — загружаем заново;
+    //    прежний документ удаляется только после того, как агент переключён на новый.
+    const kb = await this.#syncKnowledgeBase(client, existing, crawledKnowledge, warnings);
+    if (kb.missingPermission) {
+      return {
+        ok: false,
+        mode: 'pipeline',
+        missingPermission: true,
+        message:
+          'Текущий ELEVENLABS_API_KEY работает в режиме Scribe v2 STT + Streaming TTS. Для включения ElevenLabs Conversational AI Agent добавьте права convai_read и convai_write к ключу в панели ElevenLabs.',
+        detail: kb.detail,
+        warnings,
+      };
     }
+    const kbLocators = kb.locators.map(({ type, id, name }) => ({ type, id, name }));
 
     // 3. Create or update ConvAI Agent
     const agentPayload = this.buildAgentPayload({
@@ -593,18 +575,24 @@ export class ElevenLabsService {
         ttsModel: this.getEffectiveTtsModel(),
         sttModel: this.getEffectiveSttModel(),
         pronunciationDictionaryLocators: pronLocators,
-        knowledgeBase: kbLocators,
+        knowledgeBase: kb.locators,
         syncedAt: new Date().toISOString(),
       };
+      // Агент уже смотрит на новые документы — старые можно удалить.
+      const deletion = await this.#deleteKnowledgeDocs(client, [...kb.superseded, ...(existing.pendingKnowledgeDeletion || [])], warnings);
+      if (deletion.failed.length) nextState.pendingKnowledgeDeletion = deletion.failed;
       await this.saveAgentState(nextState);
 
       return {
         ok: true,
         mode: 'convai',
         ...nextState,
+        knowledgeBaseChanges: { uploaded: kb.uploaded, reused: kb.reused, deleted: deletion.deleted },
         warnings,
       };
     } catch (err) {
+      // Агент не обновлён: только что загруженные документы никому не нужны.
+      await this.#deleteKnowledgeDocs(client, kb.uploadedIds, warnings);
       if (isMissingPermissionError(err)) {
         return {
           ok: false,
@@ -618,6 +606,77 @@ export class ElevenLabsService {
       }
       throw err;
     }
+  }
+
+  /** Документы базы знаний агента: ключ, имя и текст (текст хешируется). */
+  buildKnowledgeDocs(crawledKnowledge) {
+    const docs = [{ key: 'sales', name: 'FLAZER AI Sales Manager KB (Verified)', text: buildSalesManagerKnowledgeDoc() }];
+    if (crawledKnowledge?.pages?.length) {
+      docs.push({ key: 'site', name: 'FLAZER Website Catalog (Crawled)', text: buildWebsiteCatalogKnowledgeDoc(crawledKnowledge) });
+    }
+    return docs.map((d) => ({ ...d, hash: crypto.createHash('sha256').update(`${d.name}\n${d.text}`).digest('hex').slice(0, 16) }));
+  }
+
+  async #syncKnowledgeBase(client, existing, crawledKnowledge, warnings) {
+    const previous = Array.isArray(existing.knowledgeBase) ? existing.knowledgeBase.filter((l) => l?.id) : [];
+    // Записи из старых версий (без key/hash) считаем устаревшими: заменяем и удаляем.
+    const legacyKey = (l) => (/catalog|website|site/i.test(l.name || '') ? 'site' : 'sales');
+    const prevByKey = new Map(previous.map((l) => [l.key || legacyKey(l), l]));
+    const docs = this.buildKnowledgeDocs(crawledKnowledge);
+    const result = { locators: [], superseded: [], uploaded: [], uploadedIds: [], reused: [] };
+
+    for (const doc of docs) {
+      const prev = prevByKey.get(doc.key);
+      prevByKey.delete(doc.key);
+      if (prev && prev.hash === doc.hash) {
+        result.locators.push(prev);
+        result.reused.push(doc.key);
+        continue;
+      }
+      try {
+        const created = await client.conversationalAi.knowledgeBase.documents.createFromText({ name: doc.name, text: doc.text });
+        if (!created?.id) throw new Error('empty document id');
+        result.locators.push({ type: 'text', id: created.id, name: created.name || doc.name, key: doc.key, hash: doc.hash });
+        result.uploaded.push(doc.key);
+        result.uploadedIds.push(created.id);
+        if (prev) result.superseded.push(prev.id);
+      } catch (err) {
+        if (isMissingPermissionError(err)) {
+          await this.#deleteKnowledgeDocs(client, result.uploadedIds, warnings);
+          return { missingPermission: true, detail: err?.body?.detail?.message || err.message };
+        }
+        warnings.push(`Knowledge base upload warning (${doc.key}): ${err?.body?.detail?.message || err.message}`);
+        // Агент остаётся со старой версией документа; хеш не совпадёт — следующая синхронизация повторит загрузку.
+        if (prev) result.locators.push(prev);
+      }
+    }
+    // Документы, которых больше нет в наборе (например, сайт сейчас не проиндексирован), оставляем —
+    // лучше старый каталог, чем никакого.
+    for (const prev of prevByKey.values()) {
+      if (!prev.key) result.superseded.push(prev.id);
+      else result.locators.push(prev);
+    }
+    return result;
+  }
+
+  /** Удаляет документы базы знаний; не удалённые возвращает, чтобы повторить при следующей синхронизации. */
+  async #deleteKnowledgeDocs(client, ids, warnings) {
+    const deleted = [];
+    const failed = [];
+    for (const id of [...new Set(ids)]) {
+      try {
+        await client.conversationalAi.knowledgeBase.documents.delete(id);
+        deleted.push(id);
+      } catch (err) {
+        if (err?.statusCode === 404) {
+          deleted.push(id);
+          continue;
+        }
+        failed.push(id);
+        warnings.push(`Knowledge base cleanup warning (${id}): ${err?.body?.detail?.message || err.message}`);
+      }
+    }
+    return { deleted, failed };
   }
 
   /**
