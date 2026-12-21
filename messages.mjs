@@ -50,7 +50,122 @@ const TEXTS = {
     en: 'Opening [{title}]({url}).',
     tr: '[{title}]({url}) sayfasını açıyorum.',
   },
+
+  // Голос и заявки (CODE_REVIEW L3): посетитель видит текст на своём языке, детали ошибки — только в логе сервера.
+  voice_disabled: {
+    ru: 'Голосовой режим сейчас недоступен. Напишите вопрос в чат.',
+    az: 'Səsli rejim hazırda əlçatan deyil. Sualınızı çata yazın.',
+    en: 'Voice mode is unavailable right now. Please type your question.',
+    tr: 'Sesli mod şu anda kullanılamıyor. Lütfen sorunuzu yazın.',
+  },
+  voice_rate_limited: {
+    ru: 'Слишком много голосовых запросов. Подождите {sec} с и попробуйте снова.',
+    az: 'Çox sayda səsli sorğu göndərildi. {sec} saniyə gözləyin və yenidən cəhd edin.',
+    en: 'Too many voice requests. Please wait {sec} s and try again.',
+    tr: 'Çok fazla sesli istek gönderildi. {sec} sn bekleyip tekrar deneyin.',
+  },
+  voice_session_failed: {
+    ru: 'Не удалось начать голосовой разговор. Попробуйте ещё раз или напишите в чат.',
+    az: 'Səsli söhbəti başlatmaq mümkün olmadı. Yenidən cəhd edin və ya çata yazın.',
+    en: 'Could not start the voice conversation. Please try again or use the chat.',
+    tr: 'Sesli görüşme başlatılamadı. Tekrar deneyin veya sohbete yazın.',
+  },
+  service_timeout: {
+    ru: 'Голосовой сервис не ответил вовремя. Попробуйте ещё раз.',
+    az: 'Səs xidməti vaxtında cavab vermədi. Yenidən cəhd edin.',
+    en: 'The voice service did not respond in time. Please try again.',
+    tr: 'Ses hizmeti zamanında yanıt vermedi. Lütfen tekrar deneyin.',
+  },
+  tts_not_allowed: {
+    ru: 'Озвучить можно только ответы ассистента. Обновите страницу и попробуйте снова.',
+    az: 'Yalnız köməkçinin cavablarını səsləndirmək olar. Səhifəni yeniləyin və yenidən cəhd edin.',
+    en: 'Only assistant replies can be read aloud. Please reload the page and try again.',
+    tr: 'Yalnızca asistan yanıtları seslendirilebilir. Sayfayı yenileyip tekrar deneyin.',
+  },
+  tts_budget_exceeded: {
+    ru: 'Озвучка на сегодня недоступна — ответы по-прежнему показываются текстом.',
+    az: 'Səsləndirmə bu gün əlçatan deyil — cavablar mətn şəklində göstərilməyə davam edir.',
+    en: 'Read-aloud is unavailable for today — answers are still shown as text.',
+    tr: 'Seslendirme bugün kullanılamıyor — yanıtlar metin olarak gösterilmeye devam ediyor.',
+  },
+  tts_failed: {
+    ru: 'Не удалось озвучить ответ. Попробуйте ещё раз.',
+    az: 'Cavabı səsləndirmək mümkün olmadı. Yenidən cəhd edin.',
+    en: 'Could not read the answer aloud. Please try again.',
+    tr: 'Yanıt seslendirilemedi. Lütfen tekrar deneyin.',
+  },
+  audio_required: {
+    ru: 'Запись не получена. Нажмите на микрофон и скажите вопрос ещё раз.',
+    az: 'Səs yazısı alınmadı. Mikrofona basın və sualı yenidən deyin.',
+    en: 'No recording received. Press the microphone and say your question again.',
+    tr: 'Kayıt alınmadı. Mikrofona basıp sorunuzu tekrar söyleyin.',
+  },
+  audio_too_short: {
+    ru: 'Запись слишком короткая. Скажите вопрос ещё раз.',
+    az: 'Səs yazısı çox qısadır. Sualı yenidən deyin.',
+    en: 'The recording is too short. Please say your question again.',
+    tr: 'Kayıt çok kısa. Lütfen sorunuzu tekrar söyleyin.',
+  },
+  audio_too_large: {
+    ru: 'Запись слишком длинная. Сформулируйте вопрос короче.',
+    az: 'Səs yazısı çox uzundur. Sualı daha qısa deyin.',
+    en: 'The recording is too long. Please ask a shorter question.',
+    tr: 'Kayıt çok uzun. Lütfen sorunuzu daha kısa sorun.',
+  },
+  transcribe_failed: {
+    ru: 'Не удалось распознать речь. Попробуйте ещё раз или напишите вопрос.',
+    az: 'Nitqi tanımaq mümkün olmadı. Yenidən cəhd edin və ya sualı yazın.',
+    en: 'Could not recognise the speech. Please try again or type your question.',
+    tr: 'Konuşma tanınamadı. Tekrar deneyin veya sorunuzu yazın.',
+  },
+  lead_rate_limited: {
+    ru: 'Слишком много заявок подряд. Подождите {sec} с.',
+    az: 'Ardıcıl çox müraciət göndərildi. {sec} saniyə gözləyin.',
+    en: 'Too many requests in a row. Please wait {sec} s.',
+    tr: 'Art arda çok fazla talep gönderildi. {sec} sn bekleyin.',
+  },
+  lead_token_invalid: {
+    ru: 'Не удалось оформить заявку: сессия устарела. Обновите страницу или позвоните нам: {phone}.',
+    az: 'Müraciəti rəsmiləşdirmək mümkün olmadı: sessiya köhnəlib. Səhifəni yeniləyin və ya bizə zəng edin: {phone}.',
+    en: 'Could not submit the request: the session has expired. Reload the page or call us: {phone}.',
+    tr: 'Talep gönderilemedi: oturum sona erdi. Sayfayı yenileyin veya bizi arayın: {phone}.',
+  },
+  lead_limit: {
+    ru: 'Сейчас не можем принять ещё одну заявку. Свяжитесь с менеджером: {phone}, {email}.',
+    az: 'Hazırda daha bir müraciət qəbul edə bilmirik. Menecerlə əlaqə saxlayın: {phone}, {email}.',
+    en: "We can't accept another request right now. Please contact our manager: {phone}, {email}.",
+    tr: 'Şu anda yeni bir talep alamıyoruz. Lütfen yöneticimizle iletişime geçin: {phone}, {email}.',
+  },
+  lead_contact_required: {
+    ru: 'Укажите телефон или email для связи.',
+    az: 'Əlaqə üçün telefon və ya e-mail göstərin.',
+    en: 'Please provide a phone number or email.',
+    tr: 'Lütfen bir telefon numarası veya e-posta belirtin.',
+  },
+  lead_contact_invalid: {
+    ru: 'Телефон или email указан неверно. Пример: +994 50 123 45 67 или name@company.az.',
+    az: 'Telefon və ya e-mail səhv göstərilib. Nümunə: +994 50 123 45 67 və ya name@company.az.',
+    en: 'The phone or email looks wrong. Example: +994 50 123 45 67 or name@company.az.',
+    tr: 'Telefon veya e-posta hatalı. Örnek: +994 50 123 45 67 veya name@company.az.',
+  },
+  lead_failed: {
+    ru: 'Не удалось сохранить заявку. Позвоните нам: {phone} или напишите: {email}.',
+    az: 'Müraciəti saxlamaq mümkün olmadı. Bizə zəng edin: {phone} və ya yazın: {email}.',
+    en: 'Could not save the request. Please call us: {phone} or write: {email}.',
+    tr: 'Talep kaydedilemedi. Bizi arayın: {phone} veya yazın: {email}.',
+  },
 };
+
+/** Язык посетителя для сообщений об ошибках: явный lang, иначе Accept-Language, иначе fallback. */
+export function pickRequestLang({ lang = '', acceptLanguage = '' } = {}, fallback = 'ru') {
+  const explicit = String(lang || '').toLowerCase();
+  if (['ru', 'az', 'en', 'tr'].includes(explicit)) return explicit;
+  const fromHeader = String(acceptLanguage || '')
+    .split(',')
+    .map((p) => p.trim().slice(0, 2).toLowerCase())
+    .find((l) => ['ru', 'az', 'en', 'tr'].includes(l));
+  return fromHeader || fallback;
+}
 
 export function t(key, lang = 'ru', vars = {}) {
   const entry = TEXTS[key];

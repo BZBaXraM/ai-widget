@@ -159,6 +159,25 @@
   /**
    * Озвучивает любую реплику через ElevenLabs Streaming TTS (/api/tts) с нужной эмоцией.
    */
+  /** Ошибка с текстом от сервера (он уже на языке посетителя) или запасным текстом. */
+  function serverError(message, fallback) {
+    var e = new Error(message || fallback);
+    e.fromServer = Boolean(message);
+    return e;
+  }
+
+  // Ошибки голосового режима на языке посетителя (CODE_REVIEW L3).
+  var VOICE_TEXT = {
+    ru: { tapToPlay: 'Нажмите на экран или кнопку «Озвучить», чтобы включить звук', playbackError: 'Не удалось воспроизвести звук', httpsRequired: 'Для микрофона нужен защищённый адрес (https)', micUnsupported: 'Этот браузер не поддерживает микрофон', dialogError: 'Голосовой ответ не получен. Попробуйте ещё раз', connectionError: 'Ошибка голосового соединения', sessionClosed: 'Голосовой разговор завершён' },
+    az: { tapToPlay: 'Səsi açmaq üçün ekrana və ya «Səsləndir» düyməsinə toxunun', playbackError: 'Səsi oxutmaq mümkün olmadı', httpsRequired: 'Mikrofon üçün təhlükəsiz ünvan (https) lazımdır', micUnsupported: 'Bu brauzer mikrofonu dəstəkləmir', dialogError: 'Səsli cavab alınmadı. Yenidən cəhd edin', connectionError: 'Səsli bağlantı xətası', sessionClosed: 'Səsli söhbət başa çatdı' },
+    en: { tapToPlay: 'Tap the screen or the “Read aloud” button to enable sound', playbackError: 'Could not play the audio', httpsRequired: 'The microphone needs a secure (https) address', micUnsupported: 'This browser does not support the microphone', dialogError: 'No voice answer received. Please try again', connectionError: 'Voice connection error', sessionClosed: 'The voice conversation has ended' },
+    tr: { tapToPlay: 'Sesi açmak için ekrana veya «Seslendir» düğmesine dokunun', playbackError: 'Ses oynatılamadı', httpsRequired: 'Mikrofon için güvenli (https) adres gerekir', micUnsupported: 'Bu tarayıcı mikrofonu desteklemiyor', dialogError: 'Sesli yanıt alınamadı. Lütfen tekrar deneyin', connectionError: 'Sesli bağlantı hatası', sessionClosed: 'Sesli görüşme sona erdi' },
+  };
+  FlazerVoiceClient.prototype._t = function (key) {
+    var lang = String((this.getLang && this.getLang()) || 'ru').slice(0, 2);
+    return (VOICE_TEXT[lang] || VOICE_TEXT.ru)[key];
+  };
+
   FlazerVoiceClient.prototype.speakText = async function (text, opts) {
     opts = opts || {};
     var clean = String(text || '').trim();
@@ -185,7 +204,9 @@
       });
       if (!res.ok) {
         var errJson = await res.json().catch(function () { return {}; });
-        throw new Error(errJson.error || 'TTS HTTP ' + res.status);
+        var ttsErr = new Error(errJson.error || this._t('playbackError'));
+        ttsErr.fromServer = Boolean(errJson.error);
+        throw ttsErr;
       }
       var blob = await res.blob();
       if (ctrl.signal.aborted) return;
@@ -222,7 +243,7 @@
         if (p && typeof p.catch === 'function') {
           p.catch(function (playErr) {
             if (playErr && playErr.name !== 'AbortError') {
-              self.onError('Нажмите на экран или кнопку «Озвучить» для воспроизведения аудио');
+              self.onError(self._t('tapToPlay'));
             }
             finish();
           });
@@ -230,7 +251,8 @@
       });
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-      this.onError(err.message || 'Voice playback error');
+      // Текст ошибки сервера уже на языке посетителя; технические сообщения браузера не показываем.
+      this.onError(err.fromServer ? err.message : this._t('playbackError'));
       if (this.active) this._setState('listening');
       else this._setState('idle');
     } finally {
@@ -244,10 +266,10 @@
   FlazerVoiceClient.prototype.start = async function () {
     if (this.active) return;
     if (global.isSecureContext === false) {
-      throw new Error('HTTPS required for microphone');
+      throw new Error(this._t('httpsRequired'));
     }
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-      throw new Error('Microphone is not supported in this browser');
+      throw new Error(this._t('micUnsupported'));
     }
 
     this.active = true;
@@ -262,7 +284,7 @@
       });
       session = await res.json();
       if (session && session.leadToken) this._sessionLeadToken = session.leadToken;
-      if (!res.ok) throw new Error(session.error || 'Session init failed');
+      if (!res.ok) throw serverError(session.error, this._t('dialogError'));
     } catch (err) {
       this.active = false;
       this._setState('idle');
@@ -380,7 +402,7 @@
         body: blob,
       });
       var stt = await res.json();
-      if (!res.ok) throw new Error(stt.error || 'STT failed');
+      if (!res.ok) throw serverError(stt.error, this._t('dialogError'));
       var text = String(stt.text || '').trim();
       if (!text || text.length < 2) {
         if (this.active) this._setState('listening');
@@ -399,7 +421,7 @@
         }),
       });
       var replyData = await chatRes.json();
-      if (!chatRes.ok) throw new Error(replyData.error || 'Chat failed');
+      if (!chatRes.ok) throw serverError(replyData.error, this._t('dialogError'));
       if (replyData.conversationId) this.setConversationId(replyData.conversationId);
       if (replyData.leadToken) this.setLeadToken(replyData.leadToken);
 
@@ -413,7 +435,7 @@
         });
       }
     } catch (err) {
-      this.onError(err.message || 'Voice dialogue error');
+      this.onError(err.fromServer ? err.message : this._t('dialogError'));
       if (this.active) this._setState('listening');
     }
   };
@@ -626,12 +648,13 @@
     };
 
     ws.onerror = function () {
-      self.onError('ElevenLabs WebSocket connection error');
+      self.onError(self._t('connectionError'));
     };
 
     ws.onclose = function (ev) {
       if (ev && ev.code && ev.code !== 1000 && ev.code !== 1005 && ev.reason) {
-        self.onError('Голосовая сессия закрыта: ' + ev.reason);
+        console.warn('Voice session closed:', ev.code, ev.reason);
+        self.onError(self._t('sessionClosed'));
       }
       if (self.active) self.stop();
     };

@@ -919,6 +919,24 @@
             placeholder: 'Задайте вопрос текстом или нажмите на микрофон…',
             aiNotice: 'Вы общаетесь с AI-помощником',
             stopped: '(ответ остановлен)',
+            micFailed: 'Не удалось включить микрофон',
+            micNoAccess: 'Нет доступа к микрофону',
+            recUnsupported: 'Запись голоса не поддерживается в этом браузере',
+            recShort: 'Запись слишком короткая',
+            sttFailed: 'Не удалось распознать речь',
+            notRecognized: 'Речь не распознана, попробуйте ещё раз',
+            voiceLang: 'Язык голоса',
+            voiceLangFailed: 'Не удалось переключить язык голоса',
+            voiceUpdated: 'Голос обновлён',
+            voiceRestartFailed: 'Не удалось перезапустить голос',
+            speechSpeed: 'Скорость речи',
+            speedFailed: 'Не удалось изменить скорость',
+            leadTitle: 'Заявка FLAZER',
+            leadPhone: 'Тел.',
+            leadConstruction: 'Конструкция',
+            leadSize: 'Размеры',
+            leadQty: 'Тираж',
+            leadManager: 'Менеджер',
             connectionLost: 'Связь прервалась — ответ получен не полностью. Отправьте вопрос ещё раз.',
             errorGeneric: 'Не удалось получить ответ. Попробуйте ещё раз.',
             opening: 'Открываю страницу…',
@@ -949,6 +967,24 @@
             placeholder: 'Sualınızı yazın və ya mikrofona basın…',
             aiNotice: 'Siz AI köməkçi ilə danışırsınız',
             stopped: '(cavab dayandırıldı)',
+            micFailed: 'Mikrofonu açmaq mümkün olmadı',
+            micNoAccess: 'Mikrofona giriş yoxdur',
+            recUnsupported: 'Bu brauzer səs yazısını dəstəkləmir',
+            recShort: 'Səs yazısı çox qısadır',
+            sttFailed: 'Nitqi tanımaq mümkün olmadı',
+            notRecognized: 'Nitq tanınmadı, yenidən cəhd edin',
+            voiceLang: 'Səs dili',
+            voiceLangFailed: 'Səs dilini dəyişmək mümkün olmadı',
+            voiceUpdated: 'Səs yeniləndi',
+            voiceRestartFailed: 'Səsi yenidən başlatmaq mümkün olmadı',
+            speechSpeed: 'Nitq sürəti',
+            speedFailed: 'Sürəti dəyişmək mümkün olmadı',
+            leadTitle: 'FLAZER müraciəti',
+            leadPhone: 'Tel.',
+            leadConstruction: 'Konstruksiya',
+            leadSize: 'Ölçülər',
+            leadQty: 'Tiraj',
+            leadManager: 'Menecer',
             connectionLost: 'Əlaqə kəsildi — cavab tam alınmadı. Sualı yenidən göndərin.',
             errorGeneric: 'Cavab almaq mümkün olmadı. Yenidən cəhd edin.',
             opening: 'Səhifə açılır…',
@@ -979,6 +1015,24 @@
             placeholder: 'Type your question or tap the mic…',
             aiNotice: 'You are chatting with an AI assistant',
             stopped: '(answer stopped)',
+            micFailed: 'Could not turn on the microphone',
+            micNoAccess: 'No access to the microphone',
+            recUnsupported: 'Voice recording is not supported in this browser',
+            recShort: 'The recording is too short',
+            sttFailed: 'Could not recognise the speech',
+            notRecognized: 'Speech not recognised, please try again',
+            voiceLang: 'Voice language',
+            voiceLangFailed: 'Could not switch the voice language',
+            voiceUpdated: 'Voice updated',
+            voiceRestartFailed: 'Could not restart the voice',
+            speechSpeed: 'Speech speed',
+            speedFailed: 'Could not change the speed',
+            leadTitle: 'FLAZER request',
+            leadPhone: 'Phone',
+            leadConstruction: 'Construction',
+            leadSize: 'Size',
+            leadQty: 'Quantity',
+            leadManager: 'Manager',
             connectionLost: 'Connection lost — the answer is incomplete. Please send your question again.',
             errorGeneric: 'Could not get an answer. Please try again.',
             opening: 'Opening the page…',
@@ -1009,6 +1063,24 @@
             placeholder: 'Sorunuzu yazın veya mikrofona basın…',
             aiNotice: 'Bir AI asistanıyla konuşuyorsunuz',
             stopped: '(yanıt durduruldu)',
+            micFailed: 'Mikrofon açılamadı',
+            micNoAccess: 'Mikrofona erişim yok',
+            recUnsupported: 'Bu tarayıcı ses kaydını desteklemiyor',
+            recShort: 'Kayıt çok kısa',
+            sttFailed: 'Konuşma tanınamadı',
+            notRecognized: 'Konuşma tanınmadı, tekrar deneyin',
+            voiceLang: 'Ses dili',
+            voiceLangFailed: 'Ses dili değiştirilemedi',
+            voiceUpdated: 'Ses güncellendi',
+            voiceRestartFailed: 'Ses yeniden başlatılamadı',
+            speechSpeed: 'Konuşma hızı',
+            speedFailed: 'Hız değiştirilemedi',
+            leadTitle: 'FLAZER talebi',
+            leadPhone: 'Tel.',
+            leadConstruction: 'Yapı',
+            leadSize: 'Ölçüler',
+            leadQty: 'Adet',
+            leadManager: 'Yönetici',
             connectionLost: 'Bağlantı kesildi — yanıt tamamlanmadı. Lütfen sorunuzu tekrar gönderin.',
             errorGeneric: 'Yanıt alınamadı. Lütfen tekrar deneyin.',
             opening: 'Sayfa açılıyor…',
@@ -1149,7 +1221,6 @@
 
         let uiLang = ['ru', 'az', 'en', 'tr'].includes(urlLang) ? urlLang : 'ru';
         let autoSpeak = true;
-        let history = [];
         let busy = false;
         let activeAbort = null;
         let isExpanded = false;
@@ -1283,12 +1354,12 @@
             const contact = leadCard.contact || {};
             card.innerHTML = `
               <div class="lead-card-head">
-                <span>Карточка заявки FLAZER</span>
+                <span>${escapeHtml(getCopy().leadTitle)}</span>
                 <span class="lead-id">${escapeHtml(leadCard.leadId)}</span>
               </div>
-              <div>${contact.phone ? `Тел: <strong>${escapeHtml(contact.phone)}</strong> · ` : ''}${contact.email ? `E-mail: <strong>${escapeHtml(contact.email)}</strong>` : ''}</div>
-              <div>${spec.construction ? `Конструкция: <strong>${escapeHtml(spec.construction)}</strong> · ` : ''}${spec.dimensions ? `Размеры: <strong>${escapeHtml(spec.dimensions)}</strong> · ` : ''}${spec.quantity ? `Тираж: <strong>${Number(spec.quantity).toLocaleString('ru-RU')}</strong>` : ''}</div>
-              <div style="color:#5c6570;margin-top:4px;">Менеджер: ${escapeHtml(leadCard.managerContacts?.phone || '')} · ${escapeHtml(leadCard.managerContacts?.email || '')} (${escapeHtml(leadCard.managerContacts?.quoteTurnaround || '')})</div>
+              <div>${contact.phone ? `${escapeHtml(getCopy().leadPhone)}: <strong>${escapeHtml(contact.phone)}</strong> · ` : ''}${contact.email ? `E-mail: <strong>${escapeHtml(contact.email)}</strong>` : ''}</div>
+              <div>${spec.construction ? `${escapeHtml(getCopy().leadConstruction)}: <strong>${escapeHtml(spec.construction)}</strong> · ` : ''}${spec.dimensions ? `${escapeHtml(getCopy().leadSize)}: <strong>${escapeHtml(spec.dimensions)}</strong> · ` : ''}${spec.quantity ? `${escapeHtml(getCopy().leadQty)}: <strong>${Number(spec.quantity).toLocaleString('ru-RU')}</strong>` : ''}</div>
+              <div style="color:#5c6570;margin-top:4px;">${escapeHtml(getCopy().leadManager)}: ${escapeHtml(leadCard.managerContacts?.phone || '')} · ${escapeHtml(leadCard.managerContacts?.email || '')}</div>
             `;
             wrapper.appendChild(card);
           }
@@ -1364,7 +1435,8 @@
           getLang: () => (langSelect.value === 'auto' ? uiLang : langSelect.value),
           getVoiceId: () => selectedVoiceId,
           getSpeed: () => Number(speedSelect.value || 0.95),
-          getHistory: () => history.slice(-10),
+          // История диалога — на сервере; клиенту нужно только знать, был ли уже разговор (приветствие).
+          getHistory: () => savedMessages,
           getConversationId: () => conversationId,
           getLeadToken: () => chatLeadToken,
           setLeadToken: (tok) => {
@@ -1385,16 +1457,18 @@
             if (lang && ['ru', 'az', 'en', 'tr'].includes(lang) && langSelect.value === 'auto') {
               uiLang = lang;
             }
-            history.push({ role: 'user', content: text });
             appendMessage('user', text);
+            savedMessages.push({ role: 'user', content: text });
+            saveChatState();
           },
           onAgentResponse: (data) => {
             if (!data?.reply) return;
             if (data.detectedLang && ['ru', 'az', 'en', 'tr'].includes(data.detectedLang) && langSelect.value === 'auto') {
               uiLang = data.detectedLang;
             }
-            history.push({ role: 'assistant', content: data.reply, emotion: data.emotion });
             appendMessage('assistant', data.reply, data);
+            savedMessages.push({ role: 'assistant', content: data.reply, emotion: data.emotion, detectedLang: data.detectedLang, ttsText: data.ttsText || null, ttsToken: data.ttsToken || null });
+            saveChatState();
             if (data.followUpChips) renderSuggestions(data.followUpChips);
             soundFx.playReceive();
           },
@@ -1416,7 +1490,7 @@
             soundFx.playRecStart();
             await voiceClient.start();
           } catch (err) {
-            showToast(err.message || 'Не удалось включить микрофон');
+            showToast(err.message || getCopy().micFailed);
             soundFx.playError();
           }
         }
@@ -1448,8 +1522,9 @@
           if (voiceClient.active && voiceClient.mode === 'convai') {
             inputBox.value = '';
             inputBox.style.height = 'auto';
-            history.push({ role: 'user', content: message });
             appendMessage('user', message);
+            savedMessages.push({ role: 'user', content: message });
+            saveChatState();
             voiceClient.sendUserMessage(message);
             return;
           }
@@ -1461,7 +1536,6 @@
           inputBox.value = '';
           inputBox.style.height = 'auto';
 
-          history.push({ role: 'user', content: message });
           appendMessage('user', message);
           savedMessages.push({ role: 'user', content: message });
           saveChatState();
@@ -1570,7 +1644,6 @@
             uiLang = meta.detectedLang;
             applyCopy();
           }
-          history.push({ role: 'assistant', content: finalText, emotion: meta.emotion });
           appendMessage('assistant', shown, meta);
           savedMessages.push({
             role: 'assistant',
@@ -1619,7 +1692,7 @@
           voiceClient.interrupt();
           soundFx.unlock();
           if (!AudioMod.VoiceRecorder.isMediaSupported()) {
-            showToast('Запись голоса не поддерживается в этом браузере');
+            showToast(getCopy().recUnsupported);
             return;
           }
           recorder = new AudioMod.VoiceRecorder({
@@ -1644,7 +1717,7 @@
             recBar.classList.add('show');
             soundFx.playRecStart();
           } catch (err) {
-            showToast(err.message || 'Нет доступа к микрофону');
+            showToast(err.message || getCopy().micNoAccess);
             soundFx.playError();
           }
         }
@@ -1657,7 +1730,7 @@
           const recorded = await recorder.stop();
           if (!recorded || !recorded.blob || recorded.blob.size < 400) {
             resetVoiceClipUi();
-            showToast('Запись слишком короткая');
+            showToast(getCopy().recShort);
             return;
           }
           try {
@@ -1668,16 +1741,16 @@
               body: recorded.blob,
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Ошибка распознавания');
+            if (!res.ok) throw new Error(data.error || getCopy().sttFailed);
             resetVoiceClipUi();
             if (data.text) {
               await sendMessage(data.text);
             } else {
-              showToast('Речь не распознана, попробуйте ещё раз');
+              showToast(getCopy().notRecognized);
             }
           } catch (err) {
             resetVoiceClipUi();
-            showToast(err.message || 'Ошибка ElevenLabs Scribe');
+            showToast(err.message || getCopy().sttFailed);
             soundFx.playError();
           }
         }
@@ -1723,34 +1796,34 @@
             voiceClient.stop();
             try {
               await voiceClient.start();
-              showToast(`Язык голоса: ${uiLang.toUpperCase()}`);
+              showToast(`${getCopy().voiceLang}: ${uiLang.toUpperCase()}`);
             } catch (err) {
-              showToast(err.message || 'Не удалось переключить язык голоса');
+              showToast(err.message || getCopy().voiceLangFailed);
             }
           }
         });
 
         voiceSelect.addEventListener('change', async () => {
           selectedVoiceId = voiceSelect.value;
-          showToast('Голос обновлён');
+          showToast(getCopy().voiceUpdated);
           if (voiceClient.active) {
             voiceClient.stop();
             try {
               await voiceClient.start();
             } catch (err) {
-              showToast(err.message || 'Не удалось перезапустить голос');
+              showToast(err.message || getCopy().voiceRestartFailed);
             }
           }
         });
 
         speedSelect.addEventListener('change', async () => {
-          showToast(`Скорость речи: ${speedSelect.value}×`);
+          showToast(`${getCopy().speechSpeed}: ${speedSelect.value}×`);
           if (voiceClient.active) {
             voiceClient.stop();
             try {
               await voiceClient.start();
             } catch (err) {
-              showToast(err.message || 'Не удалось обновить скорость');
+              showToast(err.message || getCopy().speedFailed);
             }
           }
         });
@@ -1769,7 +1842,6 @@
         clearBtn.addEventListener('click', () => {
           voiceClient.interrupt();
           if (activeAbort) activeAbort.abort();
-          history = [];
           conversationId = null;
           savedMessages = [];
           saveChatState();
@@ -1907,7 +1979,6 @@
         loadChatState();
         for (const m of savedMessages) {
           appendMessage(m.role === 'user' ? 'user' : 'assistant', m.content, m.role === 'user' ? {} : m);
-          history.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content });
         }
         refreshStatus();
         loadVoices();

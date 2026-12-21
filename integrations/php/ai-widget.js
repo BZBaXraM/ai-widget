@@ -27,10 +27,10 @@
 
   // Тексты этапа 1: пометка об AI, ошибки и обрывы связи (RU/AZ обязательно).
   var EXTRA_COPY = {
-    ru: { aiNotice: 'Вы общаетесь с AI-помощником', stopped: '(ответ остановлен)', connectionLost: 'Связь прервалась — ответ получен не полностью. Отправьте вопрос ещё раз.', errorGeneric: 'Не удалось получить ответ. Попробуйте ещё раз.', opening: 'Открываю страницу…' },
-    az: { aiNotice: 'Siz AI köməkçi ilə danışırsınız', stopped: '(cavab dayandırıldı)', connectionLost: 'Əlaqə kəsildi — cavab tam alınmadı. Sualı yenidən göndərin.', errorGeneric: 'Cavab almaq mümkün olmadı. Yenidən cəhd edin.', opening: 'Səhifə açılır…' },
-    en: { aiNotice: 'You are chatting with an AI assistant', stopped: '(answer stopped)', connectionLost: 'Connection lost — the answer is incomplete. Please send your question again.', errorGeneric: 'Could not get an answer. Please try again.', opening: 'Opening the page…' },
-    tr: { aiNotice: 'Bir AI asistanıyla konuşuyorsunuz', stopped: '(yanıt durduruldu)', connectionLost: 'Bağlantı kesildi — yanıt tamamlanmadı. Lütfen sorunuzu tekrar gönderin.', errorGeneric: 'Yanıt alınamadı. Lütfen tekrar deneyin.', opening: 'Sayfa açılıyor…' },
+    ru: { leadTitle: 'Заявка FLAZER', leadManager: 'Менеджер', newChat: 'Новый чат', close: 'Закрыть', httpsRequired: 'Для микрофона нужен защищённый адрес (https)', voiceConnError: 'Ошибка голосового соединения', speed: 'Скорость', ttsFailed: 'Не удалось озвучить ответ', aiNotice: 'Вы общаетесь с AI-помощником', stopped: '(ответ остановлен)', connectionLost: 'Связь прервалась — ответ получен не полностью. Отправьте вопрос ещё раз.', errorGeneric: 'Не удалось получить ответ. Попробуйте ещё раз.', opening: 'Открываю страницу…' },
+    az: { leadTitle: 'FLAZER müraciəti', leadManager: 'Menecer', newChat: 'Yeni söhbət', close: 'Bağla', httpsRequired: 'Mikrofon üçün təhlükəsiz ünvan (https) lazımdır', voiceConnError: 'Səsli bağlantı xətası', speed: 'Sürət', ttsFailed: 'Cavabı səsləndirmək mümkün olmadı', aiNotice: 'Siz AI köməkçi ilə danışırsınız', stopped: '(cavab dayandırıldı)', connectionLost: 'Əlaqə kəsildi — cavab tam alınmadı. Sualı yenidən göndərin.', errorGeneric: 'Cavab almaq mümkün olmadı. Yenidən cəhd edin.', opening: 'Səhifə açılır…' },
+    en: { leadTitle: 'FLAZER request', leadManager: 'Manager', newChat: 'New chat', close: 'Close', httpsRequired: 'The microphone needs a secure (https) address', voiceConnError: 'Voice connection error', speed: 'Speed', ttsFailed: 'Could not read the answer aloud', aiNotice: 'You are chatting with an AI assistant', stopped: '(answer stopped)', connectionLost: 'Connection lost — the answer is incomplete. Please send your question again.', errorGeneric: 'Could not get an answer. Please try again.', opening: 'Opening the page…' },
+    tr: { leadTitle: 'FLAZER talebi', leadManager: 'Yönetici', newChat: 'Yeni sohbet', close: 'Kapat', httpsRequired: 'Mikrofon için güvenli (https) adres gerekir', voiceConnError: 'Sesli bağlantı hatası', speed: 'Hız', ttsFailed: 'Yanıt seslendirilemedi', aiNotice: 'Bir AI asistanıyla konuşuyorsunuz', stopped: '(yanıt durduruldu)', connectionLost: 'Bağlantı kesildi — yanıt tamamlanmadı. Lütfen sorunuzu tekrar gönderin.', errorGeneric: 'Yanıt alınamadı. Lütfen tekrar deneyin.', opening: 'Sayfa açılıyor…' },
   };
 
   // «Открыть раздел»: только http(s)-страницы этого же сайта (www. не учитывается).
@@ -235,7 +235,6 @@
     var uiLang = detectLang();
     var isOpen = false;
     var autoSpeak = true;
-    var history = [];
     var busy = false;
     var activeAbort = null;
     var toastTimer = null;
@@ -272,7 +271,6 @@
       if (saved && typeof saved === 'object') {
         conversationId = typeof saved.conversationId === 'string' ? saved.conversationId : null;
         savedMessages = Array.isArray(saved.messages) ? saved.messages.filter(function (m) { return m && typeof m.content === 'string'; }) : [];
-        history = savedMessages.map(function (m) { return { role: m.role, content: m.content, emotion: m.emotion }; }).slice(-16);
       }
     } catch (e) {}
 
@@ -509,6 +507,8 @@
       bargeBtn.textContent = t.bargeIn;
       var sub = shadow.getElementById('hdrSub');
       if (sub) sub.textContent = x().aiNotice;
+      clrBtn.title = x().newChat;
+      clsBtn.title = x().close;
       autoBtn.textContent = autoSpeak ? t.autoOn : t.autoOff;
       autoBtn.classList.toggle('active', autoSpeak);
       setVoiceState(voiceState);
@@ -567,7 +567,12 @@
             ttsToken: ttsToken || '',
           }),
         });
-        if (!res.ok) throw new Error('TTS HTTP ' + res.status);
+        if (!res.ok) {
+          // Текст ошибки от сервера уже на языке посетителя (CODE_REVIEW L3).
+          var ttsErr = {};
+          try { ttsErr = await res.json(); } catch (e) {}
+          throw new Error(ttsErr.error || x().ttsFailed);
+        }
         var blob = await res.blob();
         if (ctrl.signal.aborted) return;
         var url = URL.createObjectURL(blob);
@@ -588,7 +593,7 @@
           if (p && p.catch) p.catch(done);
         });
       } catch (err) {
-        if (err && err.name !== 'AbortError') showToast(err.message || 'TTS error');
+        if (err && err.name !== 'AbortError') showToast(err.message || x().ttsFailed);
         setVoiceState(voiceActive ? 'listening' : 'idle');
       } finally {
         if (ttsAbort === ctrl) ttsAbort = null;
@@ -609,7 +614,7 @@
         var card = document.createElement('div');
         card.className = 'lead';
         card.innerHTML =
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>Заявка FLAZER</strong><span class="lead-id">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>' + escapeHtml(x().leadTitle) + '</strong><span class="lead-id">' +
           escapeHtml(lc.leadId) +
           '</span></div>' +
           '<div>' +
@@ -617,7 +622,7 @@
           ' ' +
           escapeHtml((lc.contact && lc.contact.email) || '') +
           '</div>' +
-          '<div style="color:#5c6570;">Менеджер: ' +
+          '<div style="color:#5c6570;">' + escapeHtml(x().leadManager) + ': ' +
           escapeHtml((lc.managerContacts && lc.managerContacts.phone) || '') +
           ' · ' +
           escapeHtml((lc.managerContacts && lc.managerContacts.email) || '') +
@@ -705,7 +710,7 @@
     async function startLiveVoice() {
       if (voiceActive) { stopLiveVoice(); return; }
       if (window.isSecureContext === false) {
-        showToast('Для микрофона требуется HTTPS или localhost');
+        showToast(x().httpsRequired);
         return;
       }
       voiceActive = true;
@@ -725,7 +730,6 @@
           // Fallback greeting via TTS
           voiceActive = false;
           if (sess.greeting) {
-            history.push({ role: 'assistant', content: sess.greeting, emotion: 'warm' });
             rememberMessage('assistant', sess.greeting, { emotion: 'warm' });
             appendMessage('assistant', sess.greeting, { emotion: 'warm', detectedLang: uiLang });
             await speakViaTts(sess.greeting, 'warm', uiLang, false, sess.greetingTtsToken);
@@ -796,12 +800,10 @@
             interruptVoice();
           } else if (msg.type === 'user_transcript' && msg.user_transcription_event && msg.user_transcription_event.user_transcript) {
             var ut = msg.user_transcription_event.user_transcript;
-            history.push({ role: 'user', content: ut });
             rememberMessage('user', ut);
             appendMessage('user', ut);
           } else if (msg.type === 'agent_response' && msg.agent_response_event && msg.agent_response_event.agent_response) {
             var at = msg.agent_response_event.agent_response;
-            history.push({ role: 'assistant', content: at, emotion: 'warm' });
             rememberMessage('assistant', at, { emotion: 'warm' });
             appendMessage('assistant', at, { emotion: 'warm', detectedLang: uiLang });
           } else if (msg.type === 'audio' && msg.audio_event && msg.audio_event.audio_base_64) {
@@ -837,7 +839,7 @@
           }
         };
 
-        ws.onerror = function () { showToast('Ошибка голосового соединения'); };
+        ws.onerror = function () { showToast(x().voiceConnError); };
         ws.onclose = function () { if (voiceActive) stopLiveVoice(); };
       } catch (err) {
         stopLiveVoice();
@@ -851,7 +853,6 @@
 
       if (voiceActive && voiceMode === 'convai' && ws && ws.readyState === 1) {
         inp.value = '';
-        history.push({ role: 'user', content: message });
         rememberMessage('user', message);
         appendMessage('user', message);
         interruptVoice();
@@ -864,7 +865,6 @@
       busy = true;
       sendBtn.innerHTML = ICON_STOP;
       inp.value = '';
-      history.push({ role: 'user', content: message });
       rememberMessage('user', message);
       appendMessage('user', message);
 
@@ -956,7 +956,6 @@
       var shown = aborted ? finalText + '\n\n' + x().stopped : streamError ? finalText + '\n\n' + streamError : finalText;
       var meta = done || {};
       if (meta.leadToken) leadToken = meta.leadToken;
-      history.push({ role: 'assistant', content: finalText, emotion: meta.emotion });
       appendMessage('assistant', shown, meta);
       rememberMessage('assistant', shown, meta);
       if (streamError) showToast(streamError);
@@ -986,7 +985,7 @@
         return;
       }
       if (window.isSecureContext === false) {
-        showToast('Для микрофона требуется HTTPS или localhost');
+        showToast(x().httpsRequired);
         return;
       }
       interruptVoice();
@@ -1055,7 +1054,7 @@
       if (voiceActive) { stopLiveVoice(); startLiveVoice(); }
     });
     speedSel.addEventListener('change', function () {
-      showToast('Скорость: ' + speedSel.value + '×');
+      showToast(x().speed + ': ' + speedSel.value + '×');
       if (voiceActive) { stopLiveVoice(); startLiveVoice(); }
     });
     autoBtn.addEventListener('click', function () {
@@ -1066,7 +1065,6 @@
     clrBtn.addEventListener('click', function () {
       interruptVoice();
       if (activeAbort) activeAbort.abort();
-      history = [];
       savedMessages = [];
       conversationId = null;
       saveHistory();

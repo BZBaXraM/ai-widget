@@ -16,7 +16,7 @@ import { EMOTION_PROFILES, LANGUAGE_VOICE_PRESETS } from './voice-profile.mjs';
 import { LlmClient } from './llm.mjs';
 import { MemoryStore, createStore, isConversationId } from './store.mjs';
 import { ChatService, ChatError, hashClient } from './chat-service.mjs';
-import { t, normalizeLang } from './messages.mjs';
+import { t, normalizeLang, pickRequestLang } from './messages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -203,6 +203,30 @@ export function createAssistantApp({
   });
   const ttsAllowedVoices = cfg.ttsAllowedVoiceIds instanceof Set ? cfg.ttsAllowedVoiceIds : new Set();
   const ttsAllowedModels = cfg.ttsAllowedModels instanceof Set ? cfg.ttsAllowedModels : new Set();
+
+  // CODE_REVIEW L3: ошибки для посетителя — на его языке; подробности (текст SDK и т. п.) — только в лог.
+  function visitorLang(req, url, body = null) {
+    return pickRequestLang(
+      { lang: body?.lang || url.searchParams.get('lang') || req.headers['x-audio-lang'], acceptLanguage: req.headers['accept-language'] },
+      normalizeLang(cfg.defaultLang)
+    );
+  }
+  function sendVisitorError(req, res, status, key, lang, { code = key, vars = {}, headers = {}, detail = null } = {}) {
+    if (detail) console.warn(`${req.method} ${req.url}: ${code}: ${detail}`);
+    const text = t(key, lang, {
+      phone: VERIFIED_COMPANY_CONTACTS.officePhone,
+      email: VERIFIED_COMPANY_CONTACTS.salesEmail,
+      ...vars,
+    });
+    return sendJson(req, res, status, { ok: false, error: text, code }, headers);
+  }
+  /** Ошибка сервиса голоса → статус и текст для посетителя. */
+  function voiceFailure(err, fallbackKey) {
+    if (err?.code === 'elevenlabs_timeout') return { status: 504, key: 'service_timeout' };
+    if (err?.statusCode === 503) return { status: 503, key: 'voice_disabled' };
+    if (err?.statusCode === 413) return { status: 413, key: 'audio_too_large' };
+    return { status: err?.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 502, key: fallbackKey };
+  }
 
   const chat = new ChatService({
     cfg,
@@ -617,24 +641,23 @@ export function createAssistantApp({
       const ip = getClientIp(req, cfg.trustProxy);
       const rl = limiter.check(`session:${ip}`, cfg.rateLimitChatRpm);
       if (!rl.allowed) {
-        return sendJson(
-          req,
-          res,
-          429,
-          { error: 'Too many session requests. Please wait a moment.' },
-          { 'Retry-After': String(rl.retryAfterSec) }
-        );
+        return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
+          code: 'rate_limited',
+          vars: { sec: rl.retryAfterSec },
+          headers: { 'Retry-After': String(rl.retryAfterSec) },
+        });
       }
+      let body = null;
       try {
-        const body = await readJsonBody(req);
+        body = await readJsonBody(req);
         const lang = String(body.lang || cfg.defaultLang || 'ru').toLowerCase();
         const session = await elService.createSession({ lang });
         if (session?.greeting) session.greetingTtsToken = tts.sign(session.greeting);
         if (session) session.leadToken = leadsGuard.issueForSession();
         return sendJson(req, res, 200, session);
       } catch (err) {
-        const code = err.statusCode || 500;
-        return sendJson(req, res, code, { error: err.message || 'Failed to initialize voice session' });
+        const f = voiceFailure(err, 'voice_session_failed');
+        return sendVisitorError(req, res, f.status, f.key, visitorLang(req, url, body), { detail: err.message });
       }
     }
 
@@ -673,29 +696,26 @@ export function createAssistantApp({
       const ip = getClientIp(req, cfg.trustProxy);
       const rl = limiter.check(`leads:${ip}`, cfg.rateLimitLeadsRpm || 3);
       if (!rl.allowed) {
-        return sendJson(
-          req,
-          res,
-          429,
-          { ok: false, error: 'Too many lead submissions. Please wait a moment.', code: 'rate_limited' },
-          { 'Retry-After': String(rl.retryAfterSec) }
-        );
+        return sendVisitorError(req, res, 429, 'lead_rate_limited', visitorLang(req, url), {
+          code: 'rate_limited',
+          vars: { sec: rl.retryAfterSec },
+          headers: { 'Retry-After': String(rl.retryAfterSec) },
+        });
       }
+      let body = null;
       try {
-        const body = await readJsonBody(req);
+        body = await readJsonBody(req);
         // CODE_REVIEW H2: заявка — только из диалога или голосовой сессии, которые выдал сервер.
         const token = leadsGuard.verify(body.leadToken || req.headers['x-lead-token']);
         if (!token.ok) {
-          return sendJson(req, res, 403, {
-            ok: false,
-            error: 'Lead token is missing or expired',
+          return sendVisitorError(req, res, 403, 'lead_token_invalid', visitorLang(req, url, body), {
             code: token.reason === 'expired' ? 'lead_token_expired' : 'lead_token_invalid',
           });
         }
         const clientKey = hashClient(ip, cfg.clientHashSalt);
         const allowed = leadsGuard.check({ clientKey, ref: token.ref });
         if (!allowed.ok) {
-          return sendJson(req, res, 429, { ok: false, error: 'Lead limit reached', code: allowed.code });
+          return sendVisitorError(req, res, 429, 'lead_limit', visitorLang(req, url, body), { code: allowed.code });
         }
         // Переписку для менеджера берём из базы сервера, присланную клиентом — игнорируем.
         const trusted = { source: token.ref.startsWith('conv:') ? 'chat-tool' : 'voice' };
@@ -710,8 +730,13 @@ export function createAssistantApp({
         leadsGuard.record({ clientKey, ref: token.ref });
         return sendJson(req, res, 201, { ok: true, lead });
       } catch (err) {
-        const code = err.statusCode || 500;
-        return sendJson(req, res, code, { ok: false, error: err.message || 'Failed to save lead', code: err.code });
+        const lang = visitorLang(req, url, body);
+        if (err.code === 'lead_contact_required' || err.code === 'lead_contact_invalid') {
+          return sendVisitorError(req, res, 400, err.code, lang);
+        }
+        if (err.statusCode === 400) return sendVisitorError(req, res, 400, 'lead_failed', lang, { code: 'bad_request', detail: err.message });
+        console.error(`POST /api/leads failed: ${err.message}`);
+        return sendVisitorError(req, res, 500, 'lead_failed', lang);
       }
     }
 
@@ -737,7 +762,8 @@ export function createAssistantApp({
       if (!checkAdminAuth(req, res)) return;
       try {
         const result = await elService.syncAgent({ crawledKnowledge: kb?.knowledge || null });
-        return sendJson(req, res, result.ok ? 200 : 200, result);
+        // Нехватка прав ключа — штатный ответ с подсказкой (ok: false), а не ошибка сервера.
+        return sendJson(req, res, 200, result);
       } catch (err) {
         const code = err.statusCode || 500;
         return sendJson(req, res, code, { ok: false, error: err.message || 'Agent sync failed' });
@@ -748,28 +774,26 @@ export function createAssistantApp({
       const isPreview = url.pathname === '/api/qa/preview';
       if (isPreview && !checkAdminAuth(req, res)) return;
       if (!cfg.voiceEnabled) {
-        return sendJson(req, res, 403, { error: 'Voice synthesis is disabled' });
+        return sendVisitorError(req, res, 403, 'voice_disabled', visitorLang(req, url));
       }
       const ip = getClientIp(req, cfg.trustProxy);
       const rl = limiter.check(`tts:${ip}`, cfg.rateLimitTtsRpm || 30);
       if (!rl.allowed) {
-        return sendJson(
-          req,
-          res,
-          429,
-          { error: 'Too many voice synthesis requests. Please wait a moment.' },
-          { 'Retry-After': String(rl.retryAfterSec) }
-        );
+        return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
+          code: 'rate_limited',
+          vars: { sec: rl.retryAfterSec },
+          headers: { 'Retry-After': String(rl.retryAfterSec) },
+        });
       }
 
+      let body = null;
       try {
-        const body = await readJsonBody(req);
+        body = await readJsonBody(req);
         const text = typeof body.text === 'string' ? body.text.trim() : '';
-        if (!text) {
-          return sendJson(req, res, 400, { error: 'text is required' });
-        }
-        if (text.length > 2500) {
-          return sendJson(req, res, 400, { error: 'text exceeds 2500 characters' });
+        if (!text || text.length > 2500) {
+          return sendVisitorError(req, res, 400, 'tts_failed', visitorLang(req, url, body), {
+            code: text ? 'text_too_long' : 'text_required',
+          });
         }
 
         // Публичный /api/tts: только текст с подписью сервера, голос и модель — из белого списка.
@@ -780,8 +804,7 @@ export function createAssistantApp({
         if (!isPreview) {
           const check = tts.verify(body.ttsToken, text);
           if (!check.ok) {
-            return sendJson(req, res, 403, {
-              error: 'Voice synthesis is allowed only for assistant replies',
+            return sendVisitorError(req, res, 403, 'tts_not_allowed', visitorLang(req, url, body), {
               code: check.reason === 'expired' ? 'tts_token_expired' : 'tts_token_invalid',
             });
           }
@@ -790,7 +813,7 @@ export function createAssistantApp({
           modelId = pickAllowed(modelId, ttsAllowedModels, '');
           if (!ttsBudget.take(text.length)) {
             console.warn(`TTS daily limit reached (${cfg.dailyTtsCharLimit} chars)`);
-            return sendJson(req, res, 429, { error: 'Voice synthesis daily limit reached', code: 'tts_budget_exceeded' });
+            return sendVisitorError(req, res, 429, 'tts_budget_exceeded', visitorLang(req, url, body));
           }
         }
 
@@ -823,27 +846,26 @@ export function createAssistantApp({
           res.destroy(err);
           return;
         }
-        const code = err.statusCode || 500;
-        return sendJson(req, res, code, { error: code >= 500 ? 'Voice synthesis failed' : err.message });
+        const f = voiceFailure(err, 'tts_failed');
+        return sendVisitorError(req, res, f.status, f.key, visitorLang(req, url, body), { detail: err.message });
       }
     }
 
     if (req.method === 'POST' && url.pathname === '/api/transcribe') {
       if (!cfg.voiceEnabled) {
-        return sendJson(req, res, 403, { error: 'Voice transcription is disabled' });
+        return sendVisitorError(req, res, 403, 'voice_disabled', visitorLang(req, url));
       }
       const ip = getClientIp(req, cfg.trustProxy);
       const rl = limiter.check(`stt:${ip}`, cfg.rateLimitSttRpm);
       if (!rl.allowed) {
-        return sendJson(
-          req,
-          res,
-          429,
-          { error: 'Too many voice requests. Please wait a moment.' },
-          { 'Retry-After': String(rl.retryAfterSec) }
-        );
+        return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
+          code: 'rate_limited',
+          vars: { sec: rl.retryAfterSec },
+          headers: { 'Retry-After': String(rl.retryAfterSec) },
+        });
       }
 
+      let sttLang = visitorLang(req, url);
       try {
         const contentType = String(req.headers['content-type'] || '').toLowerCase();
         let audioBuffer;
@@ -853,8 +875,9 @@ export function createAssistantApp({
         if (contentType.includes('application/json')) {
           const body = await readJsonBody(req, Math.ceil(MAX_AUDIO_BYTES * 1.45));
           const b64 = typeof body.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+          if (typeof body.lang === 'string') sttLang = pickRequestLang({ lang: body.lang }, sttLang);
           if (!b64) {
-            return sendJson(req, res, 400, { error: 'audioBase64 is required' });
+            return sendVisitorError(req, res, 400, 'audio_required', sttLang);
           }
           const cleaned = b64.replace(/^data:[^;]+;base64,/, '');
           audioBuffer = Buffer.from(cleaned, 'base64');
@@ -868,17 +891,17 @@ export function createAssistantApp({
         }
 
         if (!audioBuffer || audioBuffer.length < 128) {
-          return sendJson(req, res, 400, { error: 'Audio recording is too short or empty' });
+          return sendVisitorError(req, res, 400, 'audio_too_short', sttLang);
         }
         if (audioBuffer.length > MAX_AUDIO_BYTES) {
-          return sendJson(req, res, 413, { error: 'Audio file exceeds 10 MB limit' });
+          return sendVisitorError(req, res, 413, 'audio_too_large', sttLang);
         }
 
         const result = await elService.transcribeAudio(audioBuffer, mimeType, langHint === 'auto' ? '' : langHint);
         return sendJson(req, res, 200, result);
       } catch (err) {
-        const code = err.statusCode || 500;
-        return sendJson(req, res, code, { error: err.message || 'Transcription failed' });
+        const f = voiceFailure(err, 'transcribe_failed');
+        return sendVisitorError(req, res, f.status, f.key, sttLang, { detail: err.message });
       }
     }
 
