@@ -12,7 +12,8 @@ services:
     branch: dev
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    autoDeployTrigger: commit
+    # Деплой после push в dev, но только когда проверки GitHub Actions (.github/workflows/ci.yml) прошли
+    autoDeployTrigger: checksPass
     domains:
       - ai.bahram.site
     disk:
