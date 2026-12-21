@@ -106,7 +106,7 @@ const DELIVERY_RE = wordRe(
   'фура|фуры|фуру'
 );
 const LEADTIME_RE = uRe('срок|как\\s+быстро|сколько\\s+дней|недел|müddət|neçə\\s+gün|lead\\s+time|how\\s+long|teslim\\s+süresi');
-const CONTACTS_RE = uRe('контакт|телефон|позвон|адрес|почт|email|e-mail|график|где\\s+находит|əlaqə|ünvan|telefon|iş\\s+saat|contact|phone|address|hours|iletişim|adres');
+const CONTACTS_RE = uRe('контакт|телефон|позвон|адрес|почт|email|e-mail|график|где\\s+(?:вы\\s+|у\\s+вас\\s+)?(?:находит|расположен)|как\\s+(?:до\\s+вас\\s+)?добраться|haradasınız|harada\\s+yerləşir|where\\s+are\\s+you|neredesiniz|əlaqə|ünvan|telefon|iş\\s+saat|contact|phone|address|hours|iletişim|adres');
 const TECH_SPEC_RE = wordRe(
   'марк\\p{L}*\\s+картон|г\\/м|плотност|влагостойк|штабелир|сертификат|профил|сло[йяеё]|fefco|sıxlıq|nəmə\\s+davaml|sertifikat|moisture|stacking|certificate|dayanım',
   'ect|bct|iso|gsm|grade|nem'

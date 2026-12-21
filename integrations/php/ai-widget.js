@@ -27,10 +27,10 @@
 
   // Тексты этапа 1: пометка об AI, ошибки и обрывы связи (RU/AZ обязательно).
   var EXTRA_COPY = {
-    ru: { leadTitle: 'Заявка FLAZER', leadManager: 'Менеджер', newChat: 'Новый чат', close: 'Закрыть', httpsRequired: 'Для микрофона нужен защищённый адрес (https)', voiceConnError: 'Ошибка голосового соединения', speed: 'Скорость', ttsFailed: 'Не удалось озвучить ответ', aiNotice: 'Вы общаетесь с AI-помощником', stopped: '(ответ остановлен)', connectionLost: 'Связь прервалась — ответ получен не полностью. Отправьте вопрос ещё раз.', errorGeneric: 'Не удалось получить ответ. Попробуйте ещё раз.', opening: 'Открываю страницу…' },
-    az: { leadTitle: 'FLAZER müraciəti', leadManager: 'Menecer', newChat: 'Yeni söhbət', close: 'Bağla', httpsRequired: 'Mikrofon üçün təhlükəsiz ünvan (https) lazımdır', voiceConnError: 'Səsli bağlantı xətası', speed: 'Sürət', ttsFailed: 'Cavabı səsləndirmək mümkün olmadı', aiNotice: 'Siz AI köməkçi ilə danışırsınız', stopped: '(cavab dayandırıldı)', connectionLost: 'Əlaqə kəsildi — cavab tam alınmadı. Sualı yenidən göndərin.', errorGeneric: 'Cavab almaq mümkün olmadı. Yenidən cəhd edin.', opening: 'Səhifə açılır…' },
-    en: { leadTitle: 'FLAZER request', leadManager: 'Manager', newChat: 'New chat', close: 'Close', httpsRequired: 'The microphone needs a secure (https) address', voiceConnError: 'Voice connection error', speed: 'Speed', ttsFailed: 'Could not read the answer aloud', aiNotice: 'You are chatting with an AI assistant', stopped: '(answer stopped)', connectionLost: 'Connection lost — the answer is incomplete. Please send your question again.', errorGeneric: 'Could not get an answer. Please try again.', opening: 'Opening the page…' },
-    tr: { leadTitle: 'FLAZER talebi', leadManager: 'Yönetici', newChat: 'Yeni sohbet', close: 'Kapat', httpsRequired: 'Mikrofon için güvenli (https) adres gerekir', voiceConnError: 'Sesli bağlantı hatası', speed: 'Hız', ttsFailed: 'Yanıt seslendirilemedi', aiNotice: 'Bir AI asistanıyla konuşuyorsunuz', stopped: '(yanıt durduruldu)', connectionLost: 'Bağlantı kesildi — yanıt tamamlanmadı. Lütfen sorunuzu tekrar gönderin.', errorGeneric: 'Yanıt alınamadı. Lütfen tekrar deneyin.', opening: 'Sayfa açılıyor…' },
+    ru: { leadTitle: 'Заявка FLAZER', leadManager: 'Менеджер', newChat: 'Новый чат', close: 'Закрыть', httpsRequired: 'Для микрофона нужен защищённый адрес (https)', voiceConnError: 'Ошибка голосового соединения', speed: 'Скорость', ttsFailed: 'Не удалось озвучить ответ', aiNotice: 'Вы общаетесь с AI-помощником', stopped: '(ответ остановлен)', connectionLost: 'Связь прервалась — ответ получен не полностью. Отправьте вопрос ещё раз.', errorGeneric: 'Не удалось получить ответ. Попробуйте ещё раз.', micDenied: 'Нет доступа к микрофону. Разрешите его в настройках браузера', voiceFailed: 'Не удалось включить голос. Попробуйте ещё раз', opening: 'Открываю страницу…' },
+    az: { leadTitle: 'FLAZER müraciəti', leadManager: 'Menecer', newChat: 'Yeni söhbət', close: 'Bağla', httpsRequired: 'Mikrofon üçün təhlükəsiz ünvan (https) lazımdır', voiceConnError: 'Səsli bağlantı xətası', speed: 'Sürət', ttsFailed: 'Cavabı səsləndirmək mümkün olmadı', aiNotice: 'Siz AI köməkçi ilə danışırsınız', stopped: '(cavab dayandırıldı)', connectionLost: 'Əlaqə kəsildi — cavab tam alınmadı. Sualı yenidən göndərin.', errorGeneric: 'Cavab almaq mümkün olmadı. Yenidən cəhd edin.', micDenied: 'Mikrofona giriş yoxdur. Brauzer ayarlarında icazə verin', voiceFailed: 'Səsi açmaq mümkün olmadı. Yenidən cəhd edin', opening: 'Səhifə açılır…' },
+    en: { leadTitle: 'FLAZER request', leadManager: 'Manager', newChat: 'New chat', close: 'Close', httpsRequired: 'The microphone needs a secure (https) address', voiceConnError: 'Voice connection error', speed: 'Speed', ttsFailed: 'Could not read the answer aloud', aiNotice: 'You are chatting with an AI assistant', stopped: '(answer stopped)', connectionLost: 'Connection lost — the answer is incomplete. Please send your question again.', errorGeneric: 'Could not get an answer. Please try again.', micDenied: 'No access to the microphone. Allow it in your browser settings', voiceFailed: 'Could not start voice. Please try again', opening: 'Opening the page…' },
+    tr: { leadTitle: 'FLAZER talebi', leadManager: 'Yönetici', newChat: 'Yeni sohbet', close: 'Kapat', httpsRequired: 'Mikrofon için güvenli (https) adres gerekir', voiceConnError: 'Sesli bağlantı hatası', speed: 'Hız', ttsFailed: 'Yanıt seslendirilemedi', aiNotice: 'Bir AI asistanıyla konuşuyorsunuz', stopped: '(yanıt durduruldu)', connectionLost: 'Bağlantı kesildi — yanıt tamamlanmadı. Lütfen sorunuzu tekrar gönderin.', errorGeneric: 'Yanıt alınamadı. Lütfen tekrar deneyin.', micDenied: 'Mikrofona erişim yok. Tarayıcı ayarlarından izin verin', voiceFailed: 'Ses başlatılamadı. Lütfen tekrar deneyin', opening: 'Sayfa açılıyor…' },
   };
 
   // «Открыть раздел»: только http(s)-страницы этого же сайта (www. не учитывается).
@@ -255,12 +255,31 @@
     var playQueue = [];
     var nextPlayTime = 0;
     var sampleRate = 16000;
+    // CODE_REVIEW M5: номер запуска голоса; stopLiveVoice() его увеличивает, и всё, что вернулось
+    // от старого запуска после await (микрофон, ответ сервера, сокет), сразу закрывается.
+    var voiceGen = 0;
+    // CODE_REVIEW M6: аудио прерванного ответа агента отбрасывается по event_id (как в официальном SDK).
+    var convInterruptId = 0;
+    var convLastAudioId = 0;
 
     // Push-to-talk recorder state
     var pttRec = null;
     var pttStream = null;
     var pttChunks = [];
     var pttRecording = false;
+    var pttStarting = false;
+
+    function releaseStream(stream) {
+      if (!stream) return;
+      try { stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); } catch (e) {}
+    }
+
+    /** Ошибка микрофона или запуска — понятным текстом на языке посетителя, без технических сообщений браузера. */
+    function voiceErrorText(err) {
+      var name = err && err.name;
+      if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'NotFoundError' || name === 'NotReadableError') return x().micDenied;
+      return (err && err.fromServer && err.message) || x().voiceFailed;
+    }
 
     // Диалог переживает переход между страницами: conversation_id (история на сервере) + сообщения для показа.
     var conversationId = null;
@@ -373,7 +392,8 @@
       '.ibtn.rec { background: #dc2626; color: #fff; border-color: #dc2626; }',
       '.toast { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 11.5px; opacity: 0; pointer-events: none; transition: opacity .18s; max-width: 90%; text-align: center; }',
       '.toast.show { opacity: 1; }',
-      '@media (max-width: 520px) { .fab { ' + position + ': 14px; bottom: 14px; } .panel { right: 0; bottom: 0; left: 0; top: 0; width: 100vw; height: 100dvh; border-radius: 0; border: none; } }',
+      '@media (max-width: 520px) { .fab { ' + position + ': 14px; bottom: 14px; } .panel { right: 0; bottom: 0; left: 0; top: 0; width: 100vw; height: 100dvh; border-radius: 0; border: none; } .inp { font-size: 16px; } }',
+      // 16px на телефоне: при меньшем шрифте iOS Safari увеличивает страницу при фокусе на поле ввода
       '</style>',
       '<div class="panel" id="panel">',
       '  <div class="hdr">',
@@ -670,7 +690,7 @@
     }
 
     function playConvPcm(b64, rate) {
-      if (!audioCtx) return;
+      if (!voiceActive || !audioCtx || audioCtx.state === 'closed') return;
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
       setVoiceState('speaking');
       var bytes = base64ToUint8(b64);
@@ -694,17 +714,22 @@
 
     function stopLiveVoice() {
       voiceActive = false;
+      voiceGen++;
       interruptVoice();
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      if (ws) { var oldWs = ws; ws = null; try { oldWs.close(); } catch (e) {} }
       if (processor) { try { processor.disconnect(); } catch (e) {} processor = null; }
       if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-        mediaStream = null;
-      }
+      releaseStream(mediaStream);
+      mediaStream = null;
       analyser = null;
       setVoiceState('idle');
+    }
+
+    /** Посетитель перебил агента (текстом или кнопкой): остаток того же ответа не доигрываем (M6). */
+    function interruptConvAi() {
+      if (convLastAudioId) convInterruptId = Math.max(convInterruptId, convLastAudioId + 1);
+      interruptVoice();
     }
 
     async function startLiveVoice() {
@@ -714,6 +739,8 @@
         return;
       }
       voiceActive = true;
+      var gen = ++voiceGen;
+      var current = function () { return voiceActive && gen === voiceGen; };
       setVoiceState('connecting');
       try {
         var sRes = await fetch(apiUrl + '?action=session', {
@@ -722,13 +749,18 @@
           body: JSON.stringify({ lang: uiLang }),
         });
         var sess = await sRes.json();
+        if (!current()) return; // нажали «стоп» или закрыли панель, пока ждали сервер
         if (sess && sess.leadToken && !leadToken) leadToken = sess.leadToken;
-        if (!sRes.ok) throw new Error(sess.error || 'Session unavailable');
+        if (!sRes.ok) {
+          var se = new Error(sess.error || '');
+          se.fromServer = Boolean(sess.error);
+          throw se;
+        }
         voiceMode = sess.mode || 'pipeline';
 
         if (voiceMode !== 'convai' || !sess.signedUrl) {
-          // Fallback greeting via TTS
-          voiceActive = false;
+          // Живого агента нет: только приветствие голосом, микрофон не включаем.
+          stopLiveVoice();
           if (sess.greeting) {
             rememberMessage('assistant', sess.greeting, { emotion: 'warm' });
             appendMessage('assistant', sess.greeting, { emotion: 'warm', detectedLang: uiLang });
@@ -737,17 +769,26 @@
           return;
         }
 
-        mediaStream = await navigator.mediaDevices.getUserMedia({
+        var stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
+        if (!current()) { releaseStream(stream); return; } // остановили, пока браузер спрашивал разрешение
+        mediaStream = stream;
         var AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC();
-        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (audioCtx.state === 'suspended') { try { await audioCtx.resume(); } catch (e) {} }
+        if (!current()) return; // stopLiveVoice() уже всё закрыл
         nextPlayTime = audioCtx.currentTime;
         sampleRate = 16000;
+        convInterruptId = 0;
+        convLastAudioId = 0;
 
-        ws = new WebSocket(sess.signedUrl);
+        var sock = new WebSocket(sess.signedUrl);
+        ws = sock;
+        // События старого сокета (после стопа или нового запуска) игнорируются.
+        var live = function () { return ws === sock && current(); };
         ws.onopen = function () {
+          if (!live()) return;
           // Только язык и скорость (CODE_REVIEW M4): голос и приветствие задаёт сервер.
           var ov = {
             agent: {},
@@ -789,6 +830,7 @@
         };
 
         ws.onmessage = async function (ev) {
+          if (!live()) return;
           var msg;
           try { msg = JSON.parse(ev.data); } catch (e) { return; }
           if (msg.type === 'conversation_initiation_metadata' && msg.conversation_initiation_metadata_event) {
@@ -797,6 +839,9 @@
           } else if (msg.type === 'ping' && msg.ping_event) {
             ws.send(JSON.stringify({ type: 'pong', event_id: msg.ping_event.event_id }));
           } else if (msg.type === 'interruption') {
+            // Всё аудио с event_id меньше этого — от прерванного ответа.
+            var cut = Number(msg.interruption_event && msg.interruption_event.event_id);
+            if (isFinite(cut)) convInterruptId = Math.max(convInterruptId, cut);
             interruptVoice();
           } else if (msg.type === 'user_transcript' && msg.user_transcription_event && msg.user_transcription_event.user_transcript) {
             var ut = msg.user_transcription_event.user_transcript;
@@ -807,6 +852,11 @@
             rememberMessage('assistant', at, { emotion: 'warm' });
             appendMessage('assistant', at, { emotion: 'warm', detectedLang: uiLang });
           } else if (msg.type === 'audio' && msg.audio_event && msg.audio_event.audio_base_64) {
+            var audioId = Number(msg.audio_event.event_id);
+            if (isFinite(audioId)) {
+              if (audioId < convInterruptId) return; // хвост прерванного ответа (CODE_REVIEW M6)
+              convLastAudioId = Math.max(convLastAudioId, audioId);
+            }
             playConvPcm(msg.audio_event.audio_base_64, sampleRate);
           } else if (msg.type === 'client_tool_call' && msg.client_tool_call) {
             var call = msg.client_tool_call;
@@ -833,17 +883,20 @@
             } catch (err) {
               out = { error: err.message };
             }
-            if (ws && ws.readyState === 1) {
+            if (live() && ws.readyState === 1) {
               ws.send(JSON.stringify({ type: 'client_tool_result', tool_call_id: call.tool_call_id, result: JSON.stringify(out), is_error: Boolean(out.error) }));
             }
           }
         };
 
-        ws.onerror = function () { showToast(x().voiceConnError); };
-        ws.onclose = function () { if (voiceActive) stopLiveVoice(); };
+        ws.onerror = function () { if (live()) showToast(x().voiceConnError); };
+        ws.onclose = function () { if (live()) stopLiveVoice(); };
       } catch (err) {
+        if (gen !== voiceGen) return; // запуск уже отменён — ошибку не показываем
+        // Отказ в микрофоне или ошибка AudioContext/сокета: всё освобождаем, иначе
+        // voiceActive остаётся true и голос не перезапустить без перезагрузки (CODE_REVIEW M5).
         stopLiveVoice();
-        showToast(err.message || 'Не удалось включить голос');
+        showToast(voiceErrorText(err));
       }
     }
 
@@ -855,7 +908,7 @@
         inp.value = '';
         rememberMessage('user', message);
         appendMessage('user', message);
-        interruptVoice();
+        interruptConvAi();
         ws.send(JSON.stringify({ type: 'user_message', text: message }));
         setVoiceState('thinking');
         return;
@@ -977,26 +1030,49 @@
       }
     }
 
+    /** Остановить запись «нажми и говори». discard — без распознавания (панель закрыли). */
+    function stopPtt(discard) {
+      pttRecording = false;
+      micBtn.classList.remove('rec');
+      var rec = pttRec;
+      if (rec) {
+        if (discard) rec.onstop = null;
+        try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {}
+      }
+      // При обычной остановке поток закроет onstop, когда запись будет дописана.
+      if (discard || !rec) {
+        releaseStream(pttStream);
+        pttStream = null;
+        pttRec = null;
+      }
+    }
+
     async function togglePttMic() {
       if (pttRecording && pttRec) {
-        pttRecording = false;
-        micBtn.classList.remove('rec');
-        pttRec.stop();
+        stopPtt(false);
         return;
       }
+      if (pttStarting) return; // браузер ещё спрашивает разрешение — второй поток не открываем
       if (window.isSecureContext === false) {
         showToast(x().httpsRequired);
         return;
       }
       interruptVoice();
+      pttStarting = true;
       try {
-        pttStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        pttStarting = false;
+        if (!isOpen) { releaseStream(stream); return; } // панель закрыли, пока ждали разрешение
+        pttStream = stream;
         pttChunks = [];
-        pttRec = new MediaRecorder(pttStream);
-        pttRec.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) pttChunks.push(ev.data); };
-        pttRec.onstop = async function () {
-          if (pttStream) { pttStream.getTracks().forEach(function (t) { t.stop(); }); pttStream = null; }
-          var blob = new Blob(pttChunks, { type: pttRec.mimeType || 'audio/webm' });
+        var rec = new MediaRecorder(stream);
+        pttRec = rec;
+        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) pttChunks.push(ev.data); };
+        rec.onstop = async function () {
+          releaseStream(stream);
+          if (pttStream === stream) pttStream = null;
+          if (pttRec === rec) pttRec = null;
+          var blob = new Blob(pttChunks, { type: rec.mimeType || 'audio/webm' });
           if (blob.size < 400) return;
           try {
             var res = await fetch(apiUrl + '?action=transcribe&lang=' + encodeURIComponent(uiLang), {
@@ -1005,17 +1081,23 @@
               body: blob,
             });
             var stt = await res.json();
-            if (!res.ok) throw new Error(stt.error || 'STT error');
+            if (!res.ok) {
+              var sttErr = new Error(stt.error || '');
+              sttErr.fromServer = Boolean(stt.error);
+              throw sttErr;
+            }
             if (stt.text) await sendMessage(stt.text);
           } catch (err) {
-            showToast(err.message || 'Ошибка распознавания');
+            showToast(voiceErrorText(err));
           }
         };
         pttRecording = true;
         micBtn.classList.add('rec');
-        pttRec.start();
+        rec.start();
       } catch (err) {
-        showToast(err.message || 'Нет доступа к микрофону');
+        pttStarting = false;
+        stopPtt(true);
+        showToast(voiceErrorText(err));
       }
     }
 
@@ -1026,6 +1108,7 @@
       fab.setAttribute('aria-expanded', String(isOpen));
       fabIco.innerHTML = isOpen ? ICON_CLOSE : ICON_CHAT;
       if (!isOpen && voiceActive) stopLiveVoice();
+      if (!isOpen && (pttRecording || pttStream)) stopPtt(true); // закрытие панели гасит микрофон
     }
 
     fab.addEventListener('click', function () { setOpen(!isOpen); });

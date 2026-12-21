@@ -16,10 +16,10 @@
 | **03–04. Архитектура и компоненты (`ELEVENLABS_API_KEY`)** | ✅ Готово | Единый стек на `@elevenlabs/elevenlabs-js`: **Scribe Realtime / Scribe v2 (STT)** → **Gemini 2.5 Flash (LLM в ElevenLabs)** → **ElevenLabs v4 Turbo (TTS)** на 4 языках (`AZ / RU / EN / TR`). Создан и синхронизирован ConvAI-агент `agent_5801maamqn4df13r0hbsrvxfctt0`. |
 | **05–07. Речь, эмоции и System Prompt** | ✅ Готово | Полный промпт раздела 07 + правила Sales Manager (`sales-knowledge.mjs`, `sales-dialogue.mjs`), 5 профилей эмоций (`excited`, `warm`, `neutral`, `empathetic`, `playful`), запрет шуток при жалобах, смех ≤ 1 раза за диалог, 1–3 предложения, максимум 1 конкретный вопрос. |
 | **09. Конфигурация ElevenLabs TTS** | ✅ Готово | Потоковый TTS `eleven_v4_turbo` (`stability: 0.40`, `similarityBoost: 0.80`, `speed: 0.95`), API-ключ хранится строго на сервере. Из браузера разрешено менять только `language` и `speed`; голос, приветствие (по языковым пресетам) и настройки синтеза задаёт сервер, разговор ограничен `CONVAI_MAX_DURATION_SEC` (CODE_REVIEW M4; вступает в силу после `npm run sync-agent`). |
-| **11. Динамика диалога (barge-in и филлеры)** | ✅ Базово готово | Потоковый WebSocket, `turnEagerness: eager`, `speculativeTurn: true`, мгновенный сброс аудио-буфера при `interruption` + кнопка «Перебить», локализованные фразы-заполнители (`softTimeoutConfig`) на `RU / AZ / EN / TR`, подавление эха микрофона (`GainNode(0)`). |
+| **11. Динамика диалога (barge-in и филлеры)** | ✅ Базово готово | Потоковый WebSocket, `turnEagerness: eager`, `speculativeTurn: true`, мгновенный сброс аудио-буфера при `interruption`, опоздавшие куски прерванного ответа отбрасываются по `event_id` (CODE_REVIEW M6) + кнопка «Перебить», локализованные фразы-заполнители (`softTimeoutConfig`) на `RU / AZ / EN / TR`, подавление эха микрофона (`GainNode(0)`). |
 | **12. Словарь произношения и нормализация** | ✅ Готово | Словарь произношения в ElevenLabs (`FLAZER`, `FEFCO`, `SINajet`, `ECT`, `BCT`, `BC`, `BE`, `Kraftliner`, `Testliner`, `Fluting`) + `normalizeTextForTts()` (коды FEFCO по цифрам, `г/м²`, `AZN`, телефоны группами, очистка Markdown/скобок/эмодзи). |
 | **13. Веб-сайт и карточки заявок** | ✅ Веб-канал готов | Фирменный UI (`Flazer Products` слева сверху, логотип FLAZER по центру в Voice Orb), same-origin PHP-прокси (`local-site/assets/apps/ai-assistant.php`), Shadow DOM виджет (`local-site/assets/apps/js/ai-widget.js`), `docker-compose.yml` (`db + web + assistant`), база из 92 страниц сайта + Sales Manager KB, сохранение карточек `FLZ-YYYYMMDD-XXXX` в `data/leads.json` + хук `LEAD_WEBHOOK_URL`. |
-| **14. Инструмент для QA и автотесты** | ✅ Готово | 9/9 автотестов (`node --test test/assistant.test.mjs`), CLI-генератор образцов для слепого тестирования `bun run qa:voices` (`scripts/voice-ab-test.mjs`). |
+| **14. Инструмент для QA и автотесты** | ✅ Готово | Автотесты `npm test` (98 шт.: чат, заявки, озвучка, голосовой клиент, маршрутизация шаблонов, локализация), CLI-генератор образцов для слепого тестирования `bun run qa:voices` (`scripts/voice-ab-test.mjs`). |
 
 ---
 
@@ -71,5 +71,5 @@ npm start            # или: bun run start      (http://127.0.0.1:3030)
 npm run crawl        # или: bun run crawl      (переиндексация сайта в data/knowledge.json)
 npm run sync-agent   # или: bun run sync-agent (синхронизация агента, словаря и KB в ElevenLabs)
 npm run qa:voices    # или: bun run qa:voices  (генерация аудиообразцов для слепого A/B/C-теста)
-npm test             # или: bun run test       (автотесты 9/9)
+npm test             # или: bun run test       (автотесты)
 ```

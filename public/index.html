@@ -746,6 +746,10 @@
       body.embed-mode .orb-shell { width: 132px; height: 132px; }
       body.embed-mode .center-logo-img { width: 96px; }
       body.embed-mode .center-hero { padding: 14px 12px; }
+      /* 16px на телефоне: при меньшем шрифте iOS Safari увеличивает страницу при фокусе на поле ввода */
+      @media (max-width: 520px) {
+        textarea { font-size: 16px; }
+      }
       @media (max-width: 520px) {
         body.embed-mode #expandBtn { display: none !important; }
         .orb-shell { width: 144px; height: 144px; }
@@ -1490,16 +1494,27 @@
             soundFx.playRecStart();
             await voiceClient.start();
           } catch (err) {
-            showToast(err.message || getCopy().micFailed);
+            showToast(micErrorText(err, getCopy().micFailed));
             soundFx.playError();
           }
         }
 
+        /** Ошибка микрофона — понятным текстом на языке посетителя, без технических сообщений браузера. */
+        function micErrorText(err, fallback) {
+          const name = err && err.name;
+          if (err && err.code === 'PERMISSION_DENIED') return getCopy().micNoAccess;
+          if (['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError'].includes(name)) return getCopy().micNoAccess;
+          if (err && err.code === 'INSECURE_CONTEXT') return getCopy().micFailed;
+          // Тексты голосового клиента и сервера уже на языке посетителя; прочие — запасной текст.
+          if (err && (err.fromServer || err.localized)) return err.message;
+          return fallback;
+        }
+
         liveVoiceBtn.addEventListener('click', toggleLiveVoice);
-        bargeInBtn.addEventListener('click', () => voiceClient.interrupt());
+        bargeInBtn.addEventListener('click', () => voiceClient.interruptConvAi());
         voiceOrb.addEventListener('click', () => {
           if (voiceClient.state === 'speaking') {
-            voiceClient.interrupt();
+            voiceClient.interruptConvAi();
           } else {
             toggleLiveVoice();
           }
@@ -1690,8 +1705,10 @@
         async function startVoiceClip() {
           if (voiceState !== 'idle' || busy) return;
           voiceClient.interrupt();
+          voiceState = 'starting'; // повторный клик, пока браузер спрашивает разрешение, второй микрофон не открывает
           soundFx.unlock();
           if (!AudioMod.VoiceRecorder.isMediaSupported()) {
+            voiceState = 'idle';
             showToast(getCopy().recUnsupported);
             return;
           }
@@ -1709,15 +1726,22 @@
             },
             onAutoStop: () => finishVoiceClip(),
           });
+          const rec = recorder;
           try {
-            await recorder.start();
+            await rec.start();
+            if (recorder !== rec || !rec.recording) {
+              // Запись отменили, пока ждали разрешение: VoiceRecorder уже погасил микрофон.
+              if (voiceState === 'starting') voiceState = 'idle';
+              return;
+            }
             voiceState = 'recording';
             chatForm.classList.add('hidden');
             recBar.classList.remove('transcribing');
             recBar.classList.add('show');
             soundFx.playRecStart();
           } catch (err) {
-            showToast(err.message || getCopy().micNoAccess);
+            voiceState = 'idle';
+            showToast(micErrorText(err, getCopy().micNoAccess));
             soundFx.playError();
           }
         }

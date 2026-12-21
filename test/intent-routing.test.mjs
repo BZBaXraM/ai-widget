@@ -68,6 +68,9 @@ describe('Шаблоны: частые фразы AZ/TR/RU идут в нужн�
       'Gülməli idi, haha': 'joke',
       'Доставляете в Гянджу?': 'delivery',
       'Делаете печать логотипа?': 'print',
+      'Где вы находитесь?': 'contacts',
+      'Как до вас добраться?': 'contacts',
+      'Haradasınız?': 'contacts',
     };
     for (const [text, intent] of Object.entries(cases)) assert.equal(classifyIntent(text, { fefco: extractFefco(text) }).intent, intent, text);
     assert.equal(classifyIntent('Хочу 500 коробок', { quantity: 500 }).intent, 'moqQty');

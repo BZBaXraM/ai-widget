@@ -105,6 +105,29 @@
     this._convPlayQueue = [];
     this._convNextPlayTime = 0;
     this._convSampleRate = 16000;
+    // CODE_REVIEW M6: аудио прерванного ответа агента отбрасывается по event_id (как в официальном SDK).
+    this._convInterruptId = 0;
+    this._convLastAudioId = 0;
+
+    // CODE_REVIEW M5: номер запуска. stop() его увеличивает, и всё, что вернулось от старого запуска
+    // после await (микрофон, ответ сервера, сокет), сразу закрывается и не трогает интерфейс.
+    this._sessionGen = 0;
+  }
+
+  /** Запуск с этим номером ещё актуален: не остановлен и не заменён новым. */
+  FlazerVoiceClient.prototype._isCurrent = function (gen) {
+    return this.active && gen === this._sessionGen;
+  };
+
+  function releaseStream(stream) {
+    if (!stream) return;
+    try {
+      stream.getTracks().forEach(function (t) {
+        try {
+          t.stop();
+        } catch (e) {}
+      });
+    } catch (e) {}
   }
 
   FlazerVoiceClient.prototype._setState = function (next) {
@@ -154,6 +177,17 @@
     } else if (!this.active) {
       this._setState('idle');
     }
+  };
+
+  /**
+   * Перебивание агента со стороны посетителя (текст, кнопка): дослушивать прерванный ответ не нужно,
+   * поэтому оставшиеся куски того же ответа тоже отбрасываются (CODE_REVIEW M6).
+   */
+  FlazerVoiceClient.prototype.interruptConvAi = function () {
+    if (this.mode === 'convai' && this._convLastAudioId) {
+      this._convInterruptId = Math.max(this._convInterruptId, this._convLastAudioId + 1);
+    }
+    this.interrupt();
   };
 
   /**
@@ -266,13 +300,14 @@
   FlazerVoiceClient.prototype.start = async function () {
     if (this.active) return;
     if (global.isSecureContext === false) {
-      throw new Error(this._t('httpsRequired'));
+      throw Object.assign(new Error(this._t('httpsRequired')), { localized: true });
     }
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-      throw new Error(this._t('micUnsupported'));
+      throw Object.assign(new Error(this._t('micUnsupported')), { localized: true });
     }
 
     this.active = true;
+    var gen = ++this._sessionGen;
     this._setState('connecting');
 
     var session;
@@ -283,38 +318,42 @@
         body: JSON.stringify({ lang: this.getLang() }),
       });
       session = await res.json();
+      if (!this._isCurrent(gen)) return; // нажали «стоп», пока ждали сервер
       if (session && session.leadToken) this._sessionLeadToken = session.leadToken;
       if (!res.ok) throw serverError(session.error, this._t('dialogError'));
     } catch (err) {
-      this.active = false;
-      this._setState('idle');
+      if (!this._isCurrent(gen)) return;
+      this.stop();
       throw err;
     }
 
     this.mode = session.mode || 'pipeline';
 
-    if (this.mode === 'convai' && session.signedUrl) {
-      await this._startConvAiSession(session);
-      return;
+    try {
+      if (this.mode === 'convai' && session.signedUrl) {
+        await this._startConvAiSession(session, gen);
+      } else {
+        await this._startPipelineSession(session, gen);
+      }
+    } catch (err) {
+      // Отказ в доступе к микрофону, ошибка AudioContext или сокета: всё освобождаем,
+      // иначе active остаётся true и голос не перезапустить без перезагрузки (CODE_REVIEW M5).
+      if (this._isCurrent(gen)) this.stop();
+      throw err;
     }
-
-    await this._startPipelineSession(session);
   };
 
-  FlazerVoiceClient.prototype._startPipelineSession = async function (session) {
-    var stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
-    } catch (err) {
-      this.active = false;
-      this._setState('idle');
-      throw err;
+  FlazerVoiceClient.prototype._startPipelineSession = async function (session, gen) {
+    var stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+    if (!this._isCurrent(gen)) {
+      releaseStream(stream); // остановили, пока браузер спрашивал разрешение
+      return;
     }
 
     this._vadStream = stream;
@@ -393,6 +432,7 @@
 
   FlazerVoiceClient.prototype._processUtteranceBlob = async function (blob, mime) {
     if (!this.active) return;
+    var gen = this._sessionGen;
     this._setState('thinking');
     try {
       var lang = this.getLang();
@@ -402,6 +442,7 @@
         body: blob,
       });
       var stt = await res.json();
+      if (!this._isCurrent(gen)) return;
       if (!res.ok) throw serverError(stt.error, this._t('dialogError'));
       var text = String(stt.text || '').trim();
       if (!text || text.length < 2) {
@@ -422,11 +463,12 @@
       });
       var replyData = await chatRes.json();
       if (!chatRes.ok) throw serverError(replyData.error, this._t('dialogError'));
+      // Ответ сохраняем в диалоге и после остановки, но озвучиваем только в том же запуске.
       if (replyData.conversationId) this.setConversationId(replyData.conversationId);
       if (replyData.leadToken) this.setLeadToken(replyData.leadToken);
 
       this.onAgentResponse(replyData);
-      if (this.active && replyData.reply) {
+      if (this._isCurrent(gen) && replyData.reply) {
         await this.speakText(replyData.ttsText || replyData.reply, {
           emotion: replyData.emotion || 'warm',
           lang: replyData.detectedLang || lang,
@@ -435,8 +477,9 @@
         });
       }
     } catch (err) {
+      if (!this._isCurrent(gen)) return;
       this.onError(err.fromServer ? err.message : this._t('dialogError'));
-      if (this.active) this._setState('listening');
+      this._setState('listening');
     }
   };
 
@@ -523,7 +566,7 @@
     if (!this.active || this.mode !== 'convai' || !this._ws || this._ws.readyState !== 1) {
       return false;
     }
-    this.interrupt();
+    this.interruptConvAi();
     this._ws.send(JSON.stringify({ type: 'user_message', text: String(text || '') }));
     this._setState('thinking');
     return true;
@@ -532,28 +575,40 @@
   /**
    * ElevenLabs Conversational AI WebSocket режим (с поддержкой выбора языка, голоса и скорости).
    */
-  FlazerVoiceClient.prototype._startConvAiSession = async function (session) {
+  FlazerVoiceClient.prototype._startConvAiSession = async function (session, gen) {
     var self = this;
     var stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
+    if (!this._isCurrent(gen)) {
+      releaseStream(stream);
+      return;
+    }
     this._vadStream = stream;
 
     var AC = global.AudioContext || global.webkitAudioContext;
     var ctx = new AC();
+    this._convAudioCtx = ctx;
     if (ctx.state === 'suspended') {
       try {
         await ctx.resume();
       } catch (e) {}
     }
-    this._convAudioCtx = ctx;
+    if (!this._isCurrent(gen)) return; // stop() уже закрыл поток и контекст
     this._convNextPlayTime = ctx.currentTime;
     this._convSampleRate = 16000;
+    this._convInterruptId = 0;
+    this._convLastAudioId = 0;
 
     var ws = new WebSocket(session.signedUrl);
     this._ws = ws;
+    // События старого сокета (после stop или нового запуска) игнорируются.
+    var live = function () {
+      return self._ws === ws && self._isCurrent(gen);
+    };
 
     ws.onopen = function () {
+      if (!live()) return;
       // Агент разрешает менять только язык и скорость (CODE_REVIEW M4): голос и приветствие задаёт сервер,
       // приветствие на выбранном языке агент берёт из своих языковых пресетов.
       var override = {
@@ -615,6 +670,7 @@
     };
 
     ws.onmessage = async function (ev) {
+      if (!live()) return;
       var msg;
       try {
         msg = JSON.parse(ev.data);
@@ -630,6 +686,9 @@
       } else if (msg.type === 'ping' && msg.ping_event) {
         ws.send(JSON.stringify({ type: 'pong', event_id: msg.ping_event.event_id }));
       } else if (msg.type === 'interruption') {
+        // Всё аудио с event_id меньше этого — от прерванного ответа (логика официального SDK).
+        var cut = Number(msg.interruption_event && msg.interruption_event.event_id);
+        if (Number.isFinite(cut)) self._convInterruptId = Math.max(self._convInterruptId, cut);
         self.interrupt();
       } else if (msg.type === 'user_transcript' && msg.user_transcription_event?.user_transcript) {
         self.onUserTranscript(msg.user_transcription_event.user_transcript, self.getLang());
@@ -641,6 +700,11 @@
           sources: [],
         });
       } else if (msg.type === 'audio' && msg.audio_event?.audio_base_64) {
+        var audioId = Number(msg.audio_event.event_id);
+        if (Number.isFinite(audioId)) {
+          if (audioId < self._convInterruptId) return; // хвост прерванного ответа (CODE_REVIEW M6)
+          self._convLastAudioId = Math.max(self._convLastAudioId, audioId);
+        }
         self._playConvPcmChunk(msg.audio_event.audio_base_64, self._convSampleRate);
       } else if (msg.type === 'client_tool_call' && msg.client_tool_call) {
         await self._handleConvClientTool(msg.client_tool_call);
@@ -648,20 +712,22 @@
     };
 
     ws.onerror = function () {
+      if (!live()) return;
       self.onError(self._t('connectionError'));
     };
 
     ws.onclose = function (ev) {
+      if (!live()) return;
       if (ev && ev.code && ev.code !== 1000 && ev.code !== 1005 && ev.reason) {
         console.warn('Voice session closed:', ev.code, ev.reason);
         self.onError(self._t('sessionClosed'));
       }
-      if (self.active) self.stop();
+      self.stop();
     };
   };
 
   FlazerVoiceClient.prototype._playConvPcmChunk = function (b64, sampleRate) {
-    if (!this._convAudioCtx) return;
+    if (!this.active || !this._convAudioCtx || this._convAudioCtx.state === 'closed') return;
     if (this._convAudioCtx.state === 'suspended') {
       this._convAudioCtx.resume().catch(function () {});
     }
@@ -744,6 +810,7 @@
 
   FlazerVoiceClient.prototype.stop = function () {
     this.active = false;
+    this._sessionGen++;
     this._speechActive = false;
     this.interrupt();
 
@@ -759,10 +826,11 @@
     this._mediaRecorder = null;
 
     if (this._ws) {
+      var oldWs = this._ws;
+      this._ws = null; // сначала отвязываем: обработчики старого сокета больше ничего не делают
       try {
-        this._ws.close();
+        oldWs.close();
       } catch (e) {}
-      this._ws = null;
     }
     if (this._convProcessor) {
       try {
@@ -782,14 +850,8 @@
       } catch (e) {}
       this._vadAudioCtx = null;
     }
-    if (this._vadStream) {
-      this._vadStream.getTracks().forEach(function (t) {
-        try {
-          t.stop();
-        } catch (e) {}
-      });
-      this._vadStream = null;
-    }
+    releaseStream(this._vadStream);
+    this._vadStream = null;
     this._vadAnalyser = null;
     this._setState('idle');
   };

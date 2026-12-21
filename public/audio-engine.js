@@ -149,6 +149,17 @@
     });
   }
 
+  function stopTracks(stream) {
+    if (!stream) return;
+    try {
+      stream.getTracks().forEach(function (t) {
+        try {
+          t.stop();
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
   function VoiceRecorder(options) {
     options = options || {};
     this.maxSeconds = options.maxSeconds || 60;
@@ -244,7 +255,7 @@
   };
 
   VoiceRecorder.prototype.start = async function () {
-    if (this.recording) return;
+    if (this.recording || this._starting) return;
     if (global.isSecureContext === false) {
       var errSec = new Error('HTTPS required for microphone');
       errSec.code = 'INSECURE_CONTEXT';
@@ -257,6 +268,8 @@
     }
 
     var stream;
+    this._starting = true;
+    this._abortStart = false;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -266,9 +279,17 @@
         },
       });
     } catch (e) {
+      this._starting = false;
       var errPerm = new Error(e && e.message ? e.message : 'Microphone access denied');
       errPerm.code = 'PERMISSION_DENIED';
       throw errPerm;
+    }
+    this._starting = false;
+    // CODE_REVIEW M5: отменили, пока браузер спрашивал разрешение, — микрофон сразу гасим.
+    if (this._abortStart) {
+      this._abortStart = false;
+      stopTracks(stream);
+      return;
     }
 
     this.stream = stream;
@@ -277,7 +298,13 @@
     this.mimeType = pickSupportedMime();
 
     var opts = this.mimeType ? { mimeType: this.mimeType } : undefined;
-    var mr = new MediaRecorder(stream, opts);
+    var mr;
+    try {
+      mr = new MediaRecorder(stream, opts);
+    } catch (e) {
+      this._cleanup();
+      throw e;
+    }
     this.mediaRecorder = mr;
     if (!this.mimeType && mr.mimeType) {
       this.mimeType = mr.mimeType;
@@ -343,6 +370,7 @@
   };
 
   VoiceRecorder.prototype.cancel = function () {
+    if (this._starting) this._abortStart = true;
     if (!this.recording || !this.mediaRecorder) {
       this._cleanup();
       return;
