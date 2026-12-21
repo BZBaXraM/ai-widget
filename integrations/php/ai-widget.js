@@ -282,7 +282,7 @@
     }
     function rememberMessage(role, content, meta) {
       meta = meta || {};
-      savedMessages.push({ role: role, content: content, emotion: meta.emotion, sources: meta.sources || [], detectedLang: meta.detectedLang, leadCard: meta.leadCard || null });
+      savedMessages.push({ role: role, content: content, emotion: meta.emotion, sources: meta.sources || [], detectedLang: meta.detectedLang, leadCard: meta.leadCard || null, ttsText: meta.ttsText || null, ttsToken: meta.ttsToken || null });
       saveHistory();
     }
 
@@ -545,7 +545,8 @@
       setVoiceState(voiceActive ? 'listening' : 'idle');
     }
 
-    async function speakViaTts(text, emotion, lang, skipNorm) {
+    // ttsToken — подпись сервера: озвучить можно только ответ, который выдал сам ассистент.
+    async function speakViaTts(text, emotion, lang, skipNorm, ttsToken) {
       var clean = String(text || '').trim();
       if (!clean) return;
       interruptVoice();
@@ -562,6 +563,7 @@
             lang: lang || uiLang,
             speed: Number(speedSel.value || 0.95),
             skipNormalization: Boolean(skipNorm),
+            ttsToken: ttsToken || '',
           }),
         });
         if (!res.ok) throw new Error('TTS HTTP ' + res.status);
@@ -651,7 +653,7 @@
         sp.className = 'act';
         sp.innerHTML = ICON_SPEAKER + '<span>' + escapeHtml(c().speakBtn) + '</span>';
         sp.addEventListener('click', function () {
-          speakViaTts(meta.ttsText || content, meta.emotion || 'warm', meta.detectedLang || uiLang, Boolean(meta.ttsText));
+          speakViaTts(meta.ttsText || content, meta.emotion || 'warm', meta.detectedLang || uiLang, Boolean(meta.ttsText), meta.ttsToken);
         });
         acts.appendChild(sp);
         wrap.appendChild(acts);
@@ -724,7 +726,7 @@
             history.push({ role: 'assistant', content: sess.greeting, emotion: 'warm' });
             rememberMessage('assistant', sess.greeting, { emotion: 'warm' });
             appendMessage('assistant', sess.greeting, { emotion: 'warm', detectedLang: uiLang });
-            await speakViaTts(sess.greeting, 'warm', uiLang, false);
+            await speakViaTts(sess.greeting, 'warm', uiLang, false, sess.greetingTtsToken);
           }
           return;
         }
@@ -965,7 +967,7 @@
       }
 
       if (autoSpeak && finalText && !aborted) {
-        speakViaTts(meta.ttsText || finalText, meta.emotion || 'warm', meta.detectedLang || uiLang, Boolean(meta.ttsText));
+        speakViaTts(meta.ttsText || finalText, meta.emotion || 'warm', meta.detectedLang || uiLang, Boolean(meta.ttsText), meta.ttsToken);
       }
     }
 

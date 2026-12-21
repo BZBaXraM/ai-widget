@@ -23,7 +23,7 @@ server {
     add_header Permissions-Policy "microphone=(self \"https://example.com\" \"https://www.example.com\")" always;
 
     # Закрываем админские эндпоинты от публичного доступа (CODE_REVIEW C3)
-    location ~ ^/api/(crawl|pages|agent/sync|qa/preview|admin/.*)$ {
+    location ~ ^/api/(crawl|pages|voices|agent/sync|qa/preview|admin/.*)$ {
         allow 127.0.0.1;
         allow ::1;
         deny all;

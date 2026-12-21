@@ -63,6 +63,10 @@
     this.onAgentResponse = options.onAgentResponse || function () {};
     this.onError = options.onError || function () {};
     this.onNavigate = options.onNavigate || null;
+    // История диалога хранится на сервере по conversation_id; виджет передаёт и получает его здесь.
+    var ownConversationId = null;
+    this.getConversationId = options.getConversationId || function () { return ownConversationId; };
+    this.setConversationId = options.setConversationId || function (id) { ownConversationId = id; };
     this.getLang = options.getLang || function () { return 'ru'; };
     this.getVoiceId = options.getVoiceId || function () { return ''; };
     this.getSpeed = options.getSpeed || function () { return 0.95; };
@@ -172,6 +176,7 @@
           voiceId: opts.voiceId || this.getVoiceId() || '',
           speed: opts.speed !== undefined ? opts.speed : this.getSpeed(),
           skipNormalization: Boolean(opts.skipNormalization),
+          ttsToken: opts.ttsToken || '',
         }),
       });
       if (!res.ok) {
@@ -305,7 +310,11 @@
         detectedLang: session.lang || this.getLang(),
         sources: [],
       });
-      await this.speakText(session.greeting, { emotion: 'warm', lang: session.lang || this.getLang() });
+      await this.speakText(session.greeting, {
+        emotion: 'warm',
+        lang: session.lang || this.getLang(),
+        ttsToken: session.greetingTtsToken,
+      });
     } else {
       this._setState('listening');
     }
@@ -380,18 +389,20 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
-          history: this.getHistory(),
+          conversation_id: this.getConversationId() || null,
           lang: stt.language || lang,
         }),
       });
       var replyData = await chatRes.json();
       if (!chatRes.ok) throw new Error(replyData.error || 'Chat failed');
+      if (replyData.conversationId) this.setConversationId(replyData.conversationId);
 
       this.onAgentResponse(replyData);
       if (this.active && replyData.reply) {
         await this.speakText(replyData.ttsText || replyData.reply, {
           emotion: replyData.emotion || 'warm',
           lang: replyData.detectedLang || lang,
+          ttsToken: replyData.ttsToken,
           skipNormalization: Boolean(replyData.ttsText),
         });
       }

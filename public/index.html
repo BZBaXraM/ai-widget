@@ -1266,7 +1266,7 @@
           bargeInBtn.classList.toggle('hidden', st !== 'speaking');
         }
 
-        function appendMessage(role, content, { emotion, sources, leadCard, ttsText, detectedLang } = {}) {
+        function appendMessage(role, content, { emotion, sources, leadCard, ttsText, ttsToken, detectedLang } = {}) {
           const wrapper = document.createElement('div');
           wrapper.className = `msg ${role}`;
 
@@ -1327,6 +1327,7 @@
               voiceClient.speakText(ttsText || content, {
                 emotion: emotion || 'warm',
                 lang: detectedLang || uiLang,
+                ttsToken,
                 skipNormalization: Boolean(ttsText),
               });
             });
@@ -1363,6 +1364,11 @@
           getVoiceId: () => selectedVoiceId,
           getSpeed: () => Number(speedSelect.value || 0.95),
           getHistory: () => history.slice(-10),
+          getConversationId: () => conversationId,
+          setConversationId: (id) => {
+            conversationId = id;
+            saveChatState();
+          },
           onState: (st) => updateVoiceStateUi(st),
           onLevel: (bars) => {
             for (let i = 0; i < orbEqBars.length; i++) {
@@ -1561,6 +1567,8 @@
             emotion: meta.emotion,
             detectedLang: meta.detectedLang,
             leadCard: meta.leadCard || null,
+            ttsText: meta.ttsText || null,
+            ttsToken: meta.ttsToken || null,
           });
           saveChatState();
           if (meta.followUpChips && meta.followUpChips.length) renderSuggestions(meta.followUpChips);
@@ -1576,6 +1584,7 @@
             voiceClient.speakText(meta.ttsText || finalText, {
               emotion: meta.emotion || 'warm',
               lang: meta.detectedLang || uiLang,
+              ttsToken: meta.ttsToken,
               skipNormalization: Boolean(meta.ttsText),
             });
           }

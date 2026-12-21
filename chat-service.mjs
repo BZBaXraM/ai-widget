@@ -61,12 +61,13 @@ export class ChatService {
    * @param {() => object|null} deps.getKb  текущая база знаний (SiteKnowledgeBase)
    * @param {object|null} deps.leadStore
    */
-  constructor({ cfg, store, llm = null, getKb, leadStore = null, logger = console }) {
+  constructor({ cfg, store, llm = null, getKb, leadStore = null, ttsSigner = null, logger = console }) {
     this.cfg = cfg;
     this.store = store;
     this.llm = llm;
     this.getKb = getKb;
     this.leadStore = leadStore;
+    this.ttsSigner = ttsSigner;
     this.logger = logger;
     this.promptCache = new Map();
   }
@@ -177,10 +178,13 @@ export class ChatService {
       detectedLang: lang,
       emotion: result.emotion || 'warm',
       ttsText: normalizeTextForTts(result.reply || '', lang, { emotion: result.emotion || 'warm' }),
+      ttsToken: null,
       leadCard: result.leadCard || null,
       followUpChips: result.followUpChips || [],
       error: result.error || null,
     };
+    // Разрешение озвучить именно этот ответ (POST /api/tts принимает только подписанный сервером текст).
+    if (this.ttsSigner && final.ttsText) final.ttsToken = this.ttsSigner.sign(final.ttsText, { skipNormalization: true });
     if (result.error && result.error !== 'aborted') {
       emit('error', { code: result.error, message: t(result.error, lang), conversationId: convId });
     }

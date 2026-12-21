@@ -338,7 +338,11 @@ describe('server.mjs HTTP API (ElevenLabs mocked)', () => {
     const sessionJs = await fetch(`${baseUrl}/elevenlabs-session.js`);
     assert.equal(sessionJs.status, 200);
 
-    const voices = await (await fetch(`${baseUrl}/api/voices`)).json();
+    // Голоса аккаунта ElevenLabs — только администратору (CODE_REVIEW H1)
+    assert.equal((await fetch(`${baseUrl}/api/voices`)).status, 401);
+    const voices = await (
+      await fetch(`${baseUrl}/api/voices`, { headers: { Authorization: 'Bearer secret-token-123' } })
+    ).json();
     assert.equal(voices.count, 1);
   });
 
@@ -377,7 +381,7 @@ describe('server.mjs HTTP API (ElevenLabs mocked)', () => {
     const ttsRes = await fetch(`${baseUrl}/api/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'Здравствуйте!', emotion: 'warm', lang: 'ru' }),
+      body: JSON.stringify({ text: sess.greeting, ttsToken: sess.greetingTtsToken, emotion: 'warm', lang: 'ru' }),
     });
     assert.equal(ttsRes.status, 200);
     assert.equal(ttsRes.headers.get('content-type'), 'audio/mpeg');

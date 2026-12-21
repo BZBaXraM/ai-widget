@@ -394,10 +394,10 @@ cp widget.config.example.json widget.config.json
 | `GET /api/admin/usage?day=` | Админ (`ADMIN_TOKEN`) | Расход модели за день: запросы, ошибки, токены, оценка стоимости, по моделям |
 | `GET /api/admin/conversations/<uuid>` | Админ (`ADMIN_TOKEN`) | Диалог целиком: сообщения и журнал запросов к модели |
 | `POST /api/transcribe` | Публичный (rate-limited) | Распознавание аудио через ElevenLabs Scribe v2 (JSON `{audioBase64,mimeType,lang}` или raw `audio/*`) |
-| `POST /api/tts` | Публичный (rate-limited) | Потоковый синтез речи ElevenLabs TTS с профилем эмоции и нормализацией произношения |
+| `POST /api/tts` | Публичный (rate-limited) | Потоковый синтез речи ElevenLabs. Озвучивает только ответы ассистента: `{"text": ttsText, "ttsToken": ...}` из ответа `/api/chat` (или `greeting` + `greetingTtsToken` из `/api/session`); голос и модель — только из `ELEVENLABS_*` и `TTS_ALLOWED_*`; дневной лимит `DAILY_TTS_CHAR_LIMIT` |
 | `GET /api/catalog/search` | Публичный | BM25/FEFCO-поиск по каталогу сайта (`?q=...&lang=...`) |
 | `POST /api/leads` | Публичный (rate-limited) | Создание структурированной карточки заявки (`FLZ-YYYYMMDD-XXXX`) |
-| `GET /api/voices` | Публичный | Список доступных голосов ElevenLabs для выбора и QA-прослушивания |
+| `GET /api/voices` | Админ (`ADMIN_TOKEN`) | Список голосов аккаунта ElevenLabs для QA-прослушивания |
 | `GET /api/leads` | Админ (`ADMIN_TOKEN`) | Список сохранённых заявок из `data/leads.json` |
 | `POST /api/agent/sync` | Админ (`ADMIN_TOKEN`) | Синхронизация агента, словаря произношения и базы знаний в ElevenLabs ConvAI |
 | `POST /api/qa/preview` | Админ (`ADMIN_TOKEN`) | Генерация аудиофрагмента для A/B/C-прослушивания |

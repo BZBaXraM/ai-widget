@@ -183,7 +183,7 @@ export class ElevenLabsService {
     let computedSpeed = emotionProfile.speed;
     if (speed !== undefined && speed !== null && speed !== '') {
       const explicit = Number(speed);
-      if (Number.isFinite(explicit)) computedSpeed = explicit;
+      if (Number.isFinite(explicit)) computedSpeed = Math.min(1.2, Math.max(0.7, explicit));
     } else if (this.cfg?.elevenlabsSpeed) {
       // Scale emotion tempo proportionally around base speed (default 0.95)
       computedSpeed = emotionProfile.speed * (this.cfg.elevenlabsSpeed / DEFAULT_TTS_SETTINGS.speed);

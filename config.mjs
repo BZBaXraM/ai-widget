@@ -316,6 +316,20 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 20, { min: 1, max: 600 }),
     rateLimitSttRpm: parsePositiveInt(env.RATE_LIMIT_STT_RPM, 10, { min: 1, max: 300 }),
     rateLimitTtsRpm: parsePositiveInt(env.RATE_LIMIT_TTS_RPM, 30, { min: 1, max: 600 }),
+    // Защита /api/tts (CODE_REVIEW H1): озвучивается только текст с подписью сервера.
+    ttsTokenSecret: (env.TTS_TOKEN_SECRET || '').trim(),
+    ttsTokenTtlSec: parsePositiveInt(env.TTS_TOKEN_TTL_SEC, 7200, { min: 60, max: 7 * 24 * 3600 }),
+    dailyTtsCharLimit: parsePositiveInt(env.DAILY_TTS_CHAR_LIMIT, 200000, { min: 0, max: 100_000_000 }),
+    ttsAllowedVoiceIds: new Set(
+      [env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE_ID, ...String(env.TTS_ALLOWED_VOICE_IDS || '').split(',')]
+        .map((v) => v.trim())
+        .filter(Boolean)
+    ),
+    ttsAllowedModels: new Set(
+      [env.ELEVENLABS_TTS_MODEL || DEFAULT_TTS_MODEL, ...String(env.TTS_ALLOWED_MODELS || '').split(',')]
+        .map((v) => v.trim())
+        .filter(Boolean)
+    ),
 
     brandName,
     headerBrand,

@@ -8,6 +8,7 @@ import { crawlSite } from './crawler.mjs';
 import { SiteKnowledgeBase, detectLanguage } from './rag.mjs';
 import { ElevenLabsService } from './elevenlabs-service.mjs';
 import { LeadStore } from './leads.mjs';
+import { TtsTokenSigner, TtsDailyBudget, pickAllowed } from './tts-guard.mjs';
 import { generateSalesReply } from './sales-dialogue.mjs';
 import { VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { EMOTION_PROFILES, LANGUAGE_VOICE_PRESETS } from './voice-profile.mjs';
@@ -149,6 +150,7 @@ export function createAssistantApp({
   leadStore = null,
   store = null,
   llmClient = null,
+  ttsSigner = null,
 } = {}) {
   const cfg = config || loadConfig({ baseDir: __dirname });
   const db = store || new MemoryStore({ utcOffsetHours: cfg.usageUtcOffsetHours ?? 4 });
@@ -174,7 +176,16 @@ export function createAssistantApp({
   let crawlingPromise = null;
   let crawlTimer = null;
 
-  const chat = new ChatService({ cfg, store: db, llm, getKb: () => kb, leadStore: leads });
+  // CODE_REVIEW H1: озвучивается только текст, который выдал сам сервер; голос и модель — из белого списка.
+  const tts = ttsSigner || new TtsTokenSigner({ secret: cfg.ttsTokenSecret, ttlSec: cfg.ttsTokenTtlSec });
+  const ttsBudget = new TtsDailyBudget({
+    limitChars: cfg.dailyTtsCharLimit ?? 0,
+    utcOffsetHours: cfg.usageUtcOffsetHours ?? 4,
+  });
+  const ttsAllowedVoices = cfg.ttsAllowedVoiceIds instanceof Set ? cfg.ttsAllowedVoiceIds : new Set();
+  const ttsAllowedModels = cfg.ttsAllowedModels instanceof Set ? cfg.ttsAllowedModels : new Set();
+
+  const chat = new ChatService({ cfg, store: db, llm, getKb: () => kb, leadStore: leads, ttsSigner: tts });
 
   function makeKb(knowledge) {
     return new SiteKnowledgeBase(knowledge, {
@@ -558,7 +569,9 @@ export function createAssistantApp({
       return sendJson(req, res, 200, { ok: true, url: page.url, title: page.h1 || page.title, lang: page.lang });
     }
 
+    // Список голосов аккаунта ElevenLabs (включая клонированные) — только администратору.
     if (req.method === 'GET' && url.pathname === '/api/voices') {
+      if (!checkAdminAuth(req, res)) return;
       try {
         const search = String(url.searchParams.get('search') || '').trim();
         const voices = await elService.listVoices({ search });
@@ -589,6 +602,7 @@ export function createAssistantApp({
         const body = await readJsonBody(req);
         const lang = String(body.lang || cfg.defaultLang || 'ru').toLowerCase();
         const session = await elService.createSession({ lang });
+        if (session?.greeting) session.greetingTtsToken = tts.sign(session.greeting);
         return sendJson(req, res, 200, session);
       } catch (err) {
         const code = err.statusCode || 500;
@@ -676,7 +690,8 @@ export function createAssistantApp({
     }
 
     if (req.method === 'POST' && (url.pathname === '/api/tts' || url.pathname === '/api/qa/preview')) {
-      if (url.pathname === '/api/qa/preview' && !checkAdminAuth(req, res)) return;
+      const isPreview = url.pathname === '/api/qa/preview';
+      if (isPreview && !checkAdminAuth(req, res)) return;
       if (!cfg.voiceEnabled) {
         return sendJson(req, res, 403, { error: 'Voice synthesis is disabled' });
       }
@@ -702,17 +717,39 @@ export function createAssistantApp({
           return sendJson(req, res, 400, { error: 'text exceeds 2500 characters' });
         }
 
+        // Публичный /api/tts: только текст с подписью сервера, голос и модель — из белого списка.
+        // Админский /api/qa/preview (прослушивание голосов) — любой текст и голос.
+        let skipNormalization = Boolean(body.skipNormalization);
+        let voiceId = typeof body.voiceId === 'string' ? body.voiceId : '';
+        let modelId = typeof body.modelId === 'string' ? body.modelId : '';
+        if (!isPreview) {
+          const check = tts.verify(body.ttsToken, text);
+          if (!check.ok) {
+            return sendJson(req, res, 403, {
+              error: 'Voice synthesis is allowed only for assistant replies',
+              code: check.reason === 'expired' ? 'tts_token_expired' : 'tts_token_invalid',
+            });
+          }
+          skipNormalization = check.skipNormalization;
+          voiceId = pickAllowed(voiceId, ttsAllowedVoices, '');
+          modelId = pickAllowed(modelId, ttsAllowedModels, '');
+          if (!ttsBudget.take(text.length)) {
+            console.warn(`TTS daily limit reached (${cfg.dailyTtsCharLimit} chars)`);
+            return sendJson(req, res, 429, { error: 'Voice synthesis daily limit reached', code: 'tts_budget_exceeded' });
+          }
+        }
+
         const synth = await elService.synthesizeSpeech({
           text,
           emotion: typeof body.emotion === 'string' ? body.emotion : 'warm',
           lang: typeof body.lang === 'string' ? body.lang : cfg.defaultLang,
-          voiceId: typeof body.voiceId === 'string' ? body.voiceId : '',
-          modelId: typeof body.modelId === 'string' ? body.modelId : '',
+          voiceId,
+          modelId,
           speed: body.speed,
-          stability: body.stability,
-          similarityBoost: body.similarityBoost,
-          style: body.style,
-          skipNormalization: Boolean(body.skipNormalization),
+          stability: isPreview ? body.stability : undefined,
+          similarityBoost: isPreview ? body.similarityBoost : undefined,
+          style: isPreview ? body.style : undefined,
+          skipNormalization,
         });
 
         setCorsHeaders(req, res);
