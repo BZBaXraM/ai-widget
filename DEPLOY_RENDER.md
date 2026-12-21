@@ -30,17 +30,27 @@
 
 Секреты `ADMIN_TOKEN`, `TTS_TOKEN_SECRET`, `LEAD_TOKEN_SECRET`, `LEAD_WEBHOOK_SECRET`, `CLIENT_HASH_SALT` Render создаёт сам. `ADMIN_TOKEN` понадобится для админ-маршрутов: **flazer-ai → Environment**.
 
-## 3. Домен ai.bahram.site
+## 3. Домен ai.bahram.site (Namecheap)
 
-1. В Render: **flazer-ai → Settings → Custom Domains** — домен `ai.bahram.site` уже добавлен из `render.yaml`; там же указан адрес сервиса вида `flazer-ai.onrender.com` (точное имя смотрите в Dashboard).
-2. У регистратора или DNS-провайдера `bahram.site` добавьте запись:
+1. В Render: **flazer-ai → Settings → Custom Domains**. Домен `ai.bahram.site` уже добавлен из `render.yaml`. Там же указан адрес сервиса вида `flazer-ai.onrender.com`: скопируйте точное имя из Dashboard.
+2. В Namecheap: **Domain List → bahram.site → Manage → вкладка Advanced DNS**.
+   - Убедитесь, что во вкладке **Domain** в поле **Nameservers** выбрано **Namecheap BasicDNS**. Если там указаны чужие серверы (например, Cloudflare), запись нужно добавлять у того провайдера, а не в Namecheap.
+   - Если в **Host Records** уже есть запись с Host `ai` (A, AAAA, CNAME или URL Redirect), удалите её: она будет конфликтовать.
+   - **Add New Record → CNAME Record**:
 
-   | Тип | Имя | Значение |
-   |---|---|---|
-   | CNAME | `ai` | `flazer-ai.onrender.com` (из шага 1) |
+     | Type | Host | Value | TTL |
+     |---|---|---|---|
+     | CNAME Record | `ai` | `flazer-ai.onrender.com` (из шага 1) | Automatic |
 
-   Если DNS на Cloudflare — запись в режиме **DNS only** (серое облако), иначе Render не выпустит сертификат.
-3. В Render нажмите **Verify**. После проверки Render сам выпустит HTTPS-сертификат (обычно несколько минут). HTTPS обязателен: без него браузер не даёт доступ к микрофону.
+     В поле Host пишется только `ai`, без `bahram.site`.
+   - Сохраните запись зелёной галочкой.
+3. Через 5–30 минут проверьте, что запись видна:
+
+   ```sh
+   dig +short ai.bahram.site CNAME     # должно вернуть flazer-ai.onrender.com.
+   ```
+
+4. В Render рядом с доменом нажмите **Verify**. После проверки Render сам выпустит HTTPS-сертификат (обычно несколько минут). HTTPS обязателен: без него браузер не даёт доступ к микрофону.
 
 ## 4. Проверка
 
