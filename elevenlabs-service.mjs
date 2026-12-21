@@ -259,7 +259,7 @@ export class ElevenLabsService {
   /**
    * Строит полную конфигурацию ElevenLabs Conversational AI Agent по ТЗ V2.0 + Sales Manager.
    */
-  buildAgentPayload({ voiceId, knowledgeBase = [], pronunciationDictionaryLocators = [] } = {}) {
+  buildAgentPayload({ voiceId, knowledgeBase = [], pronunciationDictionaryLocators = [], pages = [] } = {}) {
     const CONVAI_PRESET_LANGS = ['ru', 'en', 'tr'];
     const rawLang = this.cfg?.defaultLang || 'ru';
     const agentLang = CONVAI_PRESET_LANGS.includes(rawLang) ? rawLang : 'ru';
@@ -273,6 +273,9 @@ export class ElevenLabsService {
       companyName: this.cfg?.companyName || 'FLAZER',
       companyDescription: this.cfg?.companyDescription,
       systemPromptExtra: this.cfg?.systemPromptExtra,
+      // Тот же промпт и правила, что у текстового чата (prompt.mjs), с картой сайта языка агента.
+      lang: rawLang,
+      pages: (pages || []).filter((p) => p.lang === rawLang),
       expressiveMode: convModel === 'eleven_v3_conversational' || convModel === 'eleven_v4_turbo',
     });
 
@@ -298,6 +301,22 @@ export class ElevenLabsService {
     }
 
     const clientTools = [
+      {
+        type: 'client',
+        name: 'open_page',
+        description:
+          'Open a page of the FLAZER website in the visitor browser when they ask to open, show or go to a section or page. url must be an exact page URL from the website knowledge base.',
+        expectsResponse: true,
+        responseTimeoutSecs: 8,
+        parameters: {
+          type: 'object',
+          properties: {
+            url: { type: 'string', description: 'Exact page URL from the FLAZER website knowledge base' },
+            reason: { type: 'string', description: 'Why this page is opened' },
+          },
+          required: ['url'],
+        },
+      },
       {
         type: 'client',
         name: 'search_catalog',
@@ -496,6 +515,7 @@ export class ElevenLabsService {
       voiceId,
       knowledgeBase: kbLocators,
       pronunciationDictionaryLocators: pronLocators,
+      pages: crawledKnowledge?.pages || [],
     });
 
     const targetAgentId = this.cfg?.elevenlabsAgentId || existing.agentId || '';

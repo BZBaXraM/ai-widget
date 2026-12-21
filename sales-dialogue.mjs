@@ -25,8 +25,20 @@ const FAREWELL_RE = uReFull(
 );
 
 const COMPLAINT_RE = uRe(
-  'жалоб|брак|испорчен|порвал|сломал|поврежден|некачествен|претензи|возврат\\s+денег|проблем[аы]\\s+с\\s+заказ|недовольн|şikayət|qüsur|xarab|zədələn|pul\\s+qaytar|problem|complaint|defect|damaged|broken|refund|şikayet|kusur|hasarlı|iade'
+  'жалоб|брак(?!\\p{L})|бракован|испорчен|порвал|сломал|поврежден|некачествен|претензи|возврат\\s+денег|проблем[аы]\\s+с\\s+заказ|недовольн|şikayət|qüsur|xarab|zədələn|pul\\s+qaytar|problem\\s+(?:with|ilə|var)|complaint|defect|damaged|broken|refund|şikayet|kusur|hasarlı|iade'
 );
+const NO_PROBLEM_RE = /(?:no|нет|не)\s+problem|без\s+проблем|problem\s+yox|sorun\s+yok/iu;
+
+/** Жалоба/брак — на неё всегда отвечает проверенный шаблон (задача 0: шаблоны как страховка). */
+export function isComplaint(text) {
+  const s = String(text || '');
+  return COMPLAINT_RE.test(s) && !NO_PROBLEM_RE.test(s);
+}
+
+/** Посетитель оставил контакт (телефон в реальном формате или e-mail). */
+export function hasContactDetails(text) {
+  return Boolean(extractPhone(text) || extractEmail(text));
+}
 
 const JOKE_RE = uRe(
   'ха-?ха|хе-?хе|лол|шутк|анекдот|котик|кот\\s+влез|посмея|смешн|haha|hehe|lol|joke|funny|zarafat|gül|şaka|komik'
@@ -74,14 +86,24 @@ const TECH_SPEC_RE = uRe(
 const COMPANY_RE = uRe('о\\s+компани|кто\\s+вы|расскажите\\s+о\\s+flazer|истори|завод|фабрик|şirkət\\s+haqqında|about\\s+(?:us|company|flazer)|şirket\\s+hakkında');
 const CATALOG_RE = uRe('каталог|продукци|ассортимент|какие\\s+коробк|что\\s+производ|məhsul|kataloq|products|catalog|ürün|katalog');
 
-function extractEmail(text) {
+export function extractEmail(text) {
   const m = String(text || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
   return m ? m[0] : '';
 }
 
-function extractPhone(text) {
-  const m = String(text || '').match(/(?:\+?\d[\d\s()-]{8,17}\d)/);
-  return m ? m[0].trim() : '';
+/**
+ * Телефон: только реальный формат номера (CODE_REVIEW H2). Размеры «400 300 200» и тиражи
+ * «50 000 000» номером не считаются: нужен «+», либо начало с 0 / 994 и 9–12 цифр.
+ */
+export function extractPhone(text) {
+  const candidates = String(text || '').match(/\+?\d[\d\s().-]{7,18}\d/g) || [];
+  for (const raw of candidates) {
+    const trimmed = raw.trim();
+    const digits = trimmed.replace(/\D/g, '');
+    if (digits.length < 9 || digits.length > 13) continue;
+    if (trimmed.startsWith('+') || /^(0|994)\d{8,}$/.test(digits)) return trimmed;
+  }
+  return '';
 }
 
 function extractQuantity(text) {
@@ -184,6 +206,11 @@ export async function generateSalesReply({
   ttsModel = 'eleven_multilingual_v2',
 } = {}) {
   const text = String(message || '').trim();
+  // CODE_REVIEW M1: история — только проверенные элементы {role, content:string}.
+  history = (Array.isArray(history) ? history : [])
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .slice(-10)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 2000), ...(m.emotion ? { emotion: String(m.emotion) } : {}) }));
   const lang = detectLanguage(text, preferredLang, defaultLang);
   const contacts = VERIFIED_COMPANY_CONTACTS;
   const addr = contacts.address[lang] || contacts.address.ru;
@@ -209,7 +236,7 @@ export async function generateSalesReply({
   let followUpChips = getDefaultChips(lang);
 
   // 1. Complaint / Defect — ALWAYS empathetic, calm, zero jokes! (TZ Section 06)
-  if (COMPLAINT_RE.test(text)) {
+  if (isComplaint(text)) {
     emotion = 'empathetic';
     if (lang === 'az') {
       reply = `Narahatlığınızı başa düşürəm — gəlin bu məsələni dərhal həll edək. İstehsal qüsuru təsdiqləndikdə məhsul fabrikdə yoxlanılır və yenisi ilə əvəz olunur. Sifariş nömrənizi və əlaqə telefonunuzu yazın, dərhal menecerə yönləndirim (ofis: ${contacts.officePhone}, ${contacts.salesEmail}).`;

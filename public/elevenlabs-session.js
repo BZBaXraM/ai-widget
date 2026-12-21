@@ -62,6 +62,7 @@
     this.onUserTranscript = options.onUserTranscript || function () {};
     this.onAgentResponse = options.onAgentResponse || function () {};
     this.onError = options.onError || function () {};
+    this.onNavigate = options.onNavigate || null;
     this.getLang = options.getLang || function () { return 'ru'; };
     this.getVoiceId = options.getVoiceId || function () { return ''; };
     this.getSpeed = options.getSpeed || function () { return 0.95; };
@@ -671,6 +672,16 @@
           this.apiBase + '/api/catalog/search?intent=contacts&lang=' + encodeURIComponent(params.lang || this.getLang())
         );
         resultPayload = await r2.json();
+      } else if (call.tool_name === 'open_page') {
+        var r0 = await fetch(this.apiBase + '/api/resolve-page?url=' + encodeURIComponent(params.url || ''));
+        resultPayload = await r0.json();
+        if (resultPayload.ok && this.onNavigate) {
+          var navUrl = resultPayload.url;
+          var nav = this.onNavigate;
+          setTimeout(function () { nav({ type: 'open_page', url: navUrl, title: resultPayload.title }); }, 1200);
+        } else if (!resultPayload.ok) {
+          resultPayload = { ok: false, error: 'Unknown page: use an exact URL from the website knowledge base' };
+        }
       } else if (call.tool_name === 'submit_order_lead') {
         var r3 = await fetch(this.apiBase + '/api/leads', {
           method: 'POST',

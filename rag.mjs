@@ -1,6 +1,8 @@
+import { chunkPages } from './chunker.mjs';
+
 const SUPPORTED_LANGS = ['az', 'ru', 'en', 'tr'];
 
-const LANG_NAMES = {
+export const LANG_NAMES = {
   ru: 'Russian (Русский)',
   az: 'Azerbaijani (Azərbaycan dili)',
   en: 'English',
@@ -83,7 +85,7 @@ export function detectLanguage(text, preferredLang = 'auto', defaultLang = 'ru')
 
   const lower = sample.toLowerCase();
   const azHints =
-    /\b(salam|qutu|qutular|məhsul|məhsullar|əlaqə|ünvan|şirkət|xidmət|qiymət|necə|harada|bəli|xeyr|istehsal|sifariş|haqqında)\b/i;
+    /(?<![\p{L}])(salam|qutu|qutular|qutusu|məhsul|məhsullar|əlaqə|ünvan|şirkət|xidmət|qiymət|necə|harada|bəli|xeyr|istehsal|sifariş|sifarişi|haqqında|açın|göstərin|keçin|səhifə|səhifəni|bölmə|bölməsinə|edirsiniz|istəyirəm|var|yoxdur)(?![\p{L}])/iu;
   if (azHints.test(lower)) return 'az';
 
   const trHints =
@@ -106,6 +108,7 @@ export function tokenize(text) {
     tokens.push(tok);
     if (tok.length >= 6 && /^[\p{L}]+$/u.test(tok)) {
       tokens.push(tok.slice(0, 5));
+      if (tok.length >= 8) tokens.push(`${tok.slice(0, 7)}~`);
     }
   }
   return tokens;
@@ -139,6 +142,12 @@ export class SiteKnowledgeBase {
       defaultLang: options.defaultLang || 'ru',
     };
     this.intentRules = [...DEFAULT_INTENT_RULES, ...compileCustomRules(options.customIntentRules)];
+    this.pageByUrl = new Map(this.pages.map((p) => [p.url, p]));
+    // Фрагменты: из базы/knowledge.chunks, иначе нарезаем страницы на лету.
+    this.chunks =
+      Array.isArray(knowledge?.chunks) && knowledge.chunks.length > 0
+        ? knowledge.chunks.filter((c) => this.pageByUrl.has(c.pageUrl))
+        : chunkPages(this.pages);
     this.docStats = [];
     this.df = new Map();
     this.avgDocLen = 1;
@@ -150,9 +159,13 @@ export class SiteKnowledgeBase {
     this.df = new Map();
     let totalLen = 0;
 
-    for (const page of this.pages) {
-      const titleTokens = tokenize(`${page.title || ''} ${page.h1 || ''} ${(page.breadcrumbs || []).join(' ')}`);
-      const bodyTokens = tokenize(`${page.description || ''} ${page.text || ''}`);
+    for (const chunk of this.chunks) {
+      const page = this.pageByUrl.get(chunk.pageUrl);
+      if (!page) continue;
+      const titleTokens = tokenize(
+        `${page.title || ''} ${page.h1 || ''} ${chunk.heading || ''} ${(page.breadcrumbs || []).join(' ')}`
+      );
+      const bodyTokens = tokenize(`${chunk.ordinal === 0 ? page.description || '' : ''} ${chunk.text || ''}`);
       const tfTitle = new Map();
       const tfBody = new Map();
 
@@ -164,7 +177,7 @@ export class SiteKnowledgeBase {
 
       const docLen = Math.max(1, bodyTokens.length + titleTokens.length);
       totalLen += docLen;
-      this.docStats.push({ page, tfTitle, tfBody, docLen });
+      this.docStats.push({ page, chunk, tfTitle, tfBody, docLen });
     }
     this.avgDocLen = this.docStats.length > 0 ? totalLen / this.docStats.length : 1;
   }
@@ -188,7 +201,11 @@ export class SiteKnowledgeBase {
     return false;
   }
 
-  retrieve(query, lang, { topK = 8 } = {}) {
+  /**
+   * Поиск фрагментов (BM25 + бусты по интентам и кодам FEFCO).
+   * Возвращает [{ page, chunk, score }]; не больше maxPerPage фрагментов с одной страницы.
+   */
+  retrieve(query, lang, { topK = 8, maxPerPage = 2 } = {}) {
     const qTokens = [...new Set(tokenize(query))];
     const N = Math.max(1, this.docStats.length);
     const k1 = 1.5;
@@ -197,7 +214,7 @@ export class SiteKnowledgeBase {
     const matchedIntents = this.intentRules.filter((rule) => rule.re.test(query));
     const numericCodes = query.match(/\b\d{3,5}\b/g) || [];
 
-    const scored = this.docStats.map(({ page, tfTitle, tfBody, docLen }) => {
+    const scored = this.docStats.map(({ page, chunk, tfTitle, tfBody, docLen }) => {
       let score = 0;
 
       for (const tok of qTokens) {
@@ -219,7 +236,7 @@ export class SiteKnowledgeBase {
       for (const code of numericCodes) {
         if ((page.path || '').includes(code) || (page.title || '').includes(code) || (page.h1 || '').includes(code)) {
           score += 12;
-        } else if ((page.text || '').includes(code)) {
+        } else if ((chunk.text || '').includes(code)) {
           score += 4;
         }
       }
@@ -237,31 +254,74 @@ export class SiteKnowledgeBase {
         score *= 0.45;
       }
 
-      return { page, score, basePath };
+      return { page, chunk, score, basePath };
     });
 
     scored.sort((a, b) => b.score - a.score);
 
     const picked = [];
-    const seenBasePaths = new Set();
+    const perBasePath = new Map();
+    const pickedChunkIds = new Set();
 
     for (const item of scored) {
       if (picked.length >= topK) break;
-      if (seenBasePaths.has(item.basePath)) continue;
-      if (item.page.lang !== lang) {
-        const localized = this.pages.find(
-          (p) => p.lang === lang && this._stripLangPrefix(p.path) === item.basePath
-        );
-        const chosen = localized || item.page;
-        seenBasePaths.add(item.basePath);
-        picked.push({ page: chosen, score: item.score });
-      } else {
-        seenBasePaths.add(item.basePath);
-        picked.push({ page: item.page, score: item.score });
+      let { page, chunk } = item;
+      // Найдена страница на другом языке — берём её версию на языке посетителя.
+      if (page.lang !== lang) {
+        const localized = this.pages.find((p) => p.lang === lang && this._stripLangPrefix(p.path) === item.basePath);
+        if (localized) {
+          const locChunks = this.chunks.filter((c) => c.pageUrl === localized.url);
+          const alt = locChunks.find((c) => c.ordinal === chunk.ordinal) || locChunks[0];
+          if (alt) {
+            page = localized;
+            chunk = alt;
+          }
+        }
       }
+      const count = perBasePath.get(item.basePath) || 0;
+      if (count >= maxPerPage || pickedChunkIds.has(chunk.id)) continue;
+      perBasePath.set(item.basePath, count + 1);
+      pickedChunkIds.add(chunk.id);
+      picked.push({ page, chunk, score: item.score });
     }
 
     return picked;
+  }
+
+  /** Страницы на языке посетителя (для карты сайта и open_page). */
+  listPages(lang) {
+    const langPages = this.pages.filter((p) => p.lang === lang);
+    return langPages.length > 0 ? langPages : this.pages.filter((p) => p.lang === this.options.defaultLang);
+  }
+
+  /**
+   * Проверяет адрес для действия «открыть раздел»: только страницы из базы знаний этого сайта.
+   * Принимает абсолютный URL или путь. Возвращает страницу или null.
+   */
+  resolvePage(rawUrl, { publicOrigin = null } = {}) {
+    const value = String(rawUrl || '').trim();
+    if (!value || value.length > 500) return null;
+    let parsed;
+    try {
+      const base = publicOrigin || (this.pages[0] ? new URL(this.pages[0].url).origin : 'http://localhost');
+      parsed = new URL(value, base);
+    } catch {
+      return null;
+    }
+    if (!/^https?:$/.test(parsed.protocol)) return null;
+    const norm = (p) => (decodeURIComponent(p || '/').replace(/\/+$/, '') || '/').toLowerCase();
+    const wantPath = norm(parsed.pathname);
+    for (const page of this.pages) {
+      let pageUrl;
+      try {
+        pageUrl = new URL(page.url);
+      } catch {
+        continue;
+      }
+      if (pageUrl.origin !== parsed.origin) continue;
+      if (norm(pageUrl.pathname) === wantPath) return page;
+    }
+    return null;
   }
 
   getSiteDirectory(lang) {
@@ -281,76 +341,6 @@ export class SiteKnowledgeBase {
   _findContactsPage(lang) {
     const isContact = (p) => /(kontakty|contacts?|elaqe|iletisim)/i.test(this._stripLangPrefix(p.path));
     return this.pages.find((p) => p.lang === lang && isContact(p)) || this.pages.find(isContact) || null;
-  }
-
-  buildPromptMessages({ query, history = [], lang }) {
-    const recentUserContext = history
-      .filter((m) => m.role === 'user')
-      .slice(-2)
-      .map((m) => m.content)
-      .join(' ');
-    const retrievalQuery = recentUserContext ? `${query} ${recentUserContext}` : query;
-
-    const topPages = this.retrieve(retrievalQuery, lang, { topK: 6 });
-    const directory = this.getSiteDirectory(lang);
-    const contactsPage = this._findContactsPage(lang);
-    const contactsBlock = contactsPage
-      ? `URL: ${contactsPage.url}\n${(contactsPage.text || '').slice(0, 700)}`
-      : '';
-
-    let contextBudget = 9000;
-    const contextBlocks = [];
-    for (const { page } of topPages) {
-      const crumbs = Array.isArray(page.breadcrumbs) && page.breadcrumbs.length ? `Раздел: ${page.breadcrumbs.join(' / ')}\n` : '';
-      const header = `### ${page.h1 || page.title}\nURL: ${page.url}\n${crumbs}`;
-      const bodyLimit = Math.min(2400, Math.max(500, contextBudget - header.length));
-      if (contextBudget <= 300) break;
-      const body = page.text.length > bodyLimit ? `${page.text.slice(0, bodyLimit)}…` : page.text;
-      const block = `${header}${body}`;
-      contextBlocks.push(block);
-      contextBudget -= block.length;
-    }
-
-    const companyTitle = this.options.companyName;
-    const companyDesc = this.options.companyDescription ? ` (${this.options.companyDescription})` : '';
-
-    const systemPrompt = [
-      `Ты — AI-ассистент сайта «${companyTitle}»${companyDesc}.`,
-      'Твоя база знаний получена исключительно путём краулинга публичных страниц сайта.',
-      '',
-      'Строгие правила:',
-      `1. Отвечай на языке пользователя: ${LANG_NAMES[lang] || lang}.`,
-      '2. Опирайся ТОЛЬКО на факты из разделов «Карта сайта» и «Найденные страницы» ниже. Никогда не выдумывай цены, сроки, телефоны, адреса, характеристики или товары, которых нет в контексте.',
-      '3. Если на сайте нет точных данных (например, цен или индивидуальных условий), честно скажи, что эта информация не указана на сайте, и предложи связаться с компанией через контакты или ссылку на нужную страницу.',
-      '4. Когда упоминаешь конкретный товар, услугу или раздел, добавляй аккуратную Markdown-ссылку `[Название](URL)` из предоставленных URL.',
-      '5. Отвечай структурно, дружелюбно и по делу (используй короткие списки, когда перечисляешь товары или контакты).',
-      ...(this.options.systemPromptExtra ? ['', 'Дополнительные инструкции:', this.options.systemPromptExtra] : []),
-      '',
-      '## Карта сайта (на языке пользователя)',
-      directory,
-      ...(contactsBlock ? ['', '## Официальные контакты (из краулинга)', contactsBlock] : []),
-      '',
-      '## Найденные страницы (контент краулинга)',
-      contextBlocks.join('\n\n---\n\n'),
-    ].join('\n');
-
-    const safeHistory = history
-      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-      .slice(-8)
-      .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
-
-    return {
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...safeHistory,
-        { role: 'user', content: query },
-      ],
-      sources: topPages.slice(0, 5).map(({ page }) => ({
-        title: page.h1 || page.title,
-        url: page.url,
-        lang: page.lang,
-      })),
-    };
   }
 }
 

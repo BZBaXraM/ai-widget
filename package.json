@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "Standalone AI chat widget with site RAG crawler, voice input, and Web Audio sound effects.",
   "type": "module",
-  "private": false,
+  "private": true,
   "engines": {
     "node": ">=20.0.0"
   },
@@ -12,7 +12,14 @@
     "crawl": "node crawler.mjs",
     "test": "node --test test/*.test.mjs",
     "sync-agent": "node scripts/sync-agent.mjs",
-    "qa:voices": "node scripts/voice-ab-test.mjs"
+    "qa:voices": "node scripts/voice-ab-test.mjs",
+    "eval": "node scripts/eval.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "usage": "node scripts/usage.mjs",
+    "deploy:test": "ENV_FILE=.env.test docker compose -p flazer-ai-test --env-file .env.test up -d --build",
+    "deploy:prod": "ENV_FILE=.env.production docker compose -p flazer-ai-prod --env-file .env.production up -d --build",
+    "migrate:docker:test": "ENV_FILE=.env.test docker compose -p flazer-ai-test --env-file .env.test exec ai-widget node scripts/migrate.mjs",
+    "migrate:docker:prod": "ENV_FILE=.env.production docker compose -p flazer-ai-prod --env-file .env.production exec ai-widget node scripts/migrate.mjs"
   },
   "keywords": [
     "ai-widget",
@@ -24,6 +31,7 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@elevenlabs/elevenlabs-js": "^2.85.0"
+    "@elevenlabs/elevenlabs-js": "^2.85.0",
+    "pg": "^8.23.1"
   }
 }

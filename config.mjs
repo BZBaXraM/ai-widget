@@ -8,6 +8,7 @@ import {
   DEFAULT_VOICE_ID,
   VOICE_DESIGN_TARGETS,
 } from './voice-profile.mjs';
+import { loadLlmConfig } from './llm.mjs';
 
 export const ALL_SUPPORTED_LANGS = ['ru', 'az', 'en', 'tr'];
 
@@ -297,11 +298,24 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     elevenlabsStyle: parseFloatClamped(env.ELEVENLABS_STYLE, DEFAULT_TTS_SETTINGS.style, { min: 0, max: 1 }),
     leadWebhookUrl: (env.LEAD_WEBHOOK_URL || '').trim(),
 
+    appEnv: String(env.APP_ENV || (env.NODE_ENV === 'production' ? 'production' : 'development')).trim().toLowerCase(),
+    databaseUrl: (env.DATABASE_URL || '').trim(),
+    llm: loadLlmConfig(env),
+    dailyTokenLimit: parsePositiveInt(env.DAILY_TOKEN_LIMIT, 0, { min: 0, max: 1_000_000_000 }),
+    dailyBudgetUsd: parseFloatClamped(env.DAILY_BUDGET_USD, 0, { min: 0, max: 100000 }),
+    usageUtcOffsetHours: parsePositiveInt(env.USAGE_UTC_OFFSET_HOURS, 4, { min: 0, max: 14 }),
+    historyMaxMessages: parsePositiveInt(env.HISTORY_MAX_MESSAGES, 10, { min: 0, max: 50 }),
+    maxConversationMessages: parsePositiveInt(env.MAX_CONVERSATION_MESSAGES, 200, { min: 4, max: 5000 }),
+    maxMessageChars: parsePositiveInt(env.MAX_MESSAGE_CHARS, 2000, { min: 50, max: 10000 }),
+    ragTopK: parsePositiveInt(env.RAG_TOP_K, 6, { min: 1, max: 20 }),
+    clientHashSalt: (env.CLIENT_HASH_SALT || env.ADMIN_TOKEN || 'flazer').trim(),
+
     adminToken: (env.ADMIN_TOKEN || '').trim(),
     allowedOrigins,
     trustProxy: parseBool(env.TRUST_PROXY, false),
     rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 20, { min: 1, max: 600 }),
     rateLimitSttRpm: parsePositiveInt(env.RATE_LIMIT_STT_RPM, 10, { min: 1, max: 300 }),
+    rateLimitTtsRpm: parsePositiveInt(env.RATE_LIMIT_TTS_RPM, 30, { min: 1, max: 600 }),
 
     brandName,
     headerBrand,
@@ -353,6 +367,8 @@ export function getPublicConfig(cfg) {
       serverTts: Boolean(cfg.voiceEnabled && cfg.elevenlabsApiKey),
       liveVoice: Boolean(cfg.voiceEnabled && cfg.elevenlabsApiKey),
       sound: Boolean(cfg.soundEnabled),
+      streaming: true,
+      llm: Boolean(cfg.llm?.apiKey),
       maxRecordSeconds: cfg.voiceMaxSeconds,
     },
     copy: cfg.copy,

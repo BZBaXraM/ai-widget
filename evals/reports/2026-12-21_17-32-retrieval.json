@@ -1,0 +1,358 @@
+{
+  "meta": {
+    "date": "2026-12-21T17:32:45.988Z",
+    "mode": "retrieval",
+    "baseUrl": null,
+    "engines": [
+      "retrieval"
+    ],
+    "models": [],
+    "setFile": "evals/phrases.json",
+    "setVersion": 1,
+    "commit": "c5e882b",
+    "acceptance": {
+      "question": 15,
+      "navigation": 8
+    }
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 19,
+        "total": 20
+      }
+    },
+    "accepted": false,
+    "headline": "19/20 ответов, 0/0 переходов",
+    "firstDeltaMedian": null,
+    "firstDeltaP90": null,
+    "totalMedian": null,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "q01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какие профили гофры вы производите?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "(?<![A-Za-zА-Яа-я])B(?![A-Za-zА-Яа-я])",
+          "(?<![A-Za-zА-Яа-я])C(?![A-Za-zА-Яа-я])",
+          "(?<![A-Za-zА-Яа-я])E(?![A-Za-zА-Яа-я])"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/gofrokarton#0, /ru/kompaniya#2, /ru/kompaniya#1, /ru/klientam#0, /ru/dogovory-na-postavku#0, /ru/postavshchikam#0"
+    },
+    {
+      "id": "q02",
+      "category": "question",
+      "lang": "ru",
+      "text": "Где находится ваше производство? Какой адрес?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Бакиханов",
+          "Буниадова",
+          "Bunyadov"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kompaniya#1, /ru/kompaniya#2, /ru/kontakty#0, /ru/klientam#0, /ru/uslugi#0, /ru/#0"
+    },
+    {
+      "id": "q03",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какой у вас график работы?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "09[:.]00",
+          "18[:.]00"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/klientam#0, /ru/kontakty#0, /ru/kompaniya#0, /ru/kompaniya#1, /ru/zavershenie-stroitelstva-zavoda#0, /ru/#0"
+    },
+    {
+      "id": "q04",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая максимальная ширина вашего гофроагрегата?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2\\s?500"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kompaniya#2, /ru/gofrokarton#0, /ru/#0, /ru/gofroupakovka/#0, /ru/kompaniya#0, /ru/oktobin#0"
+    },
+    {
+      "id": "q05",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько гофрокартона вы можете произвести за месяц?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "15\\s*(млн|миллион)",
+          "15\\s?000\\s?000"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/gofrokarton#0, /ru/kompaniya#2, /ru/gofroupakovka/#0, /ru/#0, /ru/kontakty#0, /ru/oktobin#0"
+    },
+    {
+      "id": "q06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Кто руководит отделом продаж?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Мамедов"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/klientam#0, /ru/kompaniya#0, /ru/kontakty#0, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0"
+    },
+    {
+      "id": "q07",
+      "category": "question",
+      "lang": "ru",
+      "text": "Для чего подходит коробка FEFCO 330?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "обув",
+          "сувенир",
+          "подар"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/pizza-qutusu-fefco-426#0, /ru/gofroupakovka/#0, /ru/bukmeli-qutu-fefco-406#0"
+    },
+    {
+      "id": "q08",
+      "category": "question",
+      "lang": "ru",
+      "text": "Что такое октобин и для чего он нужен?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "тяж[её]л",
+          "гранулир",
+          "порошк",
+          "сыпуч"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/oktobin#0, /ru/gofroupakovka/#0, /ru/kompaniya#2, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0"
+    },
+    {
+      "id": "q09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая общая производственная площадь фабрики?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "9\\s?000\\s*(м|кв)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kompaniya#1, /ru/kompaniya#2, /ru/klientam#0, /ru/uslugi#0, /ru/zavershenie-stroitelstva-zavoda#0, /ru/dogovory-na-postavku#0"
+    },
+    {
+      "id": "q10",
+      "category": "question",
+      "lang": "ru",
+      "text": "В каком году основана компания FLAZER?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2018"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kompaniya#0, /ru/kompaniya#2, /ru/#0, /ru/klientam#0, /ru/qapaqli-qutu-fefco-330#0, /ru/zavershenie-stroitelstva-zavoda#0"
+    },
+    {
+      "id": "q11",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как у вас происходит оплата заказа?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "сч[её]т",
+          "перевод",
+          "AZN",
+          "предоплат"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/klientam#0, /ru/uslugi#0, /ru/kompaniya#1, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0"
+    },
+    {
+      "id": "q12",
+      "category": "question",
+      "lang": "ru",
+      "text": "Есть ли у вас коробки для перевозки бутылок?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "427",
+          "471"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/pizza-qutusu-fefco-426#0, /ru/oktobin#0, /ru/toyuq-mehsullari-ucun-qab#0"
+    },
+    {
+      "id": "q13",
+      "category": "question",
+      "lang": "az",
+      "text": "Ofisin telefon nömrəsi nədir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "209\\s?11\\s?87"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/kontakty#0, /#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0"
+    },
+    {
+      "id": "q14",
+      "category": "question",
+      "lang": "az",
+      "text": "Hansı növ büzməli karton istehsal edirsiniz?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "(üç|3)",
+          "(beş|5)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/gofrokarton#0, /kompaniya#2, /#0, /gofroupakovka/#0, /oktobin#0, /toyuq-mehsullari-ucun-qab#0"
+    },
+    {
+      "id": "q15",
+      "category": "question",
+      "lang": "az",
+      "text": "Quş əti üçün qabın xüsusiyyətləri nədir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "hidrofob",
+          "havalandırma"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/toyuq-mehsullari-ucun-qab#0, /kompaniya#1, /klientam#0, /uslugi#0, /gofroupakovka/#0, /#0"
+    },
+    {
+      "id": "q16",
+      "category": "question",
+      "lang": "az",
+      "text": "Pizza qutusu hansı FEFCO koduna uyğundur?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "426"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/pizza-qutusu-fefco-426#0, /ovoshchnoy-lotok-usilennyy#0, /sirniyyat-qutusu-davamli#0, /sirniyyat-qutusu-qenaetli#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "q17",
+      "category": "question",
+      "lang": "az",
+      "text": "Şirkətin baş direktoru kimdir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Quliyev",
+          "Kuliyev"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/kompaniya#0, /kompaniya#2, /kontakty#0, /klientam#0, /novosti/#0, /postavshchikam#0"
+    },
+    {
+      "id": "q18",
+      "category": "question",
+      "lang": "az",
+      "text": "Məhsullarınızı hara çatdırırsınız?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Azərbaycan",
+          "region",
+          "bölgə"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Azərbaycan | region | bölgə",
+      "reply": "/produktsiya/#0, /#0, /bukmeli-qutu-fefco-406#0, /toyuq-mehsullari-ucun-qab#0, /oktobin#0, /pizza-qutusu-fefco-426#0"
+    },
+    {
+      "id": "q19",
+      "category": "question",
+      "lang": "az",
+      "text": "Sifarişi necə vermək olar?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "müraciət",
+          "forma",
+          "zəng"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/klientam#0, /postavshchikam#0, /#0, /kompaniya#1, /kompaniya#0, /bukmeli-qutu-fefco-406#0"
+    },
+    {
+      "id": "q20",
+      "category": "question",
+      "lang": "az",
+      "text": "Gofroaqreqatınız hansı sürətlə işləyir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150\\s*m"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/kompaniya#2, /#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0"
+    }
+  ]
+}

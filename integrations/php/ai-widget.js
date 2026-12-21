@@ -22,7 +22,27 @@
   var darkColor = cfg.darkColor || readAttr('data-dark') || '#1B1E23';
   var position = (cfg.position || readAttr('data-position') || 'right').toLowerCase() === 'left' ? 'left' : 'right';
   var headerTitle = cfg.title || readAttr('data-title') || 'Flazer Products';
-  var STORAGE_KEY = 'flazer_ai_widget_history_v2';
+  var STORAGE_KEY = 'flazer_ai_widget_chat_v3';
+  var REOPEN_KEY = 'flazer_ai_widget_reopen';
+
+  // Тексты этапа 1: пометка об AI, ошибки и обрывы связи (RU/AZ обязательно).
+  var EXTRA_COPY = {
+    ru: { aiNotice: 'Вы общаетесь с AI-помощником', stopped: '(ответ остановлен)', connectionLost: 'Связь прервалась — ответ получен не полностью. Отправьте вопрос ещё раз.', errorGeneric: 'Не удалось получить ответ. Попробуйте ещё раз.', opening: 'Открываю страницу…' },
+    az: { aiNotice: 'Siz AI köməkçi ilə danışırsınız', stopped: '(cavab dayandırıldı)', connectionLost: 'Əlaqə kəsildi — cavab tam alınmadı. Sualı yenidən göndərin.', errorGeneric: 'Cavab almaq mümkün olmadı. Yenidən cəhd edin.', opening: 'Səhifə açılır…' },
+    en: { aiNotice: 'You are chatting with an AI assistant', stopped: '(answer stopped)', connectionLost: 'Connection lost — the answer is incomplete. Please send your question again.', errorGeneric: 'Could not get an answer. Please try again.', opening: 'Opening the page…' },
+    tr: { aiNotice: 'Bir AI asistanıyla konuşuyorsunuz', stopped: '(yanıt durduruldu)', connectionLost: 'Bağlantı kesildi — yanıt tamamlanmadı. Lütfen sorunuzu tekrar gönderin.', errorGeneric: 'Yanıt alınamadı. Lütfen tekrar deneyin.', opening: 'Sayfa açılıyor…' },
+  };
+
+  // «Открыть раздел»: только http(s)-страницы этого же сайта (www. не учитывается).
+  function isSameSiteUrl(raw) {
+    try {
+      var u = new URL(raw, window.location.href);
+      var strip = function (h) { return h.replace(/^www\./i, '').toLowerCase(); };
+      return /^https?:$/.test(u.protocol) && strip(u.hostname) === strip(window.location.hostname);
+    } catch (e) {
+      return false;
+    }
+  }
 
   function detectLang() {
     var forced = cfg.lang || readAttr('data-lang');
@@ -155,7 +175,7 @@
 
   function renderMarkdown(text) {
     var safe = escapeHtml(text);
-    safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/(?!\/)[^\s)]*)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     return safe
       .split(/\n{2,}/)
@@ -243,15 +263,27 @@
     var pttChunks = [];
     var pttRecording = false;
 
+    // Диалог переживает переход между страницами: conversation_id (история на сервере) + сообщения для показа.
+    var conversationId = null;
+    var savedMessages = [];
     try {
-      var saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '[]');
-      if (Array.isArray(saved)) history = saved.slice(-16);
+      var saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        conversationId = typeof saved.conversationId === 'string' ? saved.conversationId : null;
+        savedMessages = Array.isArray(saved.messages) ? saved.messages.filter(function (m) { return m && typeof m.content === 'string'; }) : [];
+        history = savedMessages.map(function (m) { return { role: m.role, content: m.content, emotion: m.emotion }; }).slice(-16);
+      }
     } catch (e) {}
 
     function saveHistory() {
       try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-16)));
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ conversationId: conversationId, messages: savedMessages.slice(-40) }));
       } catch (e) {}
+    }
+    function rememberMessage(role, content, meta) {
+      meta = meta || {};
+      savedMessages.push({ role: role, content: content, emotion: meta.emotion, sources: meta.sources || [], detectedLang: meta.detectedLang, leadCard: meta.leadCard || null });
+      saveHistory();
     }
 
     var host = document.createElement('div');
@@ -350,7 +382,7 @@
       '      <div class="mark">F</div>',
       '      <div>',
       '        <div class="hdr-title" id="hdrTitle">' + escapeHtml(headerTitle) + '</div>',
-      '        <div class="hdr-sub"><span class="dot" id="hdrDot"></span><span>ElevenLabs AI</span></div>',
+      '        <div class="hdr-sub"><span class="dot" id="hdrDot"></span><span id="hdrSub">AI</span></div>',
       '      </div>',
       '    </div>',
       '    <div class="hdr-ctrls">',
@@ -427,6 +459,9 @@
     function c() {
       return COPY[uiLang] || COPY.ru;
     }
+    function x() {
+      return EXTRA_COPY[uiLang] || EXTRA_COPY.ru;
+    }
 
     function showToast(msg) {
       toastEl.textContent = msg;
@@ -471,6 +506,8 @@
       heroP.textContent = t.welcomeText;
       inp.placeholder = t.placeholder;
       bargeBtn.textContent = t.bargeIn;
+      var sub = shadow.getElementById('hdrSub');
+      if (sub) sub.textContent = x().aiNotice;
       autoBtn.textContent = autoSpeak ? t.autoOn : t.autoOff;
       autoBtn.classList.toggle('active', autoSpeak);
       setVoiceState(voiceState);
@@ -685,7 +722,7 @@
           voiceActive = false;
           if (sess.greeting) {
             history.push({ role: 'assistant', content: sess.greeting, emotion: 'warm' });
-            saveHistory();
+            rememberMessage('assistant', sess.greeting, { emotion: 'warm' });
             appendMessage('assistant', sess.greeting, { emotion: 'warm', detectedLang: uiLang });
             await speakViaTts(sess.greeting, 'warm', uiLang, false);
           }
@@ -755,12 +792,12 @@
           } else if (msg.type === 'user_transcript' && msg.user_transcription_event && msg.user_transcription_event.user_transcript) {
             var ut = msg.user_transcription_event.user_transcript;
             history.push({ role: 'user', content: ut });
-            saveHistory();
+            rememberMessage('user', ut);
             appendMessage('user', ut);
           } else if (msg.type === 'agent_response' && msg.agent_response_event && msg.agent_response_event.agent_response) {
             var at = msg.agent_response_event.agent_response;
             history.push({ role: 'assistant', content: at, emotion: 'warm' });
-            saveHistory();
+            rememberMessage('assistant', at, { emotion: 'warm' });
             appendMessage('assistant', at, { emotion: 'warm', detectedLang: uiLang });
           } else if (msg.type === 'audio' && msg.audio_event && msg.audio_event.audio_base_64) {
             playConvPcm(msg.audio_event.audio_base_64, sampleRate);
@@ -773,6 +810,14 @@
                 out = await (await fetch(apiUrl + '?action=catalog&q=' + encodeURIComponent(p.query || '') + '&lang=' + encodeURIComponent(p.lang || uiLang))).json();
               } else if (call.tool_name === 'get_company_contacts') {
                 out = await (await fetch(apiUrl + '?action=catalog&intent=contacts&lang=' + encodeURIComponent(p.lang || uiLang))).json();
+              } else if (call.tool_name === 'open_page') {
+                out = await (await fetch(apiUrl + '?action=resolve&url=' + encodeURIComponent(p.url || ''))).json();
+                if (out && out.ok && isSameSiteUrl(out.url)) {
+                  var vt = new URL(out.url, window.location.href);
+                  var vdest = window.location.origin + vt.pathname + vt.search + vt.hash;
+                  try { sessionStorage.setItem(REOPEN_KEY, '1'); } catch (e) {}
+                  setTimeout(function () { if (vdest !== window.location.href) window.location.assign(vdest); }, 1200);
+                }
               } else if (call.tool_name === 'submit_order_lead') {
                 out = await (await fetch(apiUrl + '?action=leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) })).json();
               }
@@ -800,7 +845,7 @@
       if (voiceActive && voiceMode === 'convai' && ws && ws.readyState === 1) {
         inp.value = '';
         history.push({ role: 'user', content: message });
-        saveHistory();
+        rememberMessage('user', message);
         appendMessage('user', message);
         interruptVoice();
         ws.send(JSON.stringify({ type: 'user_message', text: message }));
@@ -813,31 +858,114 @@
       sendBtn.innerHTML = ICON_STOP;
       inp.value = '';
       history.push({ role: 'user', content: message });
-      saveHistory();
+      rememberMessage('user', message);
       appendMessage('user', message);
 
+      // Пузырь ответа, который дописывается по мере прихода текста.
+      var pending = document.createElement('div');
+      pending.className = 'msg assistant';
+      var pendingBbl = document.createElement('div');
+      pendingBbl.className = 'bbl';
+      pendingBbl.textContent = '…';
+      pending.appendChild(pendingBbl);
+      chatEl.appendChild(pending);
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+
+      var answer = '';
+      var action = null;
+      var done = null;
+      var streamError = null;
+      var aborted = false;
       activeAbort = new AbortController();
       try {
-        var res = await fetch(apiUrl, {
+        var res = await fetch(apiUrl + '?stream=1', {
           method: 'POST',
           signal: activeAbort.signal,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: message, history: history.slice(-10), lang: uiLang }),
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ message: message, conversation_id: conversationId, lang: uiLang, stream: true }),
         });
-        var data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-        history.push({ role: 'assistant', content: data.reply, emotion: data.emotion });
-        saveHistory();
-        appendMessage('assistant', data.reply, data);
-        if (autoSpeak && data.reply) {
-          speakViaTts(data.ttsText || data.reply, data.emotion || 'warm', data.detectedLang || uiLang, Boolean(data.ttsText));
+        var ctype = res.headers.get('content-type') || '';
+        if (!res.ok || ctype.indexOf('text/event-stream') === -1) {
+          var errData = {};
+          try { errData = await res.json(); } catch (e) {}
+          throw new Error(errData.error || x().errorGeneric);
         }
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder();
+        var buf = '';
+        while (true) {
+          var step = await reader.read();
+          if (step.done) break;
+          buf += decoder.decode(step.value, { stream: true });
+          var idx;
+          while ((idx = buf.indexOf('\n\n')) !== -1) {
+            var raw = buf.slice(0, idx);
+            buf = buf.slice(idx + 2);
+            var ev = 'message';
+            var data = '';
+            raw.split('\n').forEach(function (line) {
+              if (line.indexOf('event:') === 0) ev = line.slice(6).trim();
+              else if (line.indexOf('data:') === 0) data += line.slice(5).trim();
+            });
+            if (!data) continue;
+            var payload;
+            try { payload = JSON.parse(data); } catch (e) { continue; }
+            if (ev === 'meta' && payload.conversationId) {
+              conversationId = payload.conversationId;
+              saveHistory();
+            } else if (ev === 'delta') {
+              answer += payload.text || '';
+              pendingBbl.innerHTML = renderMarkdown(answer);
+              bodyEl.scrollTop = bodyEl.scrollHeight;
+            } else if (ev === 'action') {
+              action = payload;
+            } else if (ev === 'done') {
+              done = payload;
+            } else if (ev === 'error') {
+              streamError = payload.message || x().errorGeneric;
+            }
+          }
+        }
+        if (!done && !streamError) streamError = x().connectionLost;
       } catch (err) {
-        if (err && err.name !== 'AbortError') showToast(err.message || 'Сервис временно недоступен');
+        if (err && err.name === 'AbortError') aborted = true;
+        else streamError = answer ? x().connectionLost : (err && err.message) || x().errorGeneric;
       } finally {
         busy = false;
         activeAbort = null;
         sendBtn.innerHTML = ICON_SEND;
+      }
+
+      pending.remove();
+      var finalText = (done && done.reply) || answer;
+      if (!finalText) {
+        if (streamError) {
+          appendMessage('assistant', streamError, {});
+          showToast(streamError);
+        }
+        return;
+      }
+      var shown = aborted ? finalText + '\n\n' + x().stopped : streamError ? finalText + '\n\n' + streamError : finalText;
+      var meta = done || {};
+      history.push({ role: 'assistant', content: finalText, emotion: meta.emotion });
+      appendMessage('assistant', shown, meta);
+      rememberMessage('assistant', shown, meta);
+      if (streamError) showToast(streamError);
+
+      if (action && action.type === 'open_page' && isSameSiteUrl(action.url)) {
+        showToast(x().opening);
+        try { sessionStorage.setItem(REOPEN_KEY, '1'); } catch (e) {}
+        var target = new URL(action.url, window.location.href);
+        // Ссылки ассистента строятся от PUBLIC_SITE_URL; открываем тот же путь на текущем домене.
+        var dest = window.location.origin + target.pathname + target.search + target.hash;
+        if (dest !== window.location.href) {
+          setTimeout(function () { window.location.assign(dest); }, 350);
+          return;
+        }
+      }
+
+      if (autoSpeak && finalText && !aborted) {
+        speakViaTts(meta.ttsText || finalText, meta.emotion || 'warm', meta.detectedLang || uiLang, Boolean(meta.ttsText));
       }
     }
 
@@ -928,7 +1056,10 @@
     });
     clrBtn.addEventListener('click', function () {
       interruptVoice();
+      if (activeAbort) activeAbort.abort();
       history = [];
+      savedMessages = [];
+      conversationId = null;
       saveHistory();
       chatEl.innerHTML = '';
     });
@@ -937,15 +1068,28 @@
     });
 
     // Restore prior session messages
-    history.forEach(function (m) {
-      if (m && m.content) appendMessage(m.role, m.content, { emotion: m.emotion });
+    savedMessages.forEach(function (m) {
+      if (m && m.content) appendMessage(m.role === 'user' ? 'user' : 'assistant', m.content, m.role === 'user' ? {} : m);
     });
     applyCopy();
+
+    // После перехода по просьбе посетителя открываем виджет снова с тем же диалогом.
+    try {
+      if (sessionStorage.getItem(REOPEN_KEY) === '1') {
+        sessionStorage.removeItem(REOPEN_KEY);
+        setOpen(true);
+      }
+    } catch (e) {}
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount, { once: true });
+  // Виджет не замедляет сайт: монтируется после загрузки страницы, в свободное время браузера.
+  function mountWhenIdle() {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(mount, { timeout: 2000 });
+    else setTimeout(mount, 200);
+  }
+  if (document.readyState === 'complete') {
+    mountWhenIdle();
   } else {
-    mount();
+    window.addEventListener('load', mountWhenIdle, { once: true });
   }
 })();

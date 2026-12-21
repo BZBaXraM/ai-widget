@@ -17,3 +17,7 @@ node_modules/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Stage 1: per-environment secrets (examples are committed)
+.env.test
+.env.production

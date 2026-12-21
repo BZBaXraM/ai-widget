@@ -1,4 +1,5 @@
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,10 @@ import { LeadStore } from './leads.mjs';
 import { generateSalesReply } from './sales-dialogue.mjs';
 import { VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { EMOTION_PROFILES, LANGUAGE_VOICE_PRESETS } from './voice-profile.mjs';
+import { LlmClient } from './llm.mjs';
+import { MemoryStore, createStore, isConversationId } from './store.mjs';
+import { ChatService, ChatError, hashClient } from './chat-service.mjs';
+import { t, normalizeLang } from './messages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -40,18 +45,34 @@ export class SlidingWindowLimiter {
   }
 }
 
-function getClientIp(req, trustProxy) {
+/**
+ * IP клиента. За прокси (TRUST_PROXY=true) берём X-Real-IP или КРАЙНЕЕ ПРАВОЕ значение X-Forwarded-For —
+ * его добавил наш прокси; левые значения клиент может подделать (CODE_REVIEW H4).
+ */
+export function getClientIp(req, trustProxy) {
   if (trustProxy) {
-    const xff = req.headers['x-forwarded-for'];
-    if (typeof xff === 'string' && xff.trim()) {
-      return xff.split(',')[0].trim();
-    }
     const realIp = req.headers['x-real-ip'];
     if (typeof realIp === 'string' && realIp.trim()) {
       return realIp.trim();
     }
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      const parts = xff.split(',').map((x) => x.trim()).filter(Boolean);
+      if (parts.length) return parts[parts.length - 1];
+    }
   }
   return req.socket?.remoteAddress || 'unknown';
+}
+
+function isLoopback(req) {
+  const a = String(req.socket?.remoteAddress || '');
+  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+
+function safeEqual(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
 }
 
 async function readBodyBuffer(req, maxBytes) {
@@ -89,15 +110,25 @@ async function pipeReadableStream(webStream, res) {
   }
   if (typeof webStream.getReader === 'function') {
     const reader = webStream.getReader();
+    // Клиент ушёл (barge-in) — прекращаем читать апстрим (CODE_REVIEW C1).
+    const onClose = () => {
+      if (!res.writableFinished) reader.cancel().catch(() => {});
+    };
+    res.on('close', onClose);
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        if (value) res.write(Buffer.from(value));
+        if (value && !res.destroyed) res.write(Buffer.from(value));
       }
     } finally {
-      reader.releaseLock();
-      res.end();
+      res.off('close', onClose);
+      try {
+        reader.releaseLock();
+      } catch {
+        /* reader already released */
+      }
+      if (!res.destroyed) res.end();
     }
     return;
   }
@@ -116,8 +147,12 @@ export function createAssistantApp({
   initialKnowledge = null,
   elevenlabsService = null,
   leadStore = null,
+  store = null,
+  llmClient = null,
 } = {}) {
   const cfg = config || loadConfig({ baseDir: __dirname });
+  const db = store || new MemoryStore({ utcOffsetHours: cfg.usageUtcOffsetHours ?? 4 });
+  const llm = llmClient || new LlmClient(cfg.llm || {});
   const limiter = new SlidingWindowLimiter(60_000);
   const startedAt = Date.now();
 
@@ -139,6 +174,8 @@ export function createAssistantApp({
   let crawlingPromise = null;
   let crawlTimer = null;
 
+  const chat = new ChatService({ cfg, store: db, llm, getKb: () => kb, leadStore: leads });
+
   function makeKb(knowledge) {
     return new SiteKnowledgeBase(knowledge, {
       companyName: cfg.companyName,
@@ -149,10 +186,31 @@ export function createAssistantApp({
     });
   }
 
+  /** База знаний: из PostgreSQL (если подключён), иначе из data/knowledge.json. */
   async function loadKnowledgeFromDisk() {
+    if (db.kind === 'postgres') {
+      try {
+        const fromDb = await db.loadKnowledge(cfg.publicSiteUrl);
+        if (fromDb) {
+          kb = makeKb(fromDb);
+          return fromDb;
+        }
+      } catch (err) {
+        console.warn(`Failed to load knowledge from database: ${err.message}`);
+      }
+    }
     try {
       const raw = await fs.readFile(dataPath, 'utf8');
       const parsed = JSON.parse(raw);
+      if (db.kind === 'postgres') {
+        // База пустая, а снимок есть — переносим его в базу, чтобы источники и фрагменты жили в PostgreSQL.
+        try {
+          const saved = await db.saveKnowledge({ ...parsed, publicUrl: cfg.publicSiteUrl });
+          console.log(`Imported knowledge.json into database: ${saved.pages} pages, ${saved.chunks} chunks.`);
+        } catch (err) {
+          console.warn(`Failed to import knowledge.json into database: ${err.message}`);
+        }
+      }
       kb = makeKb(parsed);
       return parsed;
     } catch {
@@ -173,6 +231,14 @@ export function createAssistantApp({
         excludePaths: cfg.crawlExcludePaths,
         defaultLang: cfg.defaultLang,
       });
+      // Страницы и фрагменты — в базу (sources/chunks); knowledge.json остаётся локальным снимком.
+      try {
+        const saved = await db.saveKnowledge(knowledge);
+        knowledge.chunks = (await db.loadKnowledge(cfg.publicSiteUrl))?.chunks || knowledge.chunks;
+        console.log(`Knowledge saved to ${db.kind}: ${saved.pages} pages, ${saved.chunks} chunks.`);
+      } catch (err) {
+        console.warn(`Failed to save knowledge to ${db.kind}: ${err.message}`);
+      }
       kb = makeKb(knowledge);
       return knowledge;
     })().finally(() => {
@@ -206,15 +272,28 @@ export function createAssistantApp({
     res.end(body);
   }
 
-  function checkAdminAuth(req, res) {
-    if (!cfg.adminToken) return true;
+  function hasAdminToken(req) {
+    if (!cfg.adminToken) return false;
     const authHeader = String(req.headers.authorization || '');
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const headerToken = String(req.headers['x-admin-token'] || '').trim();
-    if (bearer === cfg.adminToken || headerToken === cfg.adminToken) {
-      return true;
-    }
-    sendJson(req, res, 401, { error: 'Unauthorized: valid ADMIN_TOKEN required' });
+    return (bearer && safeEqual(bearer, cfg.adminToken)) || (headerToken && safeEqual(headerToken, cfg.adminToken));
+  }
+
+  /**
+   * Админ-маршруты (CODE_REVIEW C3). Токен задан — нужен токен.
+   * Токена нет — доступ только с этой же машины (127.0.0.1) и только вне рабочей среды.
+   */
+  function isAdmin(req) {
+    if (cfg.adminToken) return Boolean(hasAdminToken(req));
+    return cfg.appEnv !== 'production' && isLoopback(req) && !req.headers['x-forwarded-for'];
+  }
+
+  function checkAdminAuth(req, res) {
+    if (isAdmin(req)) return true;
+    sendJson(req, res, cfg.adminToken ? 401 : 403, {
+      error: cfg.adminToken ? 'Unauthorized: valid ADMIN_TOKEN required' : 'Admin routes are disabled: ADMIN_TOKEN is not configured',
+    });
     return false;
   }
 
@@ -238,6 +317,10 @@ export function createAssistantApp({
       voiceReady: Boolean(cfg.voiceEnabled && cfg.elevenlabsApiKey),
       brandName: cfg.brandName,
       headerBrand: cfg.headerBrand,
+      chunkCount: kb?.chunks?.length || 0,
+      llm: llm.describe(),
+      store: db.kind,
+      appEnv: cfg.appEnv,
     };
   }
 
@@ -253,6 +336,107 @@ export function createAssistantApp({
       res.end(data);
     } catch {
       sendJson(req, res, 404, { error: 'Not found' });
+    }
+  }
+
+  /**
+   * POST /api/chat
+   * Тело: { message, conversation_id?, lang?, stream? }  (+ для администратора: engine, model — для eval).
+   * Поток (Accept: text/event-stream или stream:true) — события meta, delta, action, done, error.
+   * Иначе — один JSON со всем ответом.
+   */
+  async function handleChat(req, res, url) {
+    const ip = getClientIp(req, cfg.trustProxy);
+    let body = {};
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      return sendJson(req, res, err.statusCode || 400, { error: err.message, code: 'bad_request' });
+    }
+    const lang = normalizeLang(body.lang, cfg.defaultLang);
+    const wantsStream =
+      body.stream === true || String(req.headers.accept || '').includes('text/event-stream') || url.searchParams.get('stream') === '1';
+
+    const admin = isAdmin(req);
+    // Администратор (eval) не ограничивается лимитом по IP; дневной потолок расхода действует для всех.
+    const rl = admin ? { allowed: true } : limiter.check(`chat:${ip}`, cfg.rateLimitChatRpm);
+    if (!rl.allowed) {
+      return sendJson(
+        req,
+        res,
+        429,
+        { error: t('rate_limited', lang, { sec: rl.retryAfterSec }), code: 'rate_limited', retryAfterSec: rl.retryAfterSec },
+        { 'Retry-After': String(rl.retryAfterSec) }
+      );
+    }
+
+    const overrides = admin
+      ? {
+          engine: body.engine === 'templates' ? 'templates' : undefined,
+          model: typeof body.model === 'string' && body.model.trim() ? body.model.trim().slice(0, 100) : undefined,
+        }
+      : {};
+
+    const controller = new AbortController();
+    const onClose = () => {
+      if (!res.writableFinished) controller.abort();
+    };
+    res.on('close', onClose);
+
+    const params = {
+      message: body.message,
+      conversationId: body.conversation_id || body.conversationId || null,
+      lang: body.lang || 'auto',
+      clientHash: hashClient(ip, cfg.clientHashSalt),
+      userAgent: req.headers['user-agent'] || null,
+      overrides,
+      signal: controller.signal,
+    };
+
+    if (!wantsStream) {
+      try {
+        const result = await chat.handle(params);
+        return sendJson(req, res, 200, result);
+      } catch (err) {
+        if (err instanceof ChatError) {
+          return sendJson(req, res, err.statusCode, { error: err.message, code: err.code, ...err.extra });
+        }
+        console.error(`[chat] ${err.stack || err.message}`);
+        return sendJson(req, res, 500, { error: t('server_error', lang), code: 'server_error' });
+      } finally {
+        res.off('close', onClose);
+      }
+    }
+
+    // --- Server-Sent Events ---
+    setCorsHeaders(req, res);
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.flushHeaders?.();
+    const send = (event, data) => {
+      if (res.destroyed || res.writableEnded) return;
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    const keepAlive = setInterval(() => {
+      if (!res.destroyed) res.write(': ping\n\n');
+    }, 15000);
+    try {
+      await chat.handle({ ...params, emit: send });
+    } catch (err) {
+      if (err instanceof ChatError) {
+        send('error', { code: err.code, message: err.message, ...err.extra });
+      } else {
+        console.error(`[chat] ${err.stack || err.message}`);
+        send('error', { code: 'server_error', message: t('server_error', lang) });
+      }
+    } finally {
+      clearInterval(keepAlive);
+      res.off('close', onClose);
+      if (!res.destroyed) res.end();
     }
   }
 
@@ -359,6 +543,19 @@ export function createAssistantApp({
           score: Number(score.toFixed(2)),
         })),
       });
+    }
+
+    // Проверка адреса для «открыть раздел» голосового агента: только страницы из базы знаний сайта.
+    if (req.method === 'GET' && url.pathname === '/api/resolve-page') {
+      let publicOrigin = null;
+      try {
+        publicOrigin = new URL(cfg.publicSiteUrl).origin;
+      } catch {
+        /* ignore */
+      }
+      const page = kb?.resolvePage(url.searchParams.get('url'), { publicOrigin }) || null;
+      if (!page) return sendJson(req, res, 404, { ok: false, error: 'Page is not part of this site' });
+      return sendJson(req, res, 200, { ok: true, url: page.url, title: page.h1 || page.title, lang: page.lang });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/voices') {
@@ -479,7 +676,7 @@ export function createAssistantApp({
         return sendJson(req, res, 403, { error: 'Voice synthesis is disabled' });
       }
       const ip = getClientIp(req, cfg.trustProxy);
-      const rl = limiter.check(`tts:${ip}`, Math.max(cfg.rateLimitChatRpm, 30));
+      const rl = limiter.check(`tts:${ip}`, cfg.rateLimitTtsRpm || 30);
       if (!rl.allowed) {
         return sendJson(
           req,
@@ -524,8 +721,13 @@ export function createAssistantApp({
         await pipeReadableStream(synth.stream, res);
         return;
       } catch (err) {
+        // Стрим уже начат — заголовки отправлены, второй writeHead уронил бы процесс (CODE_REVIEW C1).
+        if (res.headersSent) {
+          res.destroy(err);
+          return;
+        }
         const code = err.statusCode || 500;
-        return sendJson(req, res, code, { error: err.message || 'Voice synthesis failed' });
+        return sendJson(req, res, code, { error: code >= 500 ? 'Voice synthesis failed' : err.message });
       }
     }
 
@@ -584,44 +786,30 @@ export function createAssistantApp({
     }
 
     if (req.method === 'POST' && url.pathname === '/api/chat') {
-      const ip = getClientIp(req, cfg.trustProxy);
-      const rl = limiter.check(`chat:${ip}`, cfg.rateLimitChatRpm);
-      if (!rl.allowed) {
-        return sendJson(
-          req,
-          res,
-          429,
-          { error: 'Too many requests. Please slow down.' },
-          { 'Retry-After': String(rl.retryAfterSec) }
-        );
-      }
+      return handleChat(req, res, url);
+    }
 
+    if (req.method === 'GET' && url.pathname === '/api/admin/usage') {
+      if (!checkAdminAuth(req, res)) return;
       try {
-        const body = await readJsonBody(req);
-        const message = typeof body.message === 'string' ? body.message.trim() : '';
-        if (!message) {
-          return sendJson(req, res, 400, { error: 'Пустой вопрос' });
-        }
-        if (message.length > 2000) {
-          return sendJson(req, res, 400, { error: 'Слишком длинный вопрос (макс. 2000 символов)' });
-        }
-
-        const history = Array.isArray(body.history) ? body.history : [];
-        const result = await generateSalesReply({
-          message,
-          history,
-          preferredLang: body.lang || 'auto',
-          defaultLang: cfg.defaultLang,
-          kb,
-          leadStore: leads,
-          ttsModel: elService.getEffectiveTtsModel(),
+        const usage = await db.usageForDay(url.searchParams.get('day') || null);
+        return sendJson(req, res, 200, {
+          ...usage,
+          limits: { dailyTokenLimit: cfg.dailyTokenLimit || null, dailyBudgetUsd: cfg.dailyBudgetUsd || null },
+          store: db.kind,
         });
-
-        return sendJson(req, res, 200, result);
       } catch (err) {
-        const code = err.statusCode || 500;
-        return sendJson(req, res, code, { error: err.message || 'Internal error' });
+        return sendJson(req, res, 500, { error: err.message });
       }
+    }
+
+    if (req.method === 'GET' && url.pathname.startsWith('/api/admin/conversations/')) {
+      if (!checkAdminAuth(req, res)) return;
+      const id = decodeURIComponent(url.pathname.slice('/api/admin/conversations/'.length));
+      if (!isConversationId(id)) return sendJson(req, res, 400, { error: 'Invalid conversation id' });
+      const transcript = await db.getTranscript(id);
+      if (!transcript) return sendJson(req, res, 404, { error: 'Conversation not found' });
+      return sendJson(req, res, 200, transcript);
     }
 
     sendJson(req, res, 404, { error: 'Route not found' });
@@ -649,6 +837,9 @@ export function createAssistantApp({
     config: cfg,
     elevenlabs: elService,
     leads,
+    store: db,
+    llm,
+    chat,
     loadKnowledgeFromDisk,
     runCrawl,
     getStatusPayload,
@@ -659,7 +850,28 @@ export function createAssistantApp({
 
 async function start() {
   const cfg = loadConfig({ baseDir: __dirname });
-  const app = createAssistantApp({ config: cfg });
+
+  // Рабочая среда без ADMIN_TOKEN не запускается: иначе заявки и журнал были бы открыты (задача 11).
+  if (cfg.appEnv === 'production' && !cfg.adminToken) {
+    console.error('APP_ENV=production requires ADMIN_TOKEN. Refusing to start.');
+    process.exit(1);
+  }
+  if (cfg.appEnv === 'production' && !cfg.databaseUrl) {
+    console.warn('APP_ENV=production without DATABASE_URL: dialogues and the LLM journal are kept in memory only.');
+  }
+
+  process.on('unhandledRejection', (reason) => {
+    console.error(`[unhandledRejection] ${reason?.stack || reason}`);
+  });
+
+  let store;
+  try {
+    store = await createStore({ databaseUrl: cfg.databaseUrl, utcOffsetHours: cfg.usageUtcOffsetHours });
+  } catch (err) {
+    console.error(`Database connection failed: ${err.message}`);
+    process.exit(1);
+  }
+  const app = createAssistantApp({ config: cfg, store });
 
   const existing = await app.loadKnowledgeFromDisk();
   if (existing) {
@@ -684,12 +896,21 @@ async function start() {
     console.log(
       `ElevenLabs: key=${cfg.elevenlabsApiKey ? 'OK' : 'MISSING'} | voice=${cfg.elevenlabsVoiceId} | TTS=${cfg.elevenlabsTtsModel} | STT=${cfg.elevenlabsSttModel}`
     );
+    const l = app.llm.describe();
+    console.log(
+      `Text LLM: ${l.enabled ? `${l.provider} fast=${l.modelFast} strong=${l.modelStrong}${l.modelFallback ? ` fallback=${l.modelFallback}` : ''}` : 'NOT CONFIGURED (templates only)'} | store=${store.kind} | env=${cfg.appEnv}`
+    );
   });
 
   const shutdown = (sig) => {
     console.log(`Received ${sig}, shutting down gracefully...`);
     app.stopAutoCrawlSchedule();
-    app.server.close(() => process.exit(0));
+    app.server.close(() => {
+      store
+        .close()
+        .catch(() => {})
+        .finally(() => process.exit(0));
+    });
     setTimeout(() => process.exit(1), 5000).unref();
   };
   process.on('SIGINT', () => shutdown('SIGINT'));

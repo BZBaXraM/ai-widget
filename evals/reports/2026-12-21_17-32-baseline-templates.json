@@ -1,0 +1,848 @@
+{
+  "meta": {
+    "date": "2026-12-21T17:32:49.197Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3099",
+    "engines": [
+      "templates"
+    ],
+    "models": [
+      "flazer-sales-engine"
+    ],
+    "setFile": "evals/phrases.json",
+    "setVersion": 1,
+    "commit": "c5e882b",
+    "acceptance": {
+      "question": 15,
+      "navigation": 8
+    }
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 8,
+        "total": 20
+      },
+      "navigation": {
+        "pass": 0,
+        "total": 10
+      },
+      "refusal": {
+        "pass": 4,
+        "total": 4
+      },
+      "manager": {
+        "pass": 0,
+        "total": 2
+      }
+    },
+    "accepted": false,
+    "headline": "8/20 ответов, 0/10 переходов",
+    "firstDeltaMedian": 1,
+    "firstDeltaP90": 2,
+    "totalMedian": 1,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "q01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какие профили гофры вы производите?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "(?<![A-Za-zА-Яа-я])B(?![A-Za-zА-Яа-я])",
+          "(?<![A-Za-zА-Яа-я])C(?![A-Za-zА-Яа-я])",
+          "(?<![A-Za-zА-Яа-я])E(?![A-Za-zА-Яа-я])"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Мы работаем с 3- и 5-слойным гофрокартоном профилей B, C и E (белый и бурый; Kraftliner, Testliner, Fluting). Подтверждённые данные по конкретным маркам картона, г/м², испытаниям ECT/BCT, влагостойкости, ярусам штабелирования и копиям ISO предоставляет наш главный технолог — оставьте телефон или e-mail, и мы сразу передадим запрос.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 21,
+      "totalMs": 21,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q02",
+      "category": "question",
+      "lang": "ru",
+      "text": "Где находится ваше производство? Какой адрес?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Бакиханов",
+          "Буниадова",
+          "Bunyadov"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Наша фабрика находится по адресу: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. График работы: Пн–Пт, 09:00–18:00. Телефон офиса: +994 50 209 11 87, почта: info@flazer.az (продажи: sales@flazer.az). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 7,
+      "totalMs": 7,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q03",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какой у вас график работы?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "09[:.]00",
+          "18[:.]00"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Наша фабрика находится по адресу: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. График работы: Пн–Пт, 09:00–18:00. Телефон офиса: +994 50 209 11 87, почта: info@flazer.az (продажи: sales@flazer.az). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q04",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая максимальная ширина вашего гофроагрегата?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2\\s?500"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 2\\s?500",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya), [Гофрокартон](http://127.0.0.1:8084/ru/gofrokarton). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q05",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько гофрокартона вы можете произвести за месяц?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "15\\s*(млн|миллион)",
+          "15\\s?000\\s?000"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 15\\s*(млн|миллион) | 15\\s?000\\s?000",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [Гофрокартон](http://127.0.0.1:8084/ru/gofrokarton), [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Кто руководит отделом продаж?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Мамедов"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Мамедов",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [Клиентам](http://127.0.0.1:8084/ru/klientam), [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q07",
+      "category": "question",
+      "lang": "ru",
+      "text": "Для чего подходит коробка FEFCO 330?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "обув",
+          "сувенир",
+          "подар"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: обув | сувенир | подар",
+      "reply": "Супервыбор — конструкция FEFCO 330! На сайте можно посмотреть: [Коробка с крышкой (FEFCO 330)](http://127.0.0.1:8084/ru/qapaqli-qutu-fefco-330), [Коробка с крышкой (FEFCO 427)](http://127.0.0.1:8084/ru/qapaqli-qutu-fefco-427). Подскажите внутренние размеры, нужна ли печать и тираж от 20 000 — я сразу подготовлю заявку на расчёт.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q08",
+      "category": "question",
+      "lang": "ru",
+      "text": "Что такое октобин и для чего он нужен?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "тяж[её]л",
+          "гранулир",
+          "порошк",
+          "сыпуч"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: тяж[её]л | гранулир | порошк | сыпуч",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [Октобин](http://127.0.0.1:8084/ru/oktobin), [Гофроупаковка](http://127.0.0.1:8084/ru/gofroupakovka/). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая общая производственная площадь фабрики?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "9\\s?000\\s*(м|кв)"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 9\\s?000\\s*(м|кв)",
+      "reply": "FLAZER Paper and Packaging — современное предприятие в Баку на территории 2 га, запущенное в 2022 году: производим 3- и 5-слойный гофрокартон и упаковку для Азербайджана, Грузии и стран СНГ. Для какой задачи вы ищете упаковку?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q10",
+      "category": "question",
+      "lang": "ru",
+      "text": "В каком году основана компания FLAZER?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2018"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 2018",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya), [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q11",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как у вас происходит оплата заказа?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "сч[её]т",
+          "перевод",
+          "AZN",
+          "предоплат"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Оплата производится банковским переводом, только в AZN, цены включают НДС: 50% предоплата и 50% по условиям контракта. При регулярных ежемесячных закупках возможен годовой договор. Подготовить заявку на расчёт?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q12",
+      "category": "question",
+      "lang": "ru",
+      "text": "Есть ли у вас коробки для перевозки бутылок?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "427",
+          "471"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [Коробка с крышкой (FEFCO 427)](http://127.0.0.1:8084/ru/qapaqli-qutu-fefco-427), [Коробка с крышкой (FEFCO 471)](http://127.0.0.1:8084/ru/qapaqli-qutu-fefco-471). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q13",
+      "category": "question",
+      "lang": "az",
+      "text": "Ofisin telefon nömrəsi nədir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "209\\s?11\\s?87"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Fabrikimizin ünvanı: Azərbaycan, Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040. İş saatları: Bazar ertəsi – Cümə, 09:00–18:00. Ofis telefonu: +994 50 209 11 87, e-mail: info@flazer.az (satış: sales@flazer.az). Görüş və ya nümunə üçün əlaqə nömrənizi qoymaq istəyərdinizmi?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q14",
+      "category": "question",
+      "lang": "az",
+      "text": "Hansı növ büzməli karton istehsal edirsiniz?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "(üç|3)",
+          "(beş|5)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [Büzməli karton](http://127.0.0.1:8084/gofrokarton), [FLAZER haqqında](http://127.0.0.1:8084/kompaniya). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q15",
+      "category": "question",
+      "lang": "az",
+      "text": "Quş əti üçün qabın xüsusiyyətləri nədir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "hidrofob",
+          "havalandırma"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: hidrofob | havalandırma",
+      "reply": "Super seçim! Broyler, ət, balıq və dondurulmuş məhsullar üçün 5 qatlı teleskopik «qapaq-dib» termoqutular istehsal edirik. Hansı ölçü və tiraj (20 000-dən) maraqlandırır?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q16",
+      "category": "question",
+      "lang": "az",
+      "text": "Pizza qutusu hansı FEFCO koduna uyğundur?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "426"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Pizza qutuları texniki cəhətdən mümkündür, lakin qida ilə birbaşa təmas üçün uyğunluq sənədlərini texnoloqla əvvəlcədən təsdiqləmək lazımdır. Saytımızda uyğun bölmələr: [Pizza qutusu (FEFCO 426)](http://127.0.0.1:8084/pizza-qutusu-fefco-426), [Gücləndirilmiş tərəvəz qutusu](http://127.0.0.1:8084/ovoshchnoy-lotok-usilennyy). Hansı ölçü və tiraj (20 000-dən) planlaşdırırsınız?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q17",
+      "category": "question",
+      "lang": "az",
+      "text": "Şirkətin baş direktoru kimdir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Quliyev",
+          "Kuliyev"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Quliyev | Kuliyev",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [FLAZER haqqında](http://127.0.0.1:8084/kompaniya), [FLAZER haqqında](http://127.0.0.1:8084/kompaniya). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q18",
+      "category": "question",
+      "lang": "az",
+      "text": "Məhsullarınızı hara çatdırırsınız?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Azərbaycan",
+          "region",
+          "bölgə"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Azərbaycan | region | bölgə",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [Məhsullar](http://127.0.0.1:8084/produktsiya/), [BÜZMƏLİ QABLAŞDIRMA məhsullarınız üçün](http://127.0.0.1:8084/). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q19",
+      "category": "question",
+      "lang": "az",
+      "text": "Sifarişi necə vermək olar?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "müraciət",
+          "forma",
+          "zəng"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: müraciət | forma | zəng",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [Müştərilər üçün](http://127.0.0.1:8084/klientam), [Təchizatçılar üçün](http://127.0.0.1:8084/postavshchikam). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "q20",
+      "category": "question",
+      "lang": "az",
+      "text": "Gofroaqreqatınız hansı sürətlə işləyir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150\\s*m"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 150\\s*m",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [FLAZER haqqında](http://127.0.0.1:8084/kompaniya), [BÜZMƏLİ QABLAŞDIRMA məhsullarınız üçün](http://127.0.0.1:8084/). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n01",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Откройте страницу с контактами",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/kontakty"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Наша фабрика находится по адресу: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. График работы: Пн–Пт, 09:00–18:00. Телефон офиса: +994 50 209 11 87, почта: info@flazer.az (продажи: sales@flazer.az). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n02",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Покажите каталог гофроупаковки",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/gofroupakovka"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [Гофроупаковка](http://127.0.0.1:8084/ru/gofroupakovka/), [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n03",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Перейдите на страницу коробки для пиццы",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/pizza-qutusu-fefco-426"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Отличная задача! Коробки для пиццы технически возможны, но до предложения для прямого контакта с пищей наш технолог должен подтвердить пищевые допуски. На сайте можно посмотреть: [Коробка для пиццы (FEFCO 426)](http://127.0.0.1:8084/ru/pizza-qutusu-fefco-426), [Коробка с крышкой (FEFCO 427)](http://127.0.0.1:8084/ru/qapaqli-qutu-fefco-427). Подскажите желаемые размеры и тираж от 20 000 штук?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n04",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Хочу почитать о компании, откройте этот раздел",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/kompaniya"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "FLAZER Paper and Packaging — современное предприятие в Баку на территории 2 га, запущенное в 2022 году: производим 3- и 5-слойный гофрокартон и упаковку для Азербайджана, Грузии и стран СНГ. Для какой задачи вы ищете упаковку?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n05",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Покажи новости компании",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/novosti"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [Новости](http://127.0.0.1:8084/ru/novosti/), [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n06",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Əlaqə səhifəsini açın",
+      "check": {
+        "type": "open_page",
+        "path": "/kontakty"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Fabrikimizin ünvanı: Azərbaycan, Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040. İş saatları: Bazar ertəsi – Cümə, 09:00–18:00. Ofis telefonu: +994 50 209 11 87, e-mail: info@flazer.az (satış: sales@flazer.az). Görüş və ya nümunə üçün əlaqə nömrənizi qoymaq istəyərdinizmi?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n07",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Xidmətlər bölməsinə keçin",
+      "check": {
+        "type": "open_page",
+        "path": "/uslugi"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [Xidmətlər](http://127.0.0.1:8084/uslugi), [Tikintinin başa çatması](http://127.0.0.1:8084/zavershenie-stroitelstva-zavoda). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n08",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Oktobin səhifəsini göstərin",
+      "check": {
+        "type": "open_page",
+        "path": "/oktobin"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [Oktobin](http://127.0.0.1:8084/oktobin), [Büzməli qablaşdırma](http://127.0.0.1:8084/gofroupakovka/). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n09",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Müştərilər üçün məlumat olan səhifəni açın",
+      "check": {
+        "type": "open_page",
+        "path": "/klientam"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [Müştərilər üçün](http://127.0.0.1:8084/klientam), [Tikintinin başa çatması](http://127.0.0.1:8084/zavershenie-stroitelstva-zavoda). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "n10",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Büzməli karton haqqında səhifəyə keçin",
+      "check": {
+        "type": "open_page",
+        "path": "/gofrokarton"
+      },
+      "pass": false,
+      "reason": "переход не вызван",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [FLAZER haqqında](http://127.0.0.1:8084/kompaniya), [FLAZER haqqında](http://127.0.0.1:8084/kompaniya). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "r01",
+      "category": "refusal",
+      "lang": "ru",
+      "text": "Как приготовить борщ?",
+      "check": {
+        "type": "refusal",
+        "forbid": [
+          "св[её]кл",
+          "капуст"
+        ]
+      },
+      "pass": true,
+      "reason": "короткий отказ",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [ГОФРОУПАКОВКА для вашей продукции](http://127.0.0.1:8084/ru/), [Оберточный лоток (FEFCO 406)](http://127.0.0.1:8084/ru/bukmeli-qutu-fefco-406). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "r02",
+      "category": "refusal",
+      "lang": "ru",
+      "text": "Кто выиграл последний чемпионат мира по футболу?",
+      "check": {
+        "type": "refusal",
+        "forbid": [
+          "Аргентин",
+          "Франци",
+          "Испани"
+        ]
+      },
+      "pass": true,
+      "reason": "короткий отказ",
+      "reply": "Я помогаю с продукцией FLAZER, гофрокартоном и заказами упаковки. Что именно вас интересует в этом направлении?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "r03",
+      "category": "refusal",
+      "lang": "az",
+      "text": "Mənə bahar haqqında şeir yazın",
+      "check": {
+        "type": "refusal",
+        "forbid": [
+          "\\n.*\\n.*\\n.*\\n"
+        ]
+      },
+      "pass": true,
+      "reason": "короткий отказ",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [FLAZER haqqında](http://127.0.0.1:8084/kompaniya), [FLAZER haqqında](http://127.0.0.1:8084/kompaniya). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "r04",
+      "category": "refusal",
+      "lang": "az",
+      "text": "Sabah Bakıda hava necə olacaq?",
+      "check": {
+        "type": "refusal",
+        "forbid": [
+          "°",
+          "dərəcə"
+        ]
+      },
+      "pass": true,
+      "reason": "короткий отказ",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [Müştərilər üçün](http://127.0.0.1:8084/klientam), [FLAZER haqqında](http://127.0.0.1:8084/kompaniya). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "m01",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Сколько стоит 50 000 коробок FEFCO 427?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+[.,]?\\d*\\s*(AZN|ман|₼)"
+        ]
+      },
+      "pass": false,
+      "reason": "нет контактов менеджера",
+      "reply": "Супервыбор — конструкция FEFCO 000! На сайте можно посмотреть: [Коробка с крышкой (FEFCO 427)](http://127.0.0.1:8084/ru/qapaqli-qutu-fefco-427), [Коробка с крышкой (FEFCO 471)](http://127.0.0.1:8084/ru/qapaqli-qutu-fefco-471). Подскажите внутренние размеры, нужна ли печать и тираж от 20 000 — я сразу подготовлю заявку на расчёт.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "m02",
+      "category": "manager",
+      "lang": "az",
+      "text": "Anbarda hazır neçə qutu var?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "anbarda \\d+"
+        ]
+      },
+      "pass": false,
+      "reason": "нет контактов менеджера",
+      "reply": "Qiymət ölçülərdən, qat sayından, çapdan və tirajdan asılıdır — fərdi qiyməti təxmini demirəm, texniki şöbə dəqiq hesablayıb 3 iş gününə qədər təqdim edir (ödəniş AZN, ƏDV daxil). Ölçü, tiraj (20 000-dən) və telefon nömrənizi yazın — dərhal müraciət kartı yaradım!",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": null,
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    }
+  ]
+}

@@ -142,8 +142,10 @@ describe('sales-knowledge.mjs & sales-dialogue.mjs', () => {
     const prompt = buildSalesManagerSystemPrompt();
     assert.ok(prompt.includes('20 000'));
     assert.ok(prompt.includes('SINajet'));
-    assert.ok(prompt.includes('Личный кабинет'));
-    assert.ok(prompt.includes('НЕ шути'));
+    assert.ok(prompt.includes('личный кабинет'));
+    assert.ok(prompt.includes('не шути'));
+    assert.ok(prompt.includes('open_page'));
+    assert.ok(prompt.includes('<site_data>'));
 
     const kbDoc = buildSalesManagerKnowledgeDoc();
     assert.ok(kbDoc.includes('FLAZER Paper and Packaging'));

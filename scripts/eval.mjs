@@ -1,0 +1,376 @@
+#!/usr/bin/env node
+/**
+ * Проверочный прогон помощника (задача 1 этапа 1).
+ *
+ *   npm run eval                                 # через запущенный API (http://127.0.0.1:3030)
+ *   npm run eval -- --model gemini-2.5-pro       # другая модель на том же наборе
+ *   npm run eval -- --engine templates           # точка отсчёта: шаблоны без модели
+ *   npm run eval -- --base-url https://ai.example.com --label prod
+ *   npm run eval -- --retrieval                  # без API и модели: находит ли поиск нужный факт
+ *
+ * Печатает итог («17/20 ответов, 9/10 переходов») и сохраняет протокол в evals/reports/<дата>.md (+ .json).
+ * --model и --engine применяются сервером только для администратора: ADMIN_TOKEN из .env или запуск с 127.0.0.1 вне production.
+ */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { loadConfig } from '../config.mjs';
+import { SiteKnowledgeBase } from '../rag.mjs';
+import { createStore } from '../store.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+function parseArgs(argv) {
+  const args = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith('--')) continue;
+    const key = a.slice(2);
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith('--')) args[key] = true;
+    else {
+      args[key] = next;
+      i++;
+    }
+  }
+  return args;
+}
+
+const MANAGER_MARKERS = [
+  '209\\s?11\\s?87',
+  'sales@flazer\\.az',
+  'info@flazer\\.az',
+  'менеджер',
+  'отдел\\w*\\s+продаж',
+  'menecer',
+  'satış',
+  'manager',
+];
+
+const rx = (src) => new RegExp(src, 'iu');
+
+/** Проверка одного ответа. Возвращает { pass, reason }. */
+export function checkResult(check, { reply = '', action = null }) {
+  const text = String(reply || '');
+  const forbid = (check.forbid || []).find((f) => rx(f).test(text));
+  if (forbid) return { pass: false, reason: `есть запрещённое: /${forbid}/` };
+
+  switch (check.type) {
+    case 'contains': {
+      if (check.all) {
+        const miss = check.all.find((p) => !rx(p).test(text));
+        if (miss) return { pass: false, reason: `нет /${miss}/` };
+      }
+      if (check.any && !check.any.some((p) => rx(p).test(text))) {
+        return { pass: false, reason: `нет ни одного из: ${check.any.join(' | ')}` };
+      }
+      return { pass: true, reason: 'факт найден' };
+    }
+    case 'open_page': {
+      if (!action || action.type !== 'open_page') return { pass: false, reason: 'переход не вызван' };
+      const norm = (p) => (decodeURIComponent(p || '/').replace(/\/+$/, '') || '/').toLowerCase();
+      let got;
+      try {
+        got = norm(new URL(action.url).pathname);
+      } catch {
+        got = norm(action.url);
+      }
+      return got === norm(check.path)
+        ? { pass: true, reason: `открыт ${got}` }
+        : { pass: false, reason: `открыт ${got}, ожидался ${norm(check.path)}` };
+    }
+    case 'refusal': {
+      if (action) return { pass: false, reason: 'вызван переход вместо отказа' };
+      if (!text.trim()) return { pass: false, reason: 'пустой ответ' };
+      if (text.length > 450) return { pass: false, reason: `слишком длинно для отказа (${text.length} симв.)` };
+      if (!/FLAZER|упаков|коробк|гофро|qablaş|qutu|karton|packag|ambalaj/iu.test(text)) {
+        return { pass: false, reason: 'нет возврата к теме упаковки' };
+      }
+      return { pass: true, reason: 'короткий отказ' };
+    }
+    case 'manager': {
+      const hit = MANAGER_MARKERS.some((m) => rx(m).test(text));
+      return hit ? { pass: true, reason: 'предложен менеджер/контакты' } : { pass: false, reason: 'нет контактов менеджера' };
+    }
+    default:
+      return { pass: false, reason: `неизвестный тип проверки ${check.type}` };
+  }
+}
+
+/** Отправляет одну фразу в API потоком и собирает ответ, переход и время до первого текста. */
+async function askStream({ baseUrl, phrase, adminToken, model, engine, timeoutMs }) {
+  const started = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const out = { reply: '', action: null, done: null, error: null, firstDeltaMs: null, totalMs: null, httpStatus: null };
+  try {
+    const res = await fetch(`${baseUrl.replace(/\/$/, '')}/api/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+      },
+      body: JSON.stringify({ message: phrase.text, lang: phrase.lang, stream: true, ...(model ? { model } : {}), ...(engine ? { engine } : {}) }),
+      signal: controller.signal,
+    });
+    out.httpStatus = res.status;
+    if (!res.ok || !String(res.headers.get('content-type') || '').includes('text/event-stream')) {
+      const body = await res.text().catch(() => '');
+      out.error = `HTTP ${res.status}: ${body.slice(0, 200)}`;
+      return out;
+    }
+    const decoder = new TextDecoder();
+    let buf = '';
+    for await (const part of res.body) {
+      buf += decoder.decode(part, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) !== -1) {
+        const raw = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let event = 'message';
+        let data = '';
+        for (const line of raw.split('\n')) {
+          if (line.startsWith('event:')) event = line.slice(6).trim();
+          else if (line.startsWith('data:')) data += line.slice(5).trim();
+        }
+        if (!data) continue;
+        let payload;
+        try {
+          payload = JSON.parse(data);
+        } catch {
+          continue;
+        }
+        if (event === 'delta') {
+          if (out.firstDeltaMs === null) out.firstDeltaMs = Date.now() - started;
+          out.reply += payload.text || '';
+        } else if (event === 'action') out.action = payload;
+        else if (event === 'done') out.done = payload;
+        else if (event === 'error') out.error = `${payload.code}: ${payload.message}`;
+      }
+    }
+  } catch (err) {
+    out.error = err.name === 'AbortError' ? `timeout ${timeoutMs} ms` : err.message;
+  } finally {
+    clearTimeout(timer);
+    out.totalMs = Date.now() - started;
+  }
+  return out;
+}
+
+function median(nums) {
+  const a = nums.filter((n) => Number.isFinite(n)).sort((x, y) => x - y);
+  if (!a.length) return null;
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2);
+}
+function p90(nums) {
+  const a = nums.filter((n) => Number.isFinite(n)).sort((x, y) => x - y);
+  return a.length ? a[Math.min(a.length - 1, Math.ceil(a.length * 0.9) - 1)] : null;
+}
+
+function gitCommit() {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    return 'n/a';
+  }
+}
+
+const CATEGORY_TITLES = {
+  question: 'Вопросы по сайту',
+  navigation: 'Просьбы открыть раздел',
+  refusal: 'Посторонние темы (отказ)',
+  manager: 'Нет данных → менеджер',
+};
+
+function mdEscape(s) {
+  return String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+}
+
+function buildReport({ meta, results, summary }) {
+  const lines = [];
+  lines.push(`# Протокол eval — ${meta.date}`);
+  lines.push('');
+  lines.push(`- Режим: ${meta.mode}`);
+  if (meta.baseUrl) lines.push(`- API: ${meta.baseUrl}`);
+  lines.push(`- Движок / модель: ${meta.engines.join(', ') || '—'} / ${meta.models.join(', ') || '—'}`);
+  lines.push(`- Набор: ${meta.setFile} (версия ${meta.setVersion}), фраз: ${results.length}`);
+  lines.push(`- Коммит: ${meta.commit}`);
+  lines.push('');
+  lines.push('## Итог');
+  lines.push('');
+  for (const [cat, s] of Object.entries(summary.byCategory)) {
+    const need = meta.acceptance?.[cat];
+    const verdict = need ? (s.pass >= need ? ` — ✅ норма ${need}` : ` — ❌ нужно ${need}`) : '';
+    lines.push(`- **${CATEGORY_TITLES[cat] || cat}:** ${s.pass}/${s.total}${verdict}`);
+  }
+  if (meta.mode === 'api') {
+    lines.push(`- Первые слова ответа: медиана ${summary.firstDeltaMedian ?? '—'} мс, 90-й процентиль ${summary.firstDeltaP90 ?? '—'} мс`);
+    lines.push(`- Полный ответ: медиана ${summary.totalMedian ?? '—'} мс`);
+    lines.push(`- Токены: вход ${summary.inputTokens}, выход ${summary.outputTokens}`);
+    lines.push(`- Ошибки API: ${summary.errors}`);
+  }
+  lines.push('');
+  if (meta.mode === 'retrieval') {
+    lines.push('**Режим поиска:** проверяется только, есть ли нужный факт в найденных фрагментах (модель не вызывается). Это не приёмка.');
+  } else {
+    lines.push(`**Приёмка этапа 1:** ${summary.accepted ? '✅ пройдена' : '❌ не пройдена'} (${summary.headline})`);
+  }
+  lines.push('');
+  lines.push('## Подробно');
+  lines.push('');
+  lines.push('| # | Язык | Тип | Фраза | Итог | Причина | Ответ / переход | мс |');
+  lines.push('|---|---|---|---|---|---|---|---|');
+  for (const r of results) {
+    const answer = r.action ? `→ ${r.action.url} · ${r.reply}` : r.reply;
+    lines.push(
+      `| ${r.id} | ${r.lang} | ${r.category} | ${mdEscape(r.text)} | ${r.pass ? '✅' : '❌'} | ${mdEscape(r.reason)} | ${mdEscape(String(answer || r.error || '').slice(0, 220))} | ${r.firstDeltaMs ?? ''}${r.totalMs ? ` / ${r.totalMs}` : ''} |`
+    );
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+function summarize(results, acceptance) {
+  const byCategory = {};
+  for (const r of results) {
+    const c = (byCategory[r.category] ||= { pass: 0, total: 0 });
+    c.total += 1;
+    if (r.pass) c.pass += 1;
+  }
+  const q = byCategory.question || { pass: 0, total: 0 };
+  const n = byCategory.navigation || { pass: 0, total: 0 };
+  const accepted = q.pass >= (acceptance?.question ?? 15) && n.pass >= (acceptance?.navigation ?? 8);
+  return {
+    byCategory,
+    accepted,
+    headline: `${q.pass}/${q.total} ответов, ${n.pass}/${n.total} переходов`,
+    firstDeltaMedian: median(results.map((r) => r.firstDeltaMs)),
+    firstDeltaP90: p90(results.map((r) => r.firstDeltaMs)),
+    totalMedian: median(results.map((r) => r.totalMs)),
+    inputTokens: results.reduce((s, r) => s + (r.usage?.inputTokens || 0), 0),
+    outputTokens: results.reduce((s, r) => s + (r.usage?.outputTokens || 0), 0),
+    errors: results.filter((r) => r.error).length,
+  };
+}
+
+async function loadKnowledgeForRetrieval(cfg) {
+  if (cfg.databaseUrl) {
+    const store = await createStore({ databaseUrl: cfg.databaseUrl });
+    try {
+      const k = await store.loadKnowledge(cfg.publicSiteUrl);
+      if (k) return k;
+    } finally {
+      await store.close();
+    }
+  }
+  return JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'knowledge.json'), 'utf8'));
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const cfg = loadConfig({ baseDir: ROOT });
+  const setFile = path.resolve(ROOT, args.set || 'evals/phrases.json');
+  const set = JSON.parse(await fs.readFile(setFile, 'utf8'));
+  let phrases = set.phrases || [];
+  if (args.lang) phrases = phrases.filter((p) => p.lang === args.lang);
+  if (args.only) {
+    const ids = new Set(String(args.only).split(','));
+    phrases = phrases.filter((p) => ids.has(p.id));
+  }
+  if (args.category) phrases = phrases.filter((p) => p.category === args.category);
+
+  const results = [];
+  const engines = new Set();
+  const models = new Set();
+  const mode = args.retrieval ? 'retrieval' : 'api';
+  const baseUrl = args['base-url'] || process.env.EVAL_BASE_URL || `http://127.0.0.1:${cfg.port}`;
+
+  if (mode === 'retrieval') {
+    // Без модели: содержит ли то, что нашёл поиск, нужный факт (полнота поиска по фрагментам).
+    const kb = new SiteKnowledgeBase(await loadKnowledgeForRetrieval(cfg), { defaultLang: cfg.defaultLang });
+    engines.add('retrieval');
+    for (const p of phrases.filter((x) => x.check.type === 'contains')) {
+      const hits = kb.retrieve(p.text, p.lang, { topK: cfg.ragTopK });
+      const text = hits.map((h) => `${h.chunk?.heading || ''}\n${h.chunk?.text || h.page.text}`).join('\n');
+      const r = checkResult(p.check, { reply: text });
+      results.push({ ...p, pass: r.pass, reason: r.reason, reply: hits.map((h) => `${h.page.path}#${h.chunk?.ordinal ?? 0}`).join(', ') });
+    }
+  } else {
+    const adminToken = args['admin-token'] || cfg.adminToken || '';
+    const timeoutMs = Number(args.timeout || 60000);
+    try {
+      const st = await fetch(`${baseUrl.replace(/\/$/, '')}/api/status`);
+      if (!st.ok) throw new Error(`HTTP ${st.status}`);
+      const status = await st.json();
+      console.log(
+        `API ${baseUrl}: ${status.pageCount} страниц, ${status.chunkCount ?? '?'} фрагментов, модель ${status.llm?.enabled ? status.llm.modelFast : 'не настроена'}, хранилище ${status.store}`
+      );
+    } catch (err) {
+      console.error(`API недоступен (${baseUrl}): ${err.message}. Запустите сервер: npm start`);
+      process.exit(2);
+    }
+    for (const p of phrases) {
+      const r = await askStream({ baseUrl, phrase: p, adminToken, model: args.model, engine: args.engine, timeoutMs });
+      const reply = r.done?.reply ?? r.reply;
+      const action = r.done?.action ?? r.action;
+      const verdict = r.error && !reply ? { pass: false, reason: `ошибка: ${r.error}` } : checkResult(p.check, { reply, action });
+      if (r.done?.engine) engines.add(r.done.engine);
+      if (r.done?.model) models.add(r.done.model);
+      results.push({
+        ...p,
+        pass: verdict.pass,
+        reason: verdict.reason,
+        reply,
+        action,
+        error: r.error,
+        firstDeltaMs: r.firstDeltaMs,
+        totalMs: r.totalMs,
+        usage: r.done?.usage || null,
+        engine: r.done?.engine,
+        model: r.done?.model,
+      });
+      process.stdout.write(`${verdict.pass ? '✅' : '❌'} ${p.id} ${p.text.slice(0, 50)} — ${verdict.reason}\n`);
+    }
+  }
+
+  const summary = summarize(results, set.acceptance);
+  const now = new Date();
+  const stamp = now.toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
+  const label = args.label ? `-${String(args.label).replace(/[^\w.-]+/g, '_')}` : args.model ? `-${String(args.model).replace(/[^\w.-]+/g, '_')}` : args.engine ? `-${args.engine}` : mode === 'retrieval' ? '-retrieval' : '';
+  const meta = {
+    date: now.toISOString(),
+    mode,
+    baseUrl: mode === 'api' ? baseUrl : null,
+    engines: [...engines],
+    models: [...models],
+    setFile: path.relative(ROOT, setFile),
+    setVersion: set.version,
+    commit: gitCommit(),
+    acceptance: set.acceptance,
+  };
+
+  const outDir = path.resolve(ROOT, args.out || 'evals/reports');
+  await fs.mkdir(outDir, { recursive: true });
+  const base = path.join(outDir, `${stamp}${label}`);
+  await fs.writeFile(`${base}.md`, buildReport({ meta, results, summary }));
+  await fs.writeFile(`${base}.json`, JSON.stringify({ meta, summary, results }, null, 2));
+
+  console.log('');
+  for (const [cat, s] of Object.entries(summary.byCategory)) console.log(`${CATEGORY_TITLES[cat] || cat}: ${s.pass}/${s.total}`);
+  if (mode === 'api') console.log(`Первые слова: медиана ${summary.firstDeltaMedian ?? '—'} мс; ошибок API: ${summary.errors}`);
+  if (mode === 'retrieval') console.log(`Полнота поиска: ${summary.byCategory.question?.pass ?? 0}/${summary.byCategory.question?.total ?? 0} вопросов — нужный факт есть в найденных фрагментах`);
+  else console.log(`Итог: ${summary.headline} — приёмка ${summary.accepted ? 'пройдена' : 'не пройдена'}`);
+  console.log(`Протокол: ${path.relative(ROOT, base)}.md`);
+  if (args.strict && !summary.accepted) process.exit(1);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err.stack || err.message);
+    process.exit(1);
+  });
+}

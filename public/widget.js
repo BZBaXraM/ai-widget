@@ -45,7 +45,7 @@
     const voiceAttr = userCfg.voice ?? readAttr('data-voice');
     const soundAttr = userCfg.sound ?? readAttr('data-sound');
 
-    const params = new URLSearchParams({ embed: '1', lang });
+    const params = new URLSearchParams({ embed: '1', lang, parent: window.location.origin });
     if (voiceAttr !== null && voiceAttr !== undefined) params.set('voice', String(voiceAttr));
     if (soundAttr !== null && soundAttr !== undefined) params.set('sound', String(soundAttr));
     if (userCfg.accentColor || readAttr('data-accent')) params.set('accent', initAccent);
@@ -53,6 +53,21 @@
     if (userCfg.title || readAttr('data-title')) params.set('title', initTitle);
 
     const iframeUrl = `${baseUrl}/?${params.toString()}`;
+    const assistantOrigin = new URL(baseUrl, window.location.href).origin;
+    const REOPEN_KEY = 'ai_widget_reopen';
+
+    // «Открыть раздел»: только http(s)-страницы этого же сайта (www. не учитывается) или доменов из allowedHosts.
+    function isAllowedNavigation(rawUrl) {
+      try {
+        const u = new URL(rawUrl, window.location.href);
+        if (!/^https?:$/.test(u.protocol)) return false;
+        const strip = (h) => h.replace(/^www\./i, '').toLowerCase();
+        const allowed = [window.location.hostname, ...(Array.isArray(userCfg.allowedHosts) ? userCfg.allowedHosts : [])].map(strip);
+        return allowed.includes(strip(u.hostname));
+      } catch {
+        return false;
+      }
+    }
 
     const host = document.createElement('div');
     host.id = 'ai-widget-host';
@@ -267,10 +282,18 @@
 
       if (frameLoaded && frame.contentWindow) {
         try {
-          frame.contentWindow.postMessage({ type: 'ai-widget:visibility', open: isOpen }, '*');
+          frame.contentWindow.postMessage({ type: 'ai-widget:visibility', open: isOpen }, assistantOrigin);
         } catch {}
       }
     }
+
+    // После перехода по просьбе посетителя открываем виджет снова — диалог восстановится из sessionStorage.
+    try {
+      if (sessionStorage.getItem(REOPEN_KEY) === '1') {
+        sessionStorage.removeItem(REOPEN_KEY);
+        setOpen(true);
+      }
+    } catch {}
 
     // Fetch public branding config so FAB matches server white-label settings automatically
     fetch(`${baseUrl}/api/config`)
@@ -310,8 +333,20 @@
     });
 
     window.addEventListener('message', (e) => {
+      // Принимаем сообщения только от нашего iframe (CODE_REVIEW L4).
+      if (e.origin !== assistantOrigin || e.source !== frame.contentWindow) return;
       const data = e.data;
       if (!data || typeof data !== 'object') return;
+      if (data.type === 'ai-widget:navigate') {
+        if (!isAllowedNavigation(data.url)) return;
+        try {
+          sessionStorage.setItem(REOPEN_KEY, '1');
+        } catch {}
+        const target = new URL(data.url, window.location.href);
+        if (target.href === window.location.href) return;
+        window.location.assign(target.href);
+        return;
+      }
       if (data.type === 'ai-widget:close' || data.type === 'flazer-ai-close') {
         setOpen(false);
       } else if (data.type === 'ai-widget:expand') {
@@ -326,9 +361,16 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount, { once: true });
+  // Виджет не мешает загрузке сайта: монтируется после load и в свободное время браузера;
+  // iframe с чатом загружается только при первом открытии.
+  function mountWhenIdle() {
+    const run = () => mount();
+    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 2000 });
+    else setTimeout(run, 200);
+  }
+  if (document.readyState === 'complete') {
+    mountWhenIdle();
   } else {
-    mount();
+    window.addEventListener('load', mountWhenIdle, { once: true });
   }
 })();

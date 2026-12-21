@@ -761,7 +761,7 @@
           <h1 class="brand-title" id="headerBrandTitle">Flazer Products</h1>
           <div class="status-line">
             <span id="statusDot" class="dot ok"></span>
-            <span id="statusText">ElevenLabs AI Sales Manager</span>
+            <span id="statusText">AI</span>
           </div>
         </div>
       </div>
@@ -917,6 +917,12 @@
             welcomeTitle: 'Здравствуйте! Добро пожаловать в FLAZER!',
             welcomeText: 'Говорите голосом или пишите текстом — я подберу упаковку, подскажу по тиражам от 20 000 и оформлю заявку.',
             placeholder: 'Задайте вопрос текстом или нажмите на микрофон…',
+            aiNotice: 'Вы общаетесь с AI-помощником',
+            stopped: '(ответ остановлен)',
+            connectionLost: 'Связь прервалась — ответ получен не полностью. Отправьте вопрос ещё раз.',
+            errorGeneric: 'Не удалось получить ответ. Попробуйте ещё раз.',
+            opening: 'Открываю страницу…',
+            cleared: 'Новый диалог',
             chips: [
               { label: 'Коробки для яблок / экспорта', q: 'Нужны коробки для яблок на экспорт' },
               { label: 'Минимальный тираж и образец', q: 'Какой минимальный тираж и можно ли получить образец?' },
@@ -941,6 +947,12 @@
             welcomeTitle: 'Salam! FLAZER-ə xoş gəlmisiniz!',
             welcomeText: 'Səslə danışın və ya yazın — qablaşdırma seçimində, 20 000-dən tirajlarda və müraciət kartında kömək edim.',
             placeholder: 'Sualınızı yazın və ya mikrofona basın…',
+            aiNotice: 'Siz AI köməkçi ilə danışırsınız',
+            stopped: '(cavab dayandırıldı)',
+            connectionLost: 'Əlaqə kəsildi — cavab tam alınmadı. Sualı yenidən göndərin.',
+            errorGeneric: 'Cavab almaq mümkün olmadı. Yenidən cəhd edin.',
+            opening: 'Səhifə açılır…',
+            cleared: 'Yeni söhbət',
             chips: [
               { label: 'İxrac üçün meyvə qutuları', q: 'İxrac üçün alma qutuları lazımdır' },
               { label: 'Minimum tiraj və nümunə', q: 'Minimum tiraj nə qədərdir və pulsuz nümunə varmı?' },
@@ -965,6 +977,12 @@
             welcomeTitle: 'Hello! Welcome to FLAZER!',
             welcomeText: 'Talk by voice or type below — I will recommend corrugated packaging, MOQ 20,000 terms, and create your quote card.',
             placeholder: 'Type your question or tap the mic…',
+            aiNotice: 'You are chatting with an AI assistant',
+            stopped: '(answer stopped)',
+            connectionLost: 'Connection lost — the answer is incomplete. Please send your question again.',
+            errorGeneric: 'Could not get an answer. Please try again.',
+            opening: 'Opening the page…',
+            cleared: 'New conversation',
             chips: [
               { label: 'Export fruit boxes', q: 'We need corrugated boxes for exporting apples' },
               { label: 'MOQ & free sample', q: 'What is the minimum order quantity and can we get a sample?' },
@@ -989,6 +1007,12 @@
             welcomeTitle: "Merhaba! FLAZER'e hoş geldiniz!",
             welcomeText: 'Sesli konuşun veya yazın — oluklu ambalaj seçimi, 20.000+ sipariş ve teklif kartı için hemen yardımcı olayım.',
             placeholder: 'Sorunuzu yazın veya mikrofona basın…',
+            aiNotice: 'Bir AI asistanıyla konuşuyorsunuz',
+            stopped: '(yanıt durduruldu)',
+            connectionLost: 'Bağlantı kesildi — yanıt tamamlanmadı. Lütfen sorunuzu tekrar gönderin.',
+            errorGeneric: 'Yanıt alınamadı. Lütfen tekrar deneyin.',
+            opening: 'Sayfa açılıyor…',
+            cleared: 'Yeni sohbet',
             chips: [
               { label: 'İhracat meyve kutuları', q: 'İhracat için elma kutuları arıyoruz' },
               { label: 'Minimum adet ve numune', q: 'Minimum sipariş adedi nedir, ücretsiz numune var mı?' },
@@ -1010,6 +1034,44 @@
         const isEmbed = urlParams.get('embed') === '1';
         const urlLang = (urlParams.get('lang') || '').toLowerCase();
         if (isEmbed) document.body.classList.add('embed-mode');
+
+        // Origin страницы сайта, в которую встроен iframe (передаёт widget.js). Только ей шлём postMessage.
+        const parentOrigin = (() => {
+          const raw = urlParams.get('parent') || (document.referrer ? new URL(document.referrer).origin : '');
+          try {
+            const o = new URL(raw).origin;
+            return /^https?:/.test(o) ? o : '';
+          } catch {
+            return '';
+          }
+        })();
+        function postToParent(msg) {
+          if (window.parent && window.parent !== window) window.parent.postMessage(msg, parentOrigin || '*');
+        }
+
+        // Диалог переживает переход между страницами сайта: conversation_id и сообщения — в sessionStorage.
+        const STORE_KEY = 'ai_widget_chat_v1';
+        let conversationId = null;
+        let savedMessages = [];
+        function saveChatState() {
+          try {
+            sessionStorage.setItem(STORE_KEY, JSON.stringify({ conversationId, messages: savedMessages.slice(-40) }));
+          } catch {
+            /* storage unavailable */
+          }
+        }
+        function loadChatState() {
+          try {
+            const raw = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
+            if (raw && typeof raw === 'object') {
+              conversationId = typeof raw.conversationId === 'string' ? raw.conversationId : null;
+              savedMessages = Array.isArray(raw.messages) ? raw.messages.filter((m) => m && typeof m.content === 'string') : [];
+            }
+          } catch {
+            conversationId = null;
+            savedMessages = [];
+          }
+        }
 
         const headerBrandTitle = document.getElementById('headerBrandTitle');
         const statusDot = document.getElementById('statusDot');
@@ -1112,7 +1174,7 @@
 
         function renderMarkdown(text) {
           let safe = escapeHtml(text);
-          safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+          safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/(?!\/)[^\s)]*)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
           safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
           return safe
             .split(/\n{2,}/)
@@ -1130,6 +1192,10 @@
         function formatNow() {
           const d = new Date();
           return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function updateStatusLine() {
+          statusText.textContent = getCopy().aiNotice;
         }
 
         function updateSoundIcon() {
@@ -1161,6 +1227,7 @@
           welcomeText.textContent = c.welcomeText;
           inputBox.placeholder = c.placeholder;
           bargeInBtn.textContent = c.bargeIn;
+          updateStatusLine();
           updateAutoSpeakUi();
           updateVoiceStateUi(voiceClient.state);
           renderSuggestions();
@@ -1324,6 +1391,7 @@
             showToast(msg);
             soundFx.playError();
           },
+          onNavigate: (action) => openSitePage(action),
         });
 
         async function toggleLiveVoice() {
@@ -1384,56 +1452,143 @@
 
           history.push({ role: 'user', content: message });
           appendMessage('user', message);
+          savedMessages.push({ role: 'user', content: message });
+          saveChatState();
 
           const pending = document.createElement('div');
           pending.className = 'msg assistant';
           pending.innerHTML = `<div class="bubble"><span class="typing-dots"><span></span><span></span><span></span></span></div>`;
           chatWrap.appendChild(pending);
           chatScroll.scrollTop = chatScroll.scrollHeight;
+          const pendingBubble = pending.querySelector('.bubble');
 
+          let answerText = '';
+          let action = null;
+          let done = null;
+          let streamError = null;
+          let aborted = false;
           activeAbort = new AbortController();
+
+          const renderPartial = () => {
+            pendingBubble.innerHTML = renderMarkdown(answerText);
+            chatScroll.scrollTop = chatScroll.scrollHeight;
+          };
+
           try {
             const res = await fetch('/api/chat', {
               method: 'POST',
               signal: activeAbort.signal,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                message,
-                history: history.slice(-10),
-                lang: langSelect.value,
-              }),
+              headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+              body: JSON.stringify({ message, conversation_id: conversationId, lang: langSelect.value, stream: true }),
             });
-            const data = await res.json();
-            pending.remove();
-            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-
-            if (data.detectedLang && ['ru', 'az', 'en', 'tr'].includes(data.detectedLang) && langSelect.value === 'auto') {
-              uiLang = data.detectedLang;
-              applyCopy();
+            const ctype = res.headers.get('content-type') || '';
+            if (!res.ok || !ctype.includes('text/event-stream')) {
+              const data = await res.json().catch(() => ({}));
+              if (data.conversationId) conversationId = data.conversationId;
+              throw new Error(data.error || getCopy().errorGeneric);
             }
-
-            history.push({ role: 'assistant', content: data.reply, emotion: data.emotion });
-            appendMessage('assistant', data.reply, data);
-            if (data.followUpChips) renderSuggestions(data.followUpChips);
-            soundFx.playReceive();
-
-            if (autoSpeak && data.reply) {
-              voiceClient.speakText(data.ttsText || data.reply, {
-                emotion: data.emotion || 'warm',
-                lang: data.detectedLang || uiLang,
-                skipNormalization: Boolean(data.ttsText),
-              });
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = '';
+            while (true) {
+              const { done: finished, value } = await reader.read();
+              if (finished) break;
+              buf += decoder.decode(value, { stream: true });
+              let idx;
+              while ((idx = buf.indexOf('\n\n')) !== -1) {
+                const raw = buf.slice(0, idx);
+                buf = buf.slice(idx + 2);
+                let event = 'message';
+                let data = '';
+                for (const line of raw.split('\n')) {
+                  if (line.startsWith('event:')) event = line.slice(6).trim();
+                  else if (line.startsWith('data:')) data += line.slice(5).trim();
+                }
+                if (!data) continue;
+                let payload;
+                try {
+                  payload = JSON.parse(data);
+                } catch {
+                  continue;
+                }
+                if (event === 'meta' && payload.conversationId) {
+                  conversationId = payload.conversationId;
+                  saveChatState();
+                } else if (event === 'delta') {
+                  answerText += payload.text || '';
+                  renderPartial();
+                } else if (event === 'action') {
+                  action = payload;
+                } else if (event === 'done') {
+                  done = payload;
+                } else if (event === 'error') {
+                  streamError = payload.message || getCopy().errorGeneric;
+                }
+              }
             }
+            if (!done && !streamError) streamError = getCopy().connectionLost;
           } catch (err) {
-            pending.remove();
-            if (err?.name !== 'AbortError') {
-              showToast(err.message || 'Ошибка ответа');
-              soundFx.playError();
-            }
+            if (err?.name === 'AbortError') aborted = true;
+            else streamError = answerText ? getCopy().connectionLost : err.message || getCopy().errorGeneric;
           } finally {
             busy = false;
             activeAbort = null;
             sendBtn.innerHTML = ICONS.send;
+          }
+
+          pending.remove();
+          const finalText = (done && done.reply) || answerText;
+          if (!finalText && streamError) {
+            showToast(streamError);
+            soundFx.playError();
+            appendMessage('assistant', streamError);
+            return;
+          }
+          if (!finalText && aborted) return;
+
+          const shown = aborted ? `${finalText}\n\n${getCopy().stopped}` : streamError ? `${finalText}\n\n${streamError}` : finalText;
+          const meta = done || {};
+          if (meta.detectedLang && ['ru', 'az', 'en', 'tr'].includes(meta.detectedLang) && langSelect.value === 'auto') {
+            uiLang = meta.detectedLang;
+            applyCopy();
+          }
+          history.push({ role: 'assistant', content: finalText, emotion: meta.emotion });
+          appendMessage('assistant', shown, meta);
+          savedMessages.push({
+            role: 'assistant',
+            content: shown,
+            sources: meta.sources || [],
+            emotion: meta.emotion,
+            detectedLang: meta.detectedLang,
+            leadCard: meta.leadCard || null,
+          });
+          saveChatState();
+          if (meta.followUpChips && meta.followUpChips.length) renderSuggestions(meta.followUpChips);
+          soundFx.playReceive();
+          if (streamError) showToast(streamError);
+
+          if (action && action.type === 'open_page' && action.url) {
+            openSitePage(action);
+            return;
+          }
+
+          if (autoSpeak && finalText && !aborted) {
+            voiceClient.speakText(meta.ttsText || finalText, {
+              emotion: meta.emotion || 'warm',
+              lang: meta.detectedLang || uiLang,
+              skipNormalization: Boolean(meta.ttsText),
+            });
+          }
+        }
+
+        /** «Открыть раздел»: во встроенном режиме страницу открывает widget.js на сайте, иначе — новая вкладка. */
+        function openSitePage(action) {
+          showToast(getCopy().opening);
+          saveChatState();
+          if (isEmbed && window.parent !== window) {
+            postToParent({ type: 'ai-widget:navigate', url: action.url });
+          } else {
+            window.open(action.url, '_blank', 'noopener');
           }
         }
 
@@ -1592,20 +1747,24 @@
 
         clearBtn.addEventListener('click', () => {
           voiceClient.interrupt();
+          if (activeAbort) activeAbort.abort();
           history = [];
+          conversationId = null;
+          savedMessages = [];
+          saveChatState();
           chatWrap.innerHTML = '';
-          showToast('Чат очищен');
+          showToast(getCopy().cleared);
         });
 
         expandBtn.addEventListener('click', () => {
           isExpanded = !isExpanded;
           expandBtn.innerHTML = isExpanded ? ICONS.collapse : ICONS.expand;
-          window.parent?.postMessage({ type: 'ai-widget:expand', expanded: isExpanded }, '*');
+          postToParent({ type: 'ai-widget:expand', expanded: isExpanded });
         });
 
         embedCloseBtn.addEventListener('click', () => {
           voiceClient.stop();
-          window.parent?.postMessage({ type: 'ai-widget:close' }, '*');
+          postToParent({ type: 'ai-widget:close' });
         });
 
         // Admin drawers (Pages & Leads)
@@ -1686,17 +1845,12 @@
             const res = await fetch('/api/status');
             const st = await res.json();
             if (st.headerBrand) headerBrandTitle.textContent = st.headerBrand;
-            if (st.hasApiKey) {
-              statusDot.className = 'dot ok';
-              const pagesPart = st.pageCount ? `${st.pageCount} стр. · ` : '';
-              statusText.textContent = `${pagesPart}ElevenLabs (${st.ttsModel} · ${st.sttModel})`;
-            } else {
-              statusDot.className = 'dot err';
-              statusText.textContent = 'Не задан ELEVENLABS_API_KEY в .env';
-            }
+            statusDot.className = st.ready ? 'dot ok' : 'dot err';
+            updateStatusLine();
+            statusText.title = `${st.pageCount || 0} pages · ${st.llm?.enabled ? st.llm.modelFast : 'templates'} · ${st.store || ''}`;
           } catch {
             statusDot.className = 'dot err';
-            statusText.textContent = 'Сервер недоступен';
+            statusText.textContent = getCopy().errorGeneric;
           }
         }
 
@@ -1729,6 +1883,11 @@
         }
         updateSoundIcon();
         applyCopy();
+        loadChatState();
+        for (const m of savedMessages) {
+          appendMessage(m.role === 'user' ? 'user' : 'assistant', m.content, m.role === 'user' ? {} : m);
+          history.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content });
+        }
         refreshStatus();
         loadVoices();
       })();

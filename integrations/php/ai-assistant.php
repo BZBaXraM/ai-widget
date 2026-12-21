@@ -8,7 +8,8 @@ declare(strict_types=1);
  *   GET  ?action=status       -> GET  /api/status (sanitized public payload)
  *   GET  ?action=config       -> GET  /api/config (white-label UI config)
  *   GET  ?action=catalog&q=.. -> GET  /api/catalog/search (public catalog search & verified contacts)
- *   POST                      -> POST /api/chat
+ *   GET  ?action=resolve&url= -> GET  /api/resolve-page (проверка адреса «открыть раздел» голосового агента)
+ *   POST [?stream=1]          -> POST /api/chat (JSON или потоковый ответ Server-Sent Events; conversation_id)
  *   POST ?action=session      -> POST /api/session (ElevenLabs ConvAI signed URL / live pipeline config)
  *   POST ?action=tts          -> POST /api/tts (ElevenLabs Streaming TTS audio/mpeg)
  *   POST ?action=transcribe   -> POST /api/transcribe (ElevenLabs Scribe v2 STT, JSON base64 or raw audio/*)
@@ -205,6 +206,14 @@ if ($method === 'GET') {
         exit;
     }
 
+    if ($action === 'resolve') {
+        $u = isset($_GET['url']) && is_string($_GET['url']) ? substr(trim($_GET['url']), 0, 500) : '';
+        $res = flazerProxyJson($upstreamBase . '/api/resolve-page?' . http_build_query(['url' => $u]), 'GET', null, 6);
+        http_response_code($res['ok'] ? 200 : ($res['status'] >= 400 ? $res['status'] : 502));
+        echo json_encode($res['data'] ?? ['ok' => false, 'error' => $res['error'] ?: 'Unavailable'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     http_response_code(400);
     echo json_encode(['error' => 'Unsupported action'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -302,17 +311,7 @@ if (!is_array($input)) {
     exit;
 }
 
-$message = isset($input['message']) && is_string($input['message']) ? trim($input['message']) : '';
-if ($message === '') {
-    http_response_code(400);
-    echo json_encode(['error' => 'Message is required'], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-if (mb_strlen($message, 'UTF-8') > 2000) {
-    http_response_code(400);
-    echo json_encode(['error' => 'Message is too long (max 2000 chars)'], JSON_UNESCAPED_UNICODE);
-    exit;
-}
+$message = isset($input['message']) && is_string($input['message']) ? $input['message'] : '';
 
 $allowedLangs = ['auto', 'az', 'ru', 'en', 'tr'];
 $lang = isset($input['lang']) && is_string($input['lang']) ? strtolower(trim($input['lang'])) : 'auto';
@@ -320,40 +319,105 @@ if (!in_array($lang, $allowedLangs, true)) {
     $lang = 'auto';
 }
 
-$history = [];
-if (isset($input['history']) && is_array($input['history'])) {
-    foreach (array_slice($input['history'], -12) as $turn) {
-        if (!is_array($turn)) {
-            continue;
-        }
-        $role = $turn['role'] ?? '';
-        $content = $turn['content'] ?? '';
-        if (in_array($role, ['user', 'assistant'], true) && is_string($content)) {
-            $trimmed = trim($content);
-            if ($trimmed !== '') {
-                $history[] = [
-                    'role' => $role,
-                    'content' => mb_substr($trimmed, 0, 2000, 'UTF-8'),
-                ];
-            }
-        }
-    }
-}
+// История диалога хранится на сервере ассистента по conversation_id; историю из браузера не передаём.
+$conversationId = isset($input['conversation_id']) && is_string($input['conversation_id'])
+    && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $input['conversation_id'])
+    ? strtolower($input['conversation_id']) : null;
 
+$wantsStream = (isset($_GET['stream']) && $_GET['stream'] === '1')
+    || (isset($input['stream']) && $input['stream'] === true)
+    || str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/event-stream');
+
+// Проверку пустого/длинного сообщения делает сервер ассистента — с сообщениями на языке посетителя.
 $payload = json_encode([
     'message' => $message,
-    'history' => $history,
+    'conversation_id' => $conversationId,
     'lang' => $lang,
+    'stream' => $wantsStream,
 ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+if ($wantsStream) {
+    flazerProxyChatStream($upstreamBase . '/api/chat', $payload ?: '{}', $timeout);
+    exit;
+}
 
 $res = flazerProxyJson($upstreamBase . '/api/chat', 'POST', $payload ?: '{}', $timeout);
 
 if (!$res['ok']) {
     http_response_code($res['status'] >= 400 ? $res['status'] : 502);
-    echo json_encode([
-        'error' => $res['error'] ?: 'Assistant service is temporarily unavailable',
-    ], JSON_UNESCAPED_UNICODE);
+    echo json_encode(
+        is_array($res['data']) && isset($res['data']['error'])
+            ? $res['data']
+            : ['error' => $res['error'] ?: 'Assistant service is temporarily unavailable'],
+        JSON_UNESCAPED_UNICODE
+    );
     exit;
 }
 
 echo json_encode($res['data'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+/**
+ * Потоковый ответ чата (Server-Sent Events): куски ответа сервера ассистента сразу уходят в браузер.
+ * Если посетитель закрыл соединение, запрос к ассистенту прерывается.
+ */
+function flazerProxyChatStream(string $url, string $jsonBody, int $timeout): void
+{
+    @ini_set('zlib.output_compression', '0');
+    @ini_set('output_buffering', '0');
+    @ini_set('implicit_flush', '1');
+    if (function_exists('apache_setenv')) {
+        @apache_setenv('no-gzip', '1');
+    }
+    while (ob_get_level() > 0) {
+        @ob_end_flush();
+    }
+    ignore_user_abort(false);
+
+    $status = 0;
+    $contentType = '';
+    $started = false;
+
+    $ch = curl_init($url);
+    $headers = ['Content-Type: application/json; charset=UTF-8', 'Accept: text/event-stream'];
+    if (!empty($_SERVER['REMOTE_ADDR'])) {
+        $headers[] = 'X-Forwarded-For: ' . $_SERVER['REMOTE_ADDR'];
+    }
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $jsonBody,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => max($timeout, 60),
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_HEADERFUNCTION => function ($ch, string $line) use (&$status, &$contentType): int {
+            if (preg_match('~^HTTP/\S+\s+(\d{3})~', $line, $m)) {
+                $status = (int)$m[1];
+            } elseif (stripos($line, 'Content-Type:') === 0) {
+                $contentType = trim(substr($line, 13));
+            }
+            return strlen($line);
+        },
+        CURLOPT_WRITEFUNCTION => function ($ch, string $chunk) use (&$status, &$contentType, &$started): int {
+            if (!$started) {
+                $started = true;
+                http_response_code($status > 0 ? $status : 502);
+                header('Content-Type: ' . ($contentType !== '' ? $contentType : 'application/json; charset=UTF-8'));
+                header('Cache-Control: no-store, no-transform');
+                header('X-Accel-Buffering: no');
+            }
+            echo $chunk;
+            @flush();
+            return connection_aborted() ? 0 : strlen($chunk);
+        },
+    ]);
+
+    $ok = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+
+    if (!$started) {
+        header('Content-Type: application/json; charset=UTF-8');
+        http_response_code(502);
+        echo json_encode(['error' => 'Assistant service is temporarily unavailable', 'code' => 'upstream_unavailable', 'detail' => $ok === false ? $err : null], JSON_UNESCAPED_UNICODE);
+    }
+}

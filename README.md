@@ -1,6 +1,68 @@
 # FLAZER AI — Голосовой и текстовый AI-менеджер по продажам
 
-Автономный white-label голосовой ассистент и чат-виджет для **FLAZER Paper and Packaging** на **Bun / Node.js 20+** и **`@elevenlabs/elevenlabs-js`** (единый ключ `ELEVENLABS_API_KEY`, без отдельной БД). Подробная архитектура описана в [GEMINI.md](GEMINI.md), а чек-лист готовности по ТЗ — в [TZ_STATUS.md](TZ_STATUS.md).
+Автономный white-label голосовой ассистент и чат-виджет для **FLAZER Paper and Packaging** на **Bun / Node.js 20+**. Текстовый чат отвечает через языковую модель (OpenAI-совместимый API, по умолчанию Gemini) по фрагментам сайта; голос — **`@elevenlabs/elevenlabs-js`**. Диалоги, журнал запросов к модели и база знаний хранятся в **PostgreSQL**. Статус этапа 1 — в [STAGE1.md](STAGE1.md), голосовое ТЗ V2.0 — в [TZ_STATUS.md](TZ_STATUS.md).
+
+---
+
+## Этап 1: текстовый помощник — запуск, проверка, обновление материалов
+
+### Как устроен ответ
+
+1. Виджет отправляет `POST /api/chat` с `conversation_id` (история диалога хранится на сервере, браузер её не присылает).
+2. Сервер находит фрагменты сайта (BM25 по фрагментам 500–800 токенов) и вызывает модель через `llm.mjs`: неизменный системный промпт (`prompt.mjs` — правила продаж из `sales-knowledge.mjs`, описание `open_page`, карта сайта), история, фрагменты в `<site_data>`, вопрос.
+3. Модель может вызвать `open_page(url)`. Сервер пропускает только адреса страниц из базы знаний и отдаёт действие отдельным полем `action`; виджет открывает страницу и после перехода снова показывает тот же диалог.
+4. Ответ идёт потоком (Server-Sent Events: `meta`, `delta`, `action`, `done`, `error`). Каждый запрос к модели пишется в `llm_requests` (токены, время, ошибка).
+5. Шаблоны `sales-dialogue.mjs` остались страховкой: жалобы, контакт для заявки, модель не настроена или недоступна. Дневной потолок расхода (`DAILY_TOKEN_LIMIT` / `DAILY_BUDGET_USD`) — сообщение посетителю на его языке без обращения к модели.
+
+### Локально
+
+```bash
+cp .env.example .env          # заполните LLM_API_KEY (и при желании DATABASE_URL)
+npm install
+npm start                     # без DATABASE_URL всё хранится в памяти процесса
+npm test                      # модель подменяется, ключи не нужны
+```
+
+### Две среды — тестовая и рабочая (Docker, отдельные .env и базы)
+
+```bash
+cp .env.test.example .env.test                 # заполните пароли, ADMIN_TOKEN, LLM_API_KEY, адрес сайта
+npm run deploy:test                            # проект flazer-ai-test, порт 3031, своя PostgreSQL
+
+cp .env.production.example .env.production
+npm run deploy:prod                            # проект flazer-ai-prod, порт 3030, своя PostgreSQL
+```
+
+Миграции применяются при старте сервера; вручную — `npm run migrate` (по `DATABASE_URL`) или `npm run migrate:docker:test` / `migrate:docker:prod`. В рабочей среде (`APP_ENV=production`) сервер **не запускается без `ADMIN_TOKEN`**: без токена `GET /api/leads` отдавал бы заявки с телефонами любому посетителю. Сервис слушает только `127.0.0.1` — наружу его публикуют Nginx или PHP-прокси сайта (`TRUST_PROXY=true`).
+
+### Проверочный набор (eval)
+
+```bash
+npm run eval                                   # через запущенный API → evals/reports/<дата>.md (+ .json)
+npm run eval -- --base-url http://127.0.0.1:3031 --label test
+npm run eval -- --model gemini-2.5-pro         # другая модель на том же наборе
+npm run eval -- --engine templates             # точка отсчёта: шаблоны без модели
+npm run eval -- --retrieval                    # без модели: находит ли поиск нужный факт
+```
+
+Набор — [evals/phrases.json](evals/phrases.json): 20 вопросов по сайту и 10 просьб открыть раздел (RU и AZ), 4 посторонних вопроса и 2 вопроса «нет данных → менеджер». Приёмка: не меньше 15/20 ответов и 8/10 переходов. `--model` и `--engine` сервер принимает только от администратора (`ADMIN_TOKEN` из `.env` или запуск с `127.0.0.1` вне production).
+
+### Расход и журнал
+
+```bash
+npm run usage                                  # расход за сегодня (сутки по Баку)
+npm run usage -- --day 2026-12-21
+npm run usage -- --conversation <uuid>         # полный диалог с запросами к модели
+```
+
+То же по HTTP (админ): `GET /api/admin/usage?day=YYYY-MM-DD`, `GET /api/admin/conversations/<uuid>`.
+
+### Как обновить материалы сайта
+
+1. Переобойти сайт: `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:3030/api/crawl` (или `AUTO_CRAWL_INTERVAL_HOURS=24`). Страницы и фрагменты сохраняются в PostgreSQL (`sources`, `chunks`) с датой сбора; `data/knowledge.json` остаётся локальным снимком.
+2. Проверить результат: `GET /api/status` (`pageCount`, `chunkCount`, `crawledAt`) и `GET /api/pages?lang=ru` с тем же токеном.
+3. Прогнать `npm run eval` и сравнить протокол с предыдущим в `evals/reports/`.
+4. Если изменились контакты или условия продаж — поправить `sales-knowledge.mjs`; голосовому агенту — `npm run sync-agent`.
 
 ---
 
@@ -314,7 +376,7 @@ cp widget.config.example.json widget.config.json
 3. **Лимит размера тела запроса для голосовых сообщений.**
    - Nginx: `client_max_body_size 12m;`
    - PHP (при использовании PHP-прокси): убедитесь, что `post_max_size >= 16M` и `memory_limit >= 128M`.
-4. **Защита админских эндпоинтов.** Задайте `ADMIN_TOKEN` в `.env` и закройте `/api/crawl`, `/api/pages`, `/api/agent/sync`, `/api/qa/preview` и `GET /api/leads` на уровне Nginx.
+4. **Защита админских эндпоинтов.** Задайте `ADMIN_TOKEN` в `.env` (в `APP_ENV=production` без него сервер не стартует) и закройте `/api/crawl`, `/api/pages`, `/api/agent/sync`, `/api/qa/preview`, `/api/admin/*` и `GET /api/leads` на уровне Nginx.
 5. **Точный rate-limiting за прокси.** Если перед Node.js стоит Nginx или PHP-прокси, установите `TRUST_PROXY=true`, чтобы лимиты считались по реальному IP посетителя, а не по `127.0.0.1`.
 
 ---
@@ -327,7 +389,10 @@ cp widget.config.example.json widget.config.json
 | `GET /api/status` | Публичный | Состояние базы знаний, наличие `ELEVENLABS_API_KEY`, выбранный голос/модель и режим работы |
 | `GET /api/config` | Публичный | Безопасная white-label конфигурация для фронтенда (без секретов) |
 | `POST /api/session` | Публичный (rate-limited) | Инициализация голосовой сессии (ConvAI signed WebSocket URL или live-конвейер Scribe + Streaming TTS) |
-| `POST /api/chat` | Публичный (rate-limited) | Вопрос в чат: `{"message":"...","history":[...],"lang":"auto"}` → `{reply, emotion, ttsText, sources, leadCard, followUpChips}` |
+| `POST /api/chat` | Публичный (rate-limited) | Вопрос в чат: `{"message":"...","conversation_id":"<uuid>|null","lang":"az","stream":true}`. Поток SSE: `meta {conversationId}`, `delta {text}`, `action {type:"open_page",url,title}`, `done {reply, action, sources, model, usage, conversationId, ...}`, `error {code,message}`. Без `stream` — один JSON с теми же полями |
+| `GET /api/resolve-page?url=` | Публичный | Проверка адреса для «открыть раздел» голосового агента: только страницы из базы знаний |
+| `GET /api/admin/usage?day=` | Админ (`ADMIN_TOKEN`) | Расход модели за день: запросы, ошибки, токены, оценка стоимости, по моделям |
+| `GET /api/admin/conversations/<uuid>` | Админ (`ADMIN_TOKEN`) | Диалог целиком: сообщения и журнал запросов к модели |
 | `POST /api/transcribe` | Публичный (rate-limited) | Распознавание аудио через ElevenLabs Scribe v2 (JSON `{audioBase64,mimeType,lang}` или raw `audio/*`) |
 | `POST /api/tts` | Публичный (rate-limited) | Потоковый синтез речи ElevenLabs TTS с профилем эмоции и нормализацией произношения |
 | `GET /api/catalog/search` | Публичный | BM25/FEFCO-поиск по каталогу сайта (`?q=...&lang=...`) |
@@ -348,6 +413,7 @@ cp widget.config.example.json widget.config.json
 ```bash
 npm install           # или: bun install
 npm test              # или: bun run test        (node --test test/*.test.mjs)
+npm run eval          # проверочный набор этапа 1 → evals/reports/
 npm run crawl         # или: bun run crawl       (индексация сайта в data/knowledge.json)
 npm run sync-agent    # или: bun run sync-agent  (синхронизация ConvAI Agent в ElevenLabs)
 npm run qa:voices     # или: bun run qa:voices   (генерация образцов для слепого A/B/C-теста)

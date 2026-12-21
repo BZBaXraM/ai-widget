@@ -5,11 +5,13 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi
 
-COPY config.mjs crawler.mjs rag.mjs voice-profile.mjs sales-knowledge.mjs sales-dialogue.mjs leads.mjs elevenlabs-service.mjs server.mjs ./
+COPY *.mjs ./
 COPY public/ ./public/
 COPY scripts/ ./scripts/
+COPY migrations/ ./migrations/
+COPY evals/phrases.json ./evals/phrases.json
 
-RUN mkdir -p /app/data
+RUN mkdir -p /app/data /app/evals/reports
 
 ENV ASSISTANT_HOST=0.0.0.0 \
     ASSISTANT_PORT=3030 \
