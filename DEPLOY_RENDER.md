@@ -62,6 +62,10 @@ curl https://ai.bahram.site/api/health                 # {"ok":true,...}
 
 ## 5. Админ-маршруты
 
+**В браузере:** откройте https://ai.bahram.site/?admin=1. Появятся кнопки «База», «Заявки», «Краулинг», «Админ» и выбор голоса. При первом нажатии страница попросит `ADMIN_TOKEN`. Токен хранится только в этой вкладке и отправляется лишь на этот сервер. Кнопка «Админ» → «Выйти» удаляет его. Посетители без `?admin=1` этих кнопок не видят.
+
+**Из терминала:**
+
 ```sh
 export TOKEN=...   # ADMIN_TOKEN из Dashboard → Environment
 curl -H "Authorization: Bearer $TOKEN" https://ai.bahram.site/api/admin/usage   # токены и расходы за день

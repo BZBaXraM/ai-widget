@@ -734,6 +734,21 @@
       .page-card a { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); }
       .page-card .preview { color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.4; }
 
+      /* Админ-панель (база, заявки, краулинг, выбор голоса) — только в режиме администратора:
+         локально, по ссылке ?admin=1 или после ввода ADMIN_TOKEN. Посетители её не видят. */
+      body:not(.admin-mode) #inspectBtn,
+      body:not(.admin-mode) #leadsBtn,
+      body:not(.admin-mode) #crawlBtn,
+      body:not(.admin-mode) #adminBtn,
+      body:not(.admin-mode) #voiceSelect { display: none !important; }
+      .admin-form { display: grid; gap: 10px; }
+      .admin-form input {
+        font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--border);
+        border-radius: 10px; background: var(--bg); color: var(--ink);
+      }
+      .admin-form .row { display: flex; gap: 8px; justify-content: flex-end; }
+      .admin-form .hint { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
       /* Embed refinements */
       #embedCloseBtn, #expandBtn { display: none; }
       body.embed-mode #inspectBtn,
@@ -793,6 +808,7 @@
         <button id="inspectBtn" type="button" class="ctrl-btn">База</button>
         <button id="leadsBtn" type="button" class="ctrl-btn">Заявки</button>
         <button id="crawlBtn" type="button" class="ctrl-btn">Краулинг</button>
+        <button id="adminBtn" type="button" class="ctrl-btn" title="Токен администратора">Админ</button>
         <button id="expandBtn" type="button" class="icon-btn" title="Развернуть" aria-label="Expand"></button>
         <button id="clearBtn" type="button" class="icon-btn" title="Новый чат" aria-label="New chat"></button>
         <button id="embedCloseBtn" type="button" class="icon-btn" title="Закрыть" aria-label="Close"></button>
@@ -880,6 +896,25 @@
         <button id="closeLeadsBtn" type="button" class="ctrl-btn">Закрыть</button>
       </div>
       <div class="modal-body" id="leadsList">Загрузка…</div>
+    </dialog>
+
+    <dialog id="adminDialog">
+      <div class="modal-head">
+        <strong>Вход администратора</strong>
+        <button id="closeAdminBtn" type="button" class="ctrl-btn">Закрыть</button>
+      </div>
+      <form class="modal-body admin-form" id="adminForm" method="dialog">
+        <div class="hint">
+          ADMIN_TOKEN из настроек сервера (Render: flazer-ai → Environment). Токен хранится только в этой вкладке
+          браузера и отправляется лишь на этот сервер. Без него заявки, база и краулинг недоступны.
+        </div>
+        <input id="adminTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="ADMIN_TOKEN" />
+        <div class="hint" id="adminStatus"></div>
+        <div class="row">
+          <button id="adminLogoutBtn" type="button" class="ctrl-btn">Выйти</button>
+          <button id="adminSaveBtn" type="submit" class="ctrl-btn active">Сохранить</button>
+        </div>
+      </form>
     </dialog>
 
     <script src="/audio-engine.js"></script>
@@ -1108,6 +1143,22 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const isEmbed = urlParams.get('embed') === '1';
+
+        // Режим администратора. Токен — только в sessionStorage этой вкладки (не в URL и не в localStorage).
+        const ADMIN_TOKEN_KEY = 'ai_admin_token';
+        const ADMIN_MODE_KEY = 'ai_admin_mode';
+        const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        if (urlParams.get('admin') === '1') {
+          try { sessionStorage.setItem(ADMIN_MODE_KEY, '1'); } catch {}
+        }
+        const getAdminToken = () => {
+          try { return sessionStorage.getItem(ADMIN_TOKEN_KEY) || ''; } catch { return ''; }
+        };
+        const adminModeOn = () => {
+          if (isEmbed) return false;
+          try { return isLocalHost || Boolean(getAdminToken()) || sessionStorage.getItem(ADMIN_MODE_KEY) === '1'; } catch { return isLocalHost; }
+        };
+        if (adminModeOn()) document.body.classList.add('admin-mode');
         const urlLang = (urlParams.get('lang') || '').toLowerCase();
         if (isEmbed) document.body.classList.add('embed-mode');
 
@@ -1884,11 +1935,78 @@
           postToParent({ type: 'ai-widget:close' });
         });
 
+        // Запрос к админ-маршруту: с токеном, а при 401 — окно ввода токена.
+        const adminDialog = document.getElementById('adminDialog');
+        const adminForm = document.getElementById('adminForm');
+        const adminTokenInput = document.getElementById('adminTokenInput');
+        const adminStatus = document.getElementById('adminStatus');
+        let afterAdminLogin = null;
+
+        function openAdminDialog(message, retry) {
+          afterAdminLogin = retry || null;
+          adminStatus.textContent = message || (getAdminToken() ? 'Токен сохранён в этой вкладке.' : '');
+          adminTokenInput.value = '';
+          if (!adminDialog.open) adminDialog.showModal();
+          adminTokenInput.focus();
+        }
+
+        async function adminFetch(url, opts = {}) {
+          const token = getAdminToken();
+          const headers = { ...(opts.headers || {}) };
+          if (token) headers.Authorization = `Bearer ${token}`;
+          const res = await fetch(url, { ...opts, headers });
+          if (res.status === 401) {
+            try { sessionStorage.removeItem(ADMIN_TOKEN_KEY); } catch {}
+            const err = new Error('Нужен токен администратора');
+            err.needToken = true;
+            err.hadToken = Boolean(token);
+            throw err;
+          }
+          return res;
+        }
+
+        /** Выполнить админ-действие; если токена нет или он неверный — попросить его и повторить. */
+        async function withAdmin(action) {
+          try {
+            await action();
+          } catch (err) {
+            if (!err.needToken) throw err;
+            openAdminDialog(err.hadToken ? 'Токен не подошёл.' : 'Введите ADMIN_TOKEN, чтобы продолжить.', action);
+          }
+        }
+
+        adminForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const token = adminTokenInput.value.trim();
+          if (!token) return;
+          try { sessionStorage.setItem(ADMIN_TOKEN_KEY, token); } catch {}
+          document.body.classList.add('admin-mode');
+          adminDialog.close();
+          loadVoices();
+          const retry = afterAdminLogin;
+          afterAdminLogin = null;
+          if (retry) withAdmin(retry);
+        });
+        document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+          try {
+            sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+            sessionStorage.removeItem(ADMIN_MODE_KEY);
+          } catch {}
+          adminDialog.close();
+          if (!isLocalHost) document.body.classList.remove('admin-mode');
+          showToast('Вы вышли из режима администратора');
+        });
+        document.getElementById('closeAdminBtn').addEventListener('click', () => {
+          afterAdminLogin = null;
+          adminDialog.close();
+        });
+        document.getElementById('adminBtn').addEventListener('click', () => openAdminDialog());
+
         // Admin drawers (Pages & Leads)
         async function loadPages() {
           pagesList.textContent = 'Загрузка…';
           try {
-            const res = await fetch(`/api/pages?lang=${encodeURIComponent(pagesLangFilter.value)}`);
+            const res = await adminFetch(`/api/pages?lang=${encodeURIComponent(pagesLangFilter.value)}`);
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Error');
             if (!data.pages?.length) {
@@ -1902,6 +2020,10 @@
               )
               .join('');
           } catch (err) {
+            if (err.needToken) {
+              pagesDialog.close();
+              throw err;
+            }
             pagesList.textContent = err.message;
           }
         }
@@ -1909,7 +2031,7 @@
         async function loadLeads() {
           leadsList.textContent = 'Загрузка…';
           try {
-            const res = await fetch('/api/leads');
+            const res = await adminFetch('/api/leads');
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Error');
             if (!data.leads?.length) {
@@ -1923,39 +2045,49 @@
               )
               .join('');
           } catch (err) {
+            if (err.needToken) {
+              leadsDialog.close();
+              throw err;
+            }
             leadsList.textContent = err.message;
           }
         }
 
-        inspectBtn.addEventListener('click', () => {
-          pagesDialog.showModal();
-          loadPages();
-        });
-        pagesLangFilter.addEventListener('change', loadPages);
+        inspectBtn.addEventListener('click', () =>
+          withAdmin(async () => {
+            if (!pagesDialog.open) pagesDialog.showModal();
+            await loadPages();
+          })
+        );
+        pagesLangFilter.addEventListener('change', () => withAdmin(loadPages));
         closeDialogBtn.addEventListener('click', () => pagesDialog.close());
 
-        leadsBtn.addEventListener('click', () => {
-          leadsDialog.showModal();
-          loadLeads();
-        });
+        leadsBtn.addEventListener('click', () =>
+          withAdmin(async () => {
+            if (!leadsDialog.open) leadsDialog.showModal();
+            await loadLeads();
+          })
+        );
         closeLeadsBtn.addEventListener('click', () => leadsDialog.close());
 
-        crawlBtn.addEventListener('click', async () => {
+        async function runCrawl() {
           crawlBtn.disabled = true;
           crawlBtn.textContent = 'Краулинг…';
           try {
-            const res = await fetch('/api/crawl', { method: 'POST' });
+            const res = await adminFetch('/api/crawl', { method: 'POST' });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Ошибка краулинга');
             showToast(`Проиндексировано ${data.pageCount} стр.`);
             await refreshStatus();
           } catch (err) {
+            if (err.needToken) throw err;
             showToast(err.message);
           } finally {
             crawlBtn.disabled = false;
             crawlBtn.textContent = 'Краулинг';
           }
-        });
+        }
+        crawlBtn.addEventListener('click', () => withAdmin(runCrawl));
 
         async function refreshStatus() {
           try {
@@ -1972,9 +2104,10 @@
         }
 
         async function loadVoices() {
-          if (isEmbed) return;
+          // Список голосов — только администратору (/api/voices закрыт токеном); посетителю голос задаёт сервер.
+          if (isEmbed || !adminModeOn()) return;
           try {
-            const res = await fetch('/api/voices');
+            const res = await adminFetch('/api/voices');
             const data = await res.json();
             if (!res.ok || !Array.isArray(data.voices)) return;
             voiceSelect.innerHTML = '';
