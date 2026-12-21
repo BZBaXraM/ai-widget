@@ -16,6 +16,12 @@ const W = '(?<![\\p{L}\\p{N}])';
 const WE = '(?![\\p{L}\\p{N}])';
 const uRe = (body) => new RegExp(`${W}(?:${body})`, 'iu');
 const uReFull = (body) => new RegExp(`${W}(?:${body})${WE}`, 'iu');
+/**
+ * CODE_REVIEW H3: основы слов (stems) совпадают по началу слова, короткие слова (words) — только целиком.
+ * Иначе «alma» (яблоко) ловит «almaq» (купить), «ət» (мясо) — «ətraflı», «gül» — «gülümsəyirəm».
+ */
+const wordRe = (stems, words = '') =>
+  new RegExp(`${W}(?:${[stems && `(?:${stems})`, words && `(?:${words})${WE}`].filter(Boolean).join('|')})`, 'iu');
 
 const GREETING_RE =
   /^(привет|здравствуй(?:те)?|добрый\s+(?:день|вечер|утро)|salam|sabahınız\s+xeyir|axşamınız\s+xeyir|hello|hi|hey|good\s+(?:morning|afternoon|evening)|merhaba|selam|iyi\s+günler)[!.,?\s]*$/iu;
@@ -40,51 +46,135 @@ export function hasContactDetails(text) {
   return Boolean(extractPhone(text) || extractEmail(text));
 }
 
-const JOKE_RE = uRe(
-  'ха-?ха|хе-?хе|лол|шутк|анекдот|котик|кот\\s+влез|посмея|смешн|haha|hehe|lol|joke|funny|zarafat|gül|şaka|komik'
+const JOKE_RE = wordRe(
+  'ха-?ха|хе-?хе|шутк|анекдот|котик|кот\\s+влез|посмея|смешн|haha|hehe|joke|funny|zarafat|gülməl|şaka|komik',
+  'лол|lol|gülürəm|güldüm|güldürdü'
 );
 
 const DOUBT_RE = uRe(
   'сомнева|не\\s+знаю|боюсь|сложно\\s+выбр|помогите\\s+выбр|подскажите\\s+какую|не\\s+уверен|əmin\\s+deyil|bilmirəm|kömək\\s+edin|not\\s+sure|unsure|help\\s+me\\s+choose|emin\\s+değil|kararsız'
 );
 
-const OFFTOPIC_RE = uRe(
-  'погод|рецепт|футбол|политик|криптовалют|биткоин|стих|песн|переведи\\s+текст|напиши\\s+код|weather|bitcoin|recipe|football|politics|write\\s+code|hava\\s+durumu|futbol|siyaset'
+const OFFTOPIC_RE = wordRe(
+  'погод|рецепт|футбол|политик|криптовалют|биткоин|стихотвор|песн|переведи\\s+текст|напиши\\s+код|weather|bitcoin|recipe|football|politics|write\\s+code|hava\\s+durumu|futbol|siyaset',
+  'стих|стихи'
 );
 
 const NOT_PRODUCED_CAKE_RE = uRe('торт|кондитерск|пирожн|tort|şirniyyat|cake|pastry|pasta\\s+kutu');
 const NOT_PRODUCED_THIN_RE = uRe('однослойн|тонк(?:ая|ие)\\s+короб|подарочн.*тонк|birqat|nazik\\s+qutu|thin\\s+retail|tek\\s+katman');
 const NOT_PRODUCED_PALLET_RE = uRe('картонн\\p{L}*\\s+палет|karton\\s+palet|cardboard\\s+pallet');
 const NOT_PRODUCED_ROLL_RE = uRe('бумаг\\p{L}*\\s+в\\s+рулон|бобин|продаёте\\s+бумаг|rulon\\s+kağız|paper\\s+roll|rulo\\s+kağıt');
-const CABINET_RE = uRe(
-  'личный\\s+кабинет|отслеживан\\p{L}*\\s+видео|видео\\s+производств|şəxsi\\s+kabinet|personal\\s+account|portal|tracking\\s+video|müşteri\\s+paneli'
+const CABINET_RE = wordRe(
+  'личн\\p{L}*\\s+кабинет|отслеживан\\p{L}*\\s+видео|видео\\s+производств|şəxsi\\s+kabinet|personal\\s+account|tracking\\s+video|müşteri\\s+paneli|customer\\s+portal',
+  'portal'
 );
 
 const PIZZA_RE = uRe('пицц|pizza');
-const THERMO_MEAT_RE = uRe(
-  'бройлер|мяс|рыб|замороз|холодильн|морозильн|термокороб|broyler|ət|balıq|dondurul|soyuducu|meat|fish|frozen|broiler|thermo|et\\s+kutu|balık|donmuş|dondurulmuş'
+const THERMO_MEAT_RE = wordRe(
+  'бройлер|мяс|рыб|замороз|холодильн|морозильн|термокороб|broyler|balıq|dondurul|soyuducu|meat|fish|frozen|broiler|thermo|et\\s+kutu|balık|donmuş|toyuq|tavuk',
+  // «ət» (мясо) и «et» — только целым словом: иначе «Ətraflı məlumat» (подробности) уходит в термокоробки
+  'ət|əti|ətin|ətlə|et|eti'
 );
-const FRUIT_RE = uRe(
-  'яблок|помидор|фрукт|овощ|экспорт|alma|pomidor|meyvə|tərəvəz|ixrac|apple|tomato|fruit|vegetable|export|elma|domates|meyve|sebze|ihracat'
+const FRUIT_RE = wordRe(
+  'яблок|помидор|фрукт|овощ|экспорт|pomidor|meyvə|tərəvəz|ixrac|apple|tomato|fruit|vegetable|export|elma|domates|meyve|sebze|ihracat',
+  // «alma» (яблоко) — целым словом или с падежными окончаниями; «almaq/almak» (купить) сюда не попадает
+  'alma|almalar\\p{L}*|almanı|almaya|almanın|almadan'
 );
 const BOTTLE_RE = uRe('бутылк|вин[оа]|напитк|şüşə|şərab|içki|bottle|wine|beverage|şişe|şarap|içecek');
 const SHOE_TEXTILE_RE = uRe('обув|текстил|одежд|ayaqqabı|tekstil|shoe|textile|ayakkabı');
 const TILE_TECH_RE = uRe('техник|сантехник|кафел|плитк|стройматериал|texnika|kafel|metlax|appliance|tile|sanitary|seramik|fayans');
 
-const PRICE_RE = uRe('цен[аыу]|скольк\\p{L}*\\s+стои|прайс|стоимост|расч[ёе]т|qiymət|neçəyə|hesabla|price|cost|quote|pricing|fiyat|ücret|teklif');
+const PRICE_RE = wordRe('цен[аыуе]|скольк\\p{L}*\\s+сто[ия]|прайс|стоимост|расч[ёе]т|qiymət|neçəyə|hesabla|price|pricing|quote|fiyat|ücret|teklif|ne\\s+kadar',
+  'cost|costs|почём|почем'
+);
 const STOCK_RE = uRe('остатк|наличи[еи]|на\\s+склад|готовые\\s+короб|anbarda|mövcud|stock|inventory|in\\s+stock|stok');
-const MOQ_RE = uRe('минимальн\\p{L}*\\s+(?:тираж|заказ|парти)|тираж|от\\s+скольки|minimum|min\\s+order|moq|minimum\\s+sipariş');
+const MOQ_RE = wordRe(
+  'минимальн\\p{L}*\\s+(?:тираж|заказ|парти)|тираж|от\\s+скольки|minimum|min\\s+order|minimum\\s+sipariş|minimal\\s+tiraj',
+  'moq'
+);
 const SAMPLE_RE = uRe('образец|пробн|sinajet|синаджет|nümunə|sample|prototype|numune');
-const PRINT_RE = uRe('печат|логотип|qr|штрихкод|дизайн|клише|нож|высеч|çap|loqo|dizayn|klişe|print|logo|barcode|design|baskı|tasarım');
-const PAYMENT_RE = uRe('оплат|предоплат|валют|ндс|договор|контракт|безнал|ödəniş|ədv|müqavilə|azn|payment|prepayment|vat|contract|ödeme|kdv|sözleşme');
-const DELIVERY_RE = uRe('доставк|самовывоз|отгрузк|палет|фур[аыу]|склад|çatdırılma|özünü\\s+götürmə|palet|delivery|pickup|shipping|pallet|teslimat');
+const PRINT_RE = wordRe(
+  'печат|логотип|штрихкод|дизайн|клише|высеч|çap|loqo|dizayn|klişe|print|logo|barcode|design|baskı|tasarım',
+  'qr|нож|ножа|ножи'
+);
+const PAYMENT_RE = wordRe(
+  'оплат|предоплат|валют|договор|контракт|безнал|ödəniş|müqavilə|payment|prepayment|contract|ödeme|sözleşme',
+  'ндс|ədv|azn|manat|vat|kdv'
+);
+const DELIVERY_RE = wordRe(
+  'доставк|доставля|самовывоз|отгрузк|палет|склад|çatdırılma|çatdırırsınız|özünü\\s+götürmə|palet|delivery|deliver|pickup|shipping|pallet|teslimat',
+  'фура|фуры|фуру'
+);
 const LEADTIME_RE = uRe('срок|как\\s+быстро|сколько\\s+дней|недел|müddət|neçə\\s+gün|lead\\s+time|how\\s+long|teslim\\s+süresi');
 const CONTACTS_RE = uRe('контакт|телефон|позвон|адрес|почт|email|e-mail|график|где\\s+находит|əlaqə|ünvan|telefon|iş\\s+saat|contact|phone|address|hours|iletişim|adres');
-const TECH_SPEC_RE = uRe(
-  'ect|bct|марк\\p{L}*\\s+картон|г\\/м|плотност|влагостойк|штабелир|iso|сертификат|профил|сло[йяеё]|fefco|sıxlıq|nəm|sertifikat|grade|gsm|moisture|stacking|certificate|nem|dayanım'
+const TECH_SPEC_RE = wordRe(
+  'марк\\p{L}*\\s+картон|г\\/м|плотност|влагостойк|штабелир|сертификат|профил|сло[йяеё]|fefco|sıxlıq|nəmə\\s+davaml|sertifikat|moisture|stacking|certificate|dayanım',
+  'ect|bct|iso|gsm|grade|nem'
 );
-const COMPANY_RE = uRe('о\\s+компани|кто\\s+вы|расскажите\\s+о\\s+flazer|истори|завод|фабрик|şirkət\\s+haqqında|about\\s+(?:us|company|flazer)|şirket\\s+hakkında');
-const CATALOG_RE = uRe('каталог|продукци|ассортимент|какие\\s+коробк|что\\s+производ|məhsul|kataloq|products|catalog|ürün|katalog');
+const COMPANY_RE = wordRe('о\\s+компани|кто\\s+вы|расскажите\\s+о\\s+flazer|истори|завод|фабрик|şirkət\\s+haqqında|about\\s+(?:us|company|flazer)|şirket\\s+hakkında');
+const CATALOG_RE = wordRe('каталог|продукци|ассортимент|какие\\s+коробк|что\\s+производ|məhsul|kataloq|products|catalog|ürün|katalog');
+
+/**
+ * Намерение посетителя по баллам, а не по первому совпадению (CODE_REVIEW H3).
+ * Вес отражает важность: запреты («красные» темы и то, что не производим) важнее всего,
+ * конкретный вопрос (цена, образец, оплата…) важнее отрасли, шутка и каталог — слабее всех.
+ * При равенстве побеждает интент, стоящий выше в списке.
+ */
+const INTENTS = [
+  { name: 'cabinet', re: CABINET_RE, weight: 5 },
+  { name: 'notCake', re: NOT_PRODUCED_CAKE_RE, weight: 5 },
+  { name: 'notThin', re: NOT_PRODUCED_THIN_RE, weight: 5 },
+  { name: 'notPallet', re: NOT_PRODUCED_PALLET_RE, weight: 5 },
+  { name: 'notRoll', re: NOT_PRODUCED_ROLL_RE, weight: 5 },
+  { name: 'offtopic', re: OFFTOPIC_RE, weight: 3 },
+  { name: 'pizza', re: PIZZA_RE, weight: 3 },
+  { name: 'price', re: PRICE_RE, weight: 2.5 },
+  { name: 'stock', re: STOCK_RE, weight: 2.5 },
+  { name: 'moqSample', re: MOQ_RE, weight: 2.5 },
+  { name: 'sample', re: SAMPLE_RE, weight: 2.5 },
+  { name: 'payment', re: PAYMENT_RE, weight: 2 },
+  { name: 'delivery', re: DELIVERY_RE, weight: 2 },
+  { name: 'leadtime', re: LEADTIME_RE, weight: 2 },
+  { name: 'tech', re: TECH_SPEC_RE, weight: 2 },
+  { name: 'contacts', re: CONTACTS_RE, weight: 2 },
+  { name: 'print', re: PRINT_RE, weight: 2 },
+  { name: 'company', re: COMPANY_RE, weight: 1.5 },
+  { name: 'fruit', re: FRUIT_RE, weight: 1.5 },
+  { name: 'thermo', re: THERMO_MEAT_RE, weight: 1.5 },
+  { name: 'bottle', re: BOTTLE_RE, weight: 1.5 },
+  { name: 'shoe', re: SHOE_TEXTILE_RE, weight: 1.5 },
+  { name: 'tile', re: TILE_TECH_RE, weight: 1.5 },
+  { name: 'doubt', re: DOUBT_RE, weight: 1 },
+  { name: 'joke', re: JOKE_RE, weight: 1 },
+  { name: 'catalog', re: CATALOG_RE, weight: 0.5 },
+];
+
+const countMatches = (re, text) => (String(text).match(new RegExp(re.source, 'giu')) || []).length;
+
+/**
+ * @returns {{intent: string|null, scores: Record<string, number>}}
+ *   intent — одно из: cabinet, notCake, notThin, notPallet, notRoll, offtopic, moqQty, pizza, fefco,
+ *   price, moqSample, print, payment, delivery, tech, contacts, company, fruit, thermo, industry, doubt, joke, catalog.
+ */
+export function classifyIntent(text, { quantity = null, fefco = '' } = {}) {
+  const scores = {};
+  for (const { name, re, weight } of INTENTS) {
+    const hits = countMatches(re, text);
+    if (hits) scores[name] = weight + 0.25 * Math.min(hits - 1, 3);
+  }
+  // Конкретный тираж меньше минимального — честный отказ по MOQ важнее общих тем.
+  if (quantity !== null && quantity > 0 && quantity < SALES_FACTS.minOrderQuantity) scores.moqQty = 4;
+  if (fefco) scores.fefco = 3;
+
+  const order = ['moqQty', 'fefco', ...INTENTS.map((i) => i.name)];
+  let best = null;
+  for (const name of order) {
+    if (scores[name] !== undefined && (best === null || scores[name] > scores[best])) best = name;
+  }
+  // Сводим близкие интенты к веткам ответа.
+  const alias = { stock: 'price', sample: 'moqSample', leadtime: 'delivery', bottle: 'industry', shoe: 'industry', tile: 'industry' };
+  return { intent: best ? alias[best] || best : null, scores };
+}
 
 export function extractEmail(text) {
   const m = String(text || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
@@ -109,7 +199,10 @@ export function extractPhone(text) {
 function extractQuantity(text) {
   const s = String(text || '');
   // Match "20 тыс", "50 000", "500 коробок", "100k", etc.
-  const kMatch = s.match(/(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?)\s*(?:тыс\.?|тысяч|min|bin|k)(?![\p{L}\p{N}])/iu);
+  // «min/bin» = тысяча (az/tr) — только рядом со словом про коробки/штуки: «15 min» — это минуты (CODE_REVIEW H3)
+  const kMatch =
+    s.match(/(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?)\s*(?:тыс\.?|тысяч\p{L}*|k)(?![\p{L}\p{N}])/iu) ||
+    s.match(/(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?)\s*(?:min|bin)\s+(?:qutu|kutu|ədəd|adet|pcs|box)/iu);
   if (kMatch) {
     const num = Number(kMatch[1].replace(',', '.'));
     if (Number.isFinite(num)) return Math.round(num * 1000);
@@ -134,13 +227,16 @@ function extractDimensions(text) {
   return m ? m[1].trim() : '';
 }
 
-function extractFefco(text) {
-  const m = String(text || '').match(/\b(?:fefco\s*[-#№]?\s*)?(\d{3,4})\b/i);
-  if (!m) return '';
-  if (/fefco/i.test(text) || /^(0?2\d\d|0?3\d\d|0?4\d\d|0?7\d\d)$/.test(m[1])) {
-    return m[1];
-  }
-  return '';
+/**
+ * Код FEFCO: только после слова «FEFCO» или как 4-значный код каталога с нулём впереди (0201, 0427).
+ * «Высота 250 мм» и «406 штук» кодами не считаются (CODE_REVIEW H3).
+ */
+export function extractFefco(text) {
+  const s = String(text || '');
+  const named = s.match(/fefco\s*[-#№:]?\s*(\d{3,4})(?![\p{N}])/iu);
+  if (named) return named[1];
+  const bare = s.match(/(?<![\p{L}\p{N}])(0[2-9]\d\d)(?![\p{N}])(?!\s*(?:мм|см|mm|cm|шт|штук|ədəd|adet|qutu|kutu))/iu);
+  return bare ? bare[1] : '';
 }
 
 function countPriorPlayful(history = []) {
@@ -265,6 +361,7 @@ export async function generateSalesReply({
   let reply = '';
   let leadCard = null;
   let followUpChips = getDefaultChips(lang);
+  const { intent } = classifyIntent(text, { quantity, fefco });
 
   // 1. Complaint / Defect — ALWAYS empathetic, calm, zero jokes! (TZ Section 06)
   if (isComplaint(text)) {
@@ -355,7 +452,7 @@ export async function generateSalesReply({
     else reply = 'Большое спасибо! Успехов вам и будем рады видеть вас снова в FLAZER!';
   }
   // 5. Client joke — playful max 1x per dialogue (TZ Section 06)
-  else if (JOKE_RE.test(text)) {
+  else if (intent === 'joke') {
     const usedPlayful = countPriorPlayful(history) >= 1;
     emotion = usedPlayful ? 'warm' : 'playful';
     if (lang === 'az') {
@@ -377,7 +474,7 @@ export async function generateSalesReply({
     }
   }
   // 6. Off-topic — polite redirect to FLAZER packaging (TZ Section 05)
-  else if (OFFTOPIC_RE.test(text)) {
+  else if (intent === 'offtopic') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = 'Mən FLAZER məhsulları, büzməli karton və qablaşdırma sifarişləri üzrə kömək edirəm. Bu istiqamətdə hansı qutu və ya xidmət sizi maraqlandırır?';
@@ -390,7 +487,7 @@ export async function generateSalesReply({
     }
   }
   // 7. Personal cabinet / video tracking (NOT launched yet — red guardrail!)
-  else if (CABINET_RE.test(text)) {
+  else if (intent === 'cabinet') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = `Şəxsi kabinet və istehsalın video-izlənməsi hazırda hazırlanma mərhələsindədir, hələ aktiv deyil. Amma sifariş və məsləhət üçün 24/7 buradayam — hansı qablaşdırmanı hesablayaq?`;
@@ -403,7 +500,7 @@ export async function generateSalesReply({
     }
   }
   // 8. Not produced now: cake boxes, thin retail boxes, cardboard pallets, paper rolls
-  else if (NOT_PRODUCED_CAKE_RE.test(text)) {
+  else if (intent === 'notCake') {
     emotion = 'warm';
     if (lang === 'az') {
       reply = 'Tort və qənnadı qutuları gələcək planlarımızdadır, hazırda istehsal olunmur. Əvəzində 3 və 5 qatlı büzməli nəqliyyat qutuları və özüyığılan konstruksiyalar hazırlayırıq — belə qablaşdırma lazımdırmı?';
@@ -414,7 +511,7 @@ export async function generateSalesReply({
     } else {
       reply = 'Коробки для тортов и кондитерских изделий пока в планах на будущее, сейчас мы их не выпускаем. Зато делаем прочную 3- и 5-слойную гофроупаковку, транспортные и самосборные коробки — подсказать по ним?';
     }
-  } else if (NOT_PRODUCED_THIN_RE.test(text)) {
+  } else if (intent === 'notThin') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = 'Nazik birqatlı pərakəndə qutular istehsal etmirik — biz 3 və 5 qatlı büzməli karton və xarici nəqliyyat qablaşdırması istehsal edirik. Xarici daşıma qutuları sizə uyğundurmu?';
@@ -425,7 +522,7 @@ export async function generateSalesReply({
     } else {
       reply = 'Тонкие однослойные розничные коробочки мы не производим — наш профиль это 3- и 5-слойный гофрокартон и транспортная гофроупаковка. Подойдёт ли внешняя транспортная коробка?';
     }
-  } else if (NOT_PRODUCED_PALLET_RE.test(text)) {
+  } else if (intent === 'notPallet') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = 'Karton paletlər təklif etmirik, amma hazır sifarişləri standart paletlərdə komplektləşdiririk. Büzməli karton vərəqlər və ya qutular üzrə kömək edə bilərəmmi?';
@@ -436,7 +533,7 @@ export async function generateSalesReply({
     } else {
       reply = 'Картонные палеты мы не предлагаем, но готовую упаковку отгружаем аккуратно на стандартных палетах. Подсказать по гофролистам или коробкам?';
     }
-  } else if (NOT_PRODUCED_ROLL_RE.test(text)) {
+  } else if (intent === 'notRoll') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = 'Fabrikimiz öz kağızını istehsal etmir və rulon kağız satmır — biz 3 və 5 qatlı büzməli karton vərəqləri və hazır qutular istehsal edirik. Vərəq və ya qutu maraqlandırırmı?';
@@ -449,7 +546,7 @@ export async function generateSalesReply({
     }
   }
   // 9. MOQ check when user gives a concrete quantity < 20,000
-  else if (quantity !== null && quantity > 0 && quantity < SALES_FACTS.minOrderQuantity) {
+  else if (intent === 'moqQty') {
     emotion = 'warm';
     if (lang === 'az') {
       reply = `Bizdə minimum istehsal tirajı 20 000 qutudur, ona görə ${quantity.toLocaleString('ru-RU')} ədədlik sifariş qəbul edə bilmirik. İstəsəniz, böyük partiyadan əvvəl SINajet-də pulsuz sınaq nümunəsi hazırlaya bilərik — 20 000 və daha yuxarı tiraj planlaşdırırsınızmı?`;
@@ -462,7 +559,7 @@ export async function generateSalesReply({
     }
   }
   // 10. Pizza boxes — note food-contact confirmation requirement! (Item 46)
-  else if (PIZZA_RE.test(text)) {
+  else if (intent === 'pizza') {
     emotion = 'excited';
     const catNote = formatCatalogSnippet(ragHits, lang);
     if (lang === 'az') {
@@ -476,7 +573,7 @@ export async function generateSalesReply({
     }
   }
   // 11. Specific FEFCO code inquiry
-  else if (fefco) {
+  else if (intent === 'fefco') {
     emotion = 'excited';
     const catNote = formatCatalogSnippet(ragHits, lang);
     if (lang === 'az') {
@@ -490,7 +587,7 @@ export async function generateSalesReply({
     }
   }
   // 12. Industry matches (Fruits/Export, Thermo/Meat/Broilers, Bottles/Wine, Shoes/Textile, Appliances/Tiles)
-  else if (FRUIT_RE.test(text)) {
+  else if (intent === 'fruit') {
     emotion = 'excited';
     if (lang === 'az') {
       reply = 'Əla, alma, pomidor və digər meyvə-tərəvəzlərin ixracı üçün 3 və 5 qatlı büzməli qutular istehsal edirik! Ölçüləri, təxmini çəkini və tirajı (20 000-dən) deyə bilərsinizmi?';
@@ -501,7 +598,7 @@ export async function generateSalesReply({
     } else {
       reply = 'Отлично, мы выпускаем прочные 3- и 5-слойные коробки для яблок, помидоров и других фруктов и овощей, в том числе на экспорт! Подскажите размеры, примерный вес продукции и тираж от 20 000?';
     }
-  } else if (THERMO_MEAT_RE.test(text)) {
+  } else if (intent === 'thermo') {
     emotion = 'excited';
     if (lang === 'az') {
       reply = 'Super seçim! Broyler, ət, balıq və dondurulmuş məhsullar üçün 5 qatlı teleskopik «qapaq-dib» termoqutular istehsal edirik. Hansı ölçü və tiraj (20 000-dən) maraqlandırır?';
@@ -512,7 +609,7 @@ export async function generateSalesReply({
     } else {
       reply = 'Супервыбор! Для бройлеров, мяса, рыбы и заморозки мы выпускаем пятислойные телескопические термокоробки «крышка-дно». Подскажите нужные размеры и тираж от 20 000?';
     }
-  } else if (BOTTLE_RE.test(text) || SHOE_TEXTILE_RE.test(text) || TILE_TECH_RE.test(text)) {
+  } else if (intent === 'industry') {
     emotion = 'excited';
     if (lang === 'az') {
       reply = 'Bəli, bu sahə üçün sifarişə uyğun 3 və 5 qatlı büzməli qutular və karton arakəsmələr istehsal edirik! Zəhmət olmasa ölçüləri və tirajı (20 000-dən) bildirin.';
@@ -525,7 +622,7 @@ export async function generateSalesReply({
     }
   }
   // 13. Price / Quote / Stock — NEVER fabricate prices or stock! (TZ Section 05 & Item 142)
-  else if (PRICE_RE.test(text) || STOCK_RE.test(text)) {
+  else if (intent === 'price') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = 'Qiymət ölçülərdən, qat sayından, çapdan və tirajdan asılıdır — fərdi qiyməti təxmini demirəm, texniki şöbə dəqiq hesablayıb 3 iş gününə qədər təqdim edir (ödəniş AZN, ƏDV daxil). Ölçü, tiraj (20 000-dən) və telefon nömrənizi yazın — dərhal müraciət kartı yaradım!';
@@ -538,7 +635,7 @@ export async function generateSalesReply({
     }
   }
   // 14. MOQ & Sample
-  else if (MOQ_RE.test(text) || SAMPLE_RE.test(text)) {
+  else if (intent === 'moqSample') {
     emotion = 'warm';
     if (lang === 'az') {
       reply = 'Minimum istehsal tirajı 20 000 qutudur (100 və ya 1000 ədədlik kiçik partiyalar qəbul edilmir). Amma böyük sifarişdən əvvəl SINajet avadanlığında 10–15 dəqiqəyə pulsuz sınaq nümunəsi hazırlayırıq! Hansı məhsul üçün nümunə lazımdır?';
@@ -551,7 +648,7 @@ export async function generateSalesReply({
     }
   }
   // 15. Printing / Design / Dies
-  else if (PRINT_RE.test(text)) {
+  else if (intent === 'print') {
     emotion = 'excited';
     if (lang === 'az') {
       reply = 'Bəli! 4+1 və 3+1 çap avadanlıqlarımızla loqo, QR-kod və ştrixkod çap edirik, həmçinin öz laboratoriyamız və dizaynerimiz var. Fərdi klişe və kəsim bıçaqları bir dəfə ödənilir və təkrar sifarişlərdə yenidən istifadə olunur. Hazır maketiniz varmı?';
@@ -564,7 +661,7 @@ export async function generateSalesReply({
     }
   }
   // 16. Payment / Contract / Currency
-  else if (PAYMENT_RE.test(text)) {
+  else if (intent === 'payment') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = 'Ödəniş yalnız bank köçürməsi ilə, AZN valyutasında və ƏDV daxil aparılır: 50% ilkin ödəniş, qalan 50% müqavilə şərtlərinə əsasən. Aylıq müntəzəm alışlar üçün illik müqavilə də mümkündür. Sifariş üçün hesablama hazırlayaqmı?';
@@ -577,7 +674,7 @@ export async function generateSalesReply({
     }
   }
   // 17. Delivery / Pickup / Pallets / Lead time
-  else if (DELIVERY_RE.test(text) || LEADTIME_RE.test(text)) {
+  else if (intent === 'delivery') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = `İstehsal müddəti yüklənmədən asılı olaraq təxminən 1 həftəyə qədərdir (dəqiq müddət müqavilədə təsdiqlənir). Təhvil fabrikdən özünü götürmə ilə, standart paletlərdə tam partiya şəklində həyata keçirilir; daxili və ixrac sənədləri təqdim olunur. Hansı tarixə qablaşdırma lazımdır?`;
@@ -590,7 +687,7 @@ export async function generateSalesReply({
     }
   }
   // 18. Technical specs (ECT/BCT/ISO/grades/moisture/stacking — red guardrail!)
-  else if (TECH_SPEC_RE.test(text)) {
+  else if (intent === 'tech') {
     emotion = 'neutral';
     if (lang === 'az') {
       reply = 'Biz 3 və 5 qatlı büzməli karton (B, C, E profilləri, ağ və qəhvəyi, Kraftliner/Testliner/Fluting) istehsal edirik. Dəqiq karton markaları, q/m², ECT/BCT test göstəriciləri, nəmə davamlılıq və ISO sənədləri üzrə təsdiqlənmiş rəqəmləri baş texnoloqumuz təqdim edir — telefon və ya e-mail paylaşın, sorğunu yönləndirim.';
@@ -603,7 +700,7 @@ export async function generateSalesReply({
     }
   }
   // 19. Contacts / Address / Hours
-  else if (CONTACTS_RE.test(text)) {
+  else if (intent === 'contacts') {
     emotion = 'warm';
     if (lang === 'az') {
       reply = `Fabrikimizin ünvanı: ${addr}. İş saatları: ${hours}. Ofis telefonu: ${contacts.officePhone}, e-mail: ${contacts.email} (satış: ${contacts.salesEmail}). Görüş və ya nümunə üçün əlaqə nömrənizi qoymaq istəyərdinizmi?`;
@@ -616,7 +713,7 @@ export async function generateSalesReply({
     }
   }
   // 20. About Company
-  else if (COMPANY_RE.test(text)) {
+  else if (intent === 'company') {
     emotion = 'warm';
     if (lang === 'az') {
       reply = 'FLAZER Paper and Packaging — 2022-ci ildə Bakıda 2 hektarlıq ərazidə fəaliyyətə başlamış müasir büzməli karton və qablaşdırma fabrikidir (Azərbaycan, Gürcüstan və MDB bazarlarına ixrac edirik). Hansı məhsulunuz üçün qablaşdırma axtarırsınız?';
@@ -629,7 +726,7 @@ export async function generateSalesReply({
     }
   }
   // 21. Doubts / Needs guidance
-  else if (DOUBT_RE.test(text)) {
+  else if (intent === 'doubt') {
     emotion = 'warm';
     if (lang === 'az') {
       reply = 'Heç narahat olmayın, birlikdə ən uyğun variantı seçərik! Sadəcə deyin: hansı məhsulu qablaşdıracaqsınız və təxmini çəkisi nə qədərdir?';
@@ -642,7 +739,7 @@ export async function generateSalesReply({
     }
   }
   // 22. Catalog / General product query with RAG grounding
-  else if (CATALOG_RE.test(text) || ragHits.length > 0) {
+  else if (intent === 'catalog' || (intent === null && ragHits.length > 0)) {
     emotion = 'excited';
     const catNote = formatCatalogSnippet(ragHits, lang);
     if (lang === 'az') {
