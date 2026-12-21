@@ -532,21 +532,16 @@
     this._ws = ws;
 
     ws.onopen = function () {
-      // Send conversation_initiation_client_data with selected language, greeting, voice & speed!
+      // Агент разрешает менять только язык и скорость (CODE_REVIEW M4): голос и приветствие задаёт сервер,
+      // приветствие на выбранном языке агент берёт из своих языковых пресетов.
       var override = {
-        agent: {
-          first_message: session.greeting || undefined,
-        },
+        agent: {},
         tts: {
           speed: Number(self.getSpeed() || session.speed || 0.95),
         },
       };
       if (session.lang === 'ru' || session.lang === 'en' || session.lang === 'tr') {
         override.agent.language = session.lang;
-      }
-      var vId = self.getVoiceId();
-      if (vId) {
-        override.tts.voice_id = vId;
       }
       ws.send(
         JSON.stringify({

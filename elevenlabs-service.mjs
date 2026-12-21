@@ -375,6 +375,11 @@ export class ElevenLabsService {
     return {
       name: `${this.cfg?.brandName || 'Flazer AI'} — Voice Sales Manager`,
       conversationConfig: {
+        // Разговор тарифицируется поминутно: жёсткий предел длительности (CODE_REVIEW M4).
+        conversation: {
+          maxDurationSeconds: this.cfg?.convaiMaxDurationSeconds ?? 600,
+          maxDurationWarningSeconds: 30,
+        },
         asr: {
           provider: 'scribe_realtime',
           quality: 'high',
@@ -423,18 +428,29 @@ export class ElevenLabsService {
           },
         },
       },
+      // CODE_REVIEW M4: из браузера можно менять только язык (приветствие берётся из languagePresets)
+      // и скорость речи. Голос, приветствие и настройки синтеза задаёт только сервер.
       platformSettings: {
         overrides: {
           conversationConfigOverride: {
             agent: {
-              firstMessage: true,
+              firstMessage: false,
               language: true,
+              maxConversationDurationMessage: false,
+              prompt: { prompt: false, llm: false, nativeMcpServerIds: false },
             },
             tts: {
-              voiceId: true,
+              voiceId: false,
+              modelId: false,
               speed: true,
-              stability: true,
-              similarityBoost: true,
+              stability: false,
+              similarityBoost: false,
+              supportedVoices: false,
+              pronunciationDictionaryLocators: false,
+            },
+            conversation: {
+              textOnly: false,
+              maxDurationSeconds: false,
             },
           },
         },

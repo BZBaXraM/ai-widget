@@ -744,8 +744,9 @@
 
         ws = new WebSocket(sess.signedUrl);
         ws.onopen = function () {
+          // Только язык и скорость (CODE_REVIEW M4): голос и приветствие задаёт сервер.
           var ov = {
-            agent: { first_message: sess.greeting || undefined },
+            agent: {},
             tts: { speed: Number(speedSel.value || 0.95) },
           };
           if (uiLang === 'ru' || uiLang === 'en' || uiLang === 'tr') ov.agent.language = uiLang;
