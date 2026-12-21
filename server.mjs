@@ -51,8 +51,12 @@ export class SlidingWindowLimiter {
  * IP клиента. За прокси (TRUST_PROXY=true) берём X-Real-IP или КРАЙНЕЕ ПРАВОЕ значение X-Forwarded-For —
  * его добавил наш прокси; левые значения клиент может подделать (CODE_REVIEW H4).
  */
-export function getClientIp(req, trustProxy) {
+export function getClientIp(req, trustProxy, clientIpHeader = '') {
   if (trustProxy) {
+    if (clientIpHeader) {
+      const v = req.headers[clientIpHeader];
+      if (typeof v === 'string' && v.trim()) return v.split(',')[0].trim();
+    }
     const realIp = req.headers['x-real-ip'];
     if (typeof realIp === 'string' && realIp.trim()) {
       return realIp.trim();
@@ -408,7 +412,7 @@ export function createAssistantApp({
    * Иначе — один JSON со всем ответом.
    */
   async function handleChat(req, res, url) {
-    const ip = getClientIp(req, cfg.trustProxy);
+    const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
     let body = {};
     try {
       body = await readJsonBody(req);
@@ -638,7 +642,7 @@ export function createAssistantApp({
     }
 
     if (req.method === 'POST' && url.pathname === '/api/session') {
-      const ip = getClientIp(req, cfg.trustProxy);
+      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
       const rl = limiter.check(`session:${ip}`, cfg.rateLimitChatRpm);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
@@ -693,7 +697,7 @@ export function createAssistantApp({
     }
 
     if (req.method === 'POST' && url.pathname === '/api/leads') {
-      const ip = getClientIp(req, cfg.trustProxy);
+      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
       const rl = limiter.check(`leads:${ip}`, cfg.rateLimitLeadsRpm || 3);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'lead_rate_limited', visitorLang(req, url), {
@@ -776,7 +780,7 @@ export function createAssistantApp({
       if (!cfg.voiceEnabled) {
         return sendVisitorError(req, res, 403, 'voice_disabled', visitorLang(req, url));
       }
-      const ip = getClientIp(req, cfg.trustProxy);
+      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
       const rl = limiter.check(`tts:${ip}`, cfg.rateLimitTtsRpm || 30);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
@@ -855,7 +859,7 @@ export function createAssistantApp({
       if (!cfg.voiceEnabled) {
         return sendVisitorError(req, res, 403, 'voice_disabled', visitorLang(req, url));
       }
-      const ip = getClientIp(req, cfg.trustProxy);
+      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
       const rl = limiter.check(`stt:${ip}`, cfg.rateLimitSttRpm);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
@@ -907,6 +911,26 @@ export function createAssistantApp({
 
     if (req.method === 'POST' && url.pathname === '/api/chat') {
       return handleChat(req, res, url);
+    }
+
+    // Проверка после развёртывания: какой IP сервер считает IP посетителя и какие заголовки пришли от прокси.
+    // Лимиты считаются по этому IP; если он одинаков у всех посетителей или подделывается — поправьте
+    // TRUST_PROXY / CLIENT_IP_HEADER.
+    if (req.method === 'GET' && url.pathname === '/api/admin/client-ip') {
+      if (!checkAdminAuth(req, res)) return;
+      const h = (name) => (typeof req.headers[name] === 'string' ? req.headers[name] : null);
+      return sendJson(req, res, 200, {
+        resolvedIp: getClientIp(req, cfg.trustProxy, cfg.clientIpHeader),
+        trustProxy: cfg.trustProxy,
+        clientIpHeader: cfg.clientIpHeader || null,
+        socket: req.socket?.remoteAddress || null,
+        headers: {
+          'x-forwarded-for': h('x-forwarded-for'),
+          'x-real-ip': h('x-real-ip'),
+          'true-client-ip': h('true-client-ip'),
+          'cf-connecting-ip': h('cf-connecting-ip'),
+        },
+      });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/admin/usage') {
@@ -999,13 +1023,13 @@ async function start() {
       `Loaded cached knowledge base: ${existing.pageCount} pages (${JSON.stringify(existing.byLang)}) from ${existing.crawledAt}`
     );
   } else if (cfg.autoCrawlOnStart) {
-    console.log(`No cached knowledge base yet. Crawling ${cfg.targetSiteUrl} ...`);
-    try {
-      const k = await app.runCrawl();
-      console.log(`Initial crawl complete: ${k.pageCount} pages in ${k.durationMs}ms.`);
-    } catch (err) {
-      console.warn(`Initial crawl failed (${err.message}). You can trigger POST /api/crawl later.`);
-    }
+    // Первая индексация идёт в фоне уже после открытия порта: хостинг (Render и т. п.) ждёт порт
+    // ограниченное время, а обход сайта может занять минуту. Пока её нет, отвечают шаблоны.
+    console.log(`No cached knowledge base yet. Crawling ${cfg.targetSiteUrl} in the background ...`);
+    app
+      .runCrawl()
+      .then((k) => console.log(`Initial crawl complete: ${k.pageCount} pages in ${k.durationMs}ms.`))
+      .catch((err) => console.warn(`Initial crawl failed (${err.message}). You can trigger POST /api/crawl later.`));
   }
 
   app.startAutoCrawlSchedule();

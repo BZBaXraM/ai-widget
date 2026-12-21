@@ -315,6 +315,9 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     adminToken: (env.ADMIN_TOKEN || '').trim(),
     allowedOrigins,
     trustProxy: parseBool(env.TRUST_PROXY, false),
+    // Заголовок с IP посетителя, который ставит доверенный прокси и не может подделать клиент
+    // (например true-client-ip или cf-connecting-ip за Cloudflare). Пусто — X-Real-IP / X-Forwarded-For.
+    clientIpHeader: (env.CLIENT_IP_HEADER || '').trim().toLowerCase(),
     rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 20, { min: 1, max: 600 }),
     rateLimitSttRpm: parsePositiveInt(env.RATE_LIMIT_STT_RPM, 10, { min: 1, max: 300 }),
     rateLimitTtsRpm: parsePositiveInt(env.RATE_LIMIT_TTS_RPM, 30, { min: 1, max: 600 }),

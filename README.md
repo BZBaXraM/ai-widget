@@ -35,6 +35,10 @@ npm run deploy:prod                            # проект flazer-ai-prod, п
 
 Миграции применяются при старте сервера; вручную — `npm run migrate` (по `DATABASE_URL`) или `npm run migrate:docker:test` / `migrate:docker:prod`. В рабочей среде (`APP_ENV=production`) сервер **не запускается без `ADMIN_TOKEN`**: без токена `GET /api/leads` отдавал бы заявки с телефонами любому посетителю. Сервис слушает только `127.0.0.1` — наружу его публикуют Nginx или PHP-прокси сайта (`TRUST_PROXY=true`).
 
+### Render (тестовый адрес https://ai.bahram.site)
+
+`render.yaml` описывает веб-сервис из `Dockerfile`, диск для заявок и PostgreSQL. Пошагово — [DEPLOY_RENDER.md](DEPLOY_RENDER.md).
+
 ### Проверочный набор (eval)
 
 ```bash

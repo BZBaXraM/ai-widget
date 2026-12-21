@@ -1,0 +1,116 @@
+# Развёртывание помощника на Render (Blueprint). Инструкция — DEPLOY_RENDER.md.
+# Сервис: https://ai.bahram.site (Docker из этой папки) + PostgreSQL в том же регионе.
+# Секреты с generateValue Render создаёт сам; с sync: false — спрашивает при первом создании Blueprint.
+
+services:
+  - type: web
+    name: flazer-ai
+    runtime: docker
+    region: frankfurt # ближайший к Баку регион Render; после создания не меняется
+    # plan не указан: новый сервис получает наименьший платный тариф. Бесплатный (plan: free) не подходит:
+    # засыпает через 15 минут простоя и не поддерживает диск, на котором хранятся заявки.
+    branch: dev
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    domains:
+      - ai.bahram.site
+    disk:
+      # Заявки (leads.json, архив), снимок базы знаний и состояние голосового агента.
+      # Без диска они пропадали бы при каждом деплое и перезапуске.
+      name: flazer-ai-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: NODE_ENV
+        value: production
+      # Render направляет трафик на порт из PORT
+      - key: PORT
+        value: '3030'
+      - key: ASSISTANT_HOST
+        value: 0.0.0.0
+      - key: ASSISTANT_PORT
+        value: '3030'
+
+      - key: DATABASE_URL
+        fromDatabase:
+          name: flazer-ai-db
+          property: connectionString
+
+      # Секреты: Render генерирует случайные значения (ADMIN_TOKEN смотреть в Dashboard → Environment)
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: CLIENT_HASH_SALT
+        generateValue: true
+      - key: TTS_TOKEN_SECRET
+        generateValue: true
+      - key: LEAD_TOKEN_SECRET
+        generateValue: true
+      - key: LEAD_WEBHOOK_SECRET
+        generateValue: true
+
+      # Ключи вводятся в Dashboard при создании Blueprint
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: LLM_API_KEY # можно оставить пустым: тогда отвечают шаблоны
+        sync: false
+      - key: LEAD_WEBHOOK_URL # необязательно: куда отправлять заявки (CRM, Make, n8n …)
+        sync: false
+
+      - key: ELEVENLABS_AGENT_ID
+        value: agent_5801maamqn4df13r0hbsrvxfctt0
+      - key: VOICE_ENABLED
+        value: 'true'
+      - key: DAILY_TTS_CHAR_LIMIT
+        value: '200000'
+
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL_FAST
+        value: gemini-2.5-flash
+      - key: LLM_MODEL_STRONG
+        value: gemini-2.5-flash
+      - key: DAILY_TOKEN_LIMIT
+        value: '2000000'
+
+      # Помощник отвечает по материалам сайта фабрики и даёт ссылки на него
+      - key: TARGET_SITE_URL
+        value: https://flazer.az
+      - key: PUBLIC_SITE_URL
+        value: https://flazer.az
+      - key: AUTO_CRAWL_ON_START
+        value: 'true'
+      - key: AUTO_CRAWL_INTERVAL_HOURS
+        value: '24'
+
+      - key: ALLOWED_ORIGINS
+        value: https://ai.bahram.site
+      # Render стоит за прокси (Cloudflare). IP посетителя для лимитов — из заголовка прокси;
+      # после деплоя проверить: GET /api/admin/client-ip (DEPLOY_RENDER.md, шаг 6).
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: CLIENT_IP_HEADER
+        value: true-client-ip
+      - key: RATE_LIMIT_CHAT_RPM
+        value: '20'
+
+      - key: DEFAULT_LANG
+        value: az
+      - key: SUPPORTED_LANGS
+        value: az,ru,en,tr
+      - key: WIDGET_BRAND_NAME
+        value: Flazer Products
+      - key: COMPANY_NAME
+        value: FLAZER
+
+databases:
+  - name: flazer-ai-db
+    databaseName: flazer_ai
+    user: flazer_ai
+    region: frankfurt
+    postgresMajorVersion: '17'
+    # plan не указан: наименьший платный тариф. Бесплатная база Render временная — для теста
+    # можно поставить plan: free, но потом её придётся пересоздать.
+    ipAllowList: [] # только внутренние подключения от сервиса flazer-ai

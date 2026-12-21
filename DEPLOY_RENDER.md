@@ -1,0 +1,98 @@
+# Развёртывание на Render — https://ai.bahram.site
+
+Разворачивается только помощник (`assistant/`): веб-сервис из `Dockerfile` и база PostgreSQL. Всё описано в `render.yaml` (Render Blueprint). Сайт фабрики не меняется: помощник индексирует https://flazer.az и даёт ссылки на его страницы.
+
+Тестовая страница для заказчика — сама https://ai.bahram.site/: чат, голос, переходы на страницы flazer.az (открываются в новой вкладке).
+
+## Что получится
+
+| Ресурс | Что это | Тариф |
+|---|---|---|
+| `flazer-ai` | Веб-сервис (Docker), регион Frankfurt, домен `ai.bahram.site` | наименьший платный |
+| диск `flazer-ai-data` (1 ГБ) в `/app/data` | заявки `leads.json`, архив заявок, снимок базы знаний, состояние голосового агента | оплачивается отдельно, за ГБ |
+| `flazer-ai-db` | PostgreSQL 17: диалоги, журнал запросов к модели, база знаний | наименьший платный |
+
+Цены — на https://render.com/pricing. Бесплатный веб-сервис не подходит: он засыпает после 15 минут простоя (первый ответ — через минуту) и не поддерживает диск, без которого заявки пропадают при каждом деплое. Бесплатная база Render временная.
+
+## 1. Код в GitHub
+
+`render.yaml` лежит в корне репозитория `BZBaXraM/ai-widget`, Render берёт ветку `dev`. Отправьте её на GitHub (`git push origin dev`).
+
+## 2. Создать Blueprint
+
+1. https://dashboard.render.com → **New → Blueprint**.
+2. Подключите GitHub и выберите репозиторий `ai-widget`, ветку `dev`.
+3. Render прочитает `render.yaml` и попросит значения с `sync: false`:
+   - `ELEVENLABS_API_KEY` — ключ ElevenLabs (обязательно, для голоса);
+   - `LLM_API_KEY` — ключ Gemini; можно оставить пустым, тогда отвечают шаблоны;
+   - `LEAD_WEBHOOK_URL` — необязательно: адрес, куда отправлять заявки.
+4. **Apply**. Render создаст базу, соберёт образ и запустит сервис. Миграции базы применяются при старте, первая индексация flazer.az идёт в фоне около 15 секунд (в логах: `Initial crawl complete: 92 pages`).
+
+Секреты `ADMIN_TOKEN`, `TTS_TOKEN_SECRET`, `LEAD_TOKEN_SECRET`, `LEAD_WEBHOOK_SECRET`, `CLIENT_HASH_SALT` Render создаёт сам. `ADMIN_TOKEN` понадобится для админ-маршрутов: **flazer-ai → Environment**.
+
+## 3. Домен ai.bahram.site
+
+1. В Render: **flazer-ai → Settings → Custom Domains** — домен `ai.bahram.site` уже добавлен из `render.yaml`; там же указан адрес сервиса вида `flazer-ai.onrender.com` (точное имя смотрите в Dashboard).
+2. У регистратора или DNS-провайдера `bahram.site` добавьте запись:
+
+   | Тип | Имя | Значение |
+   |---|---|---|
+   | CNAME | `ai` | `flazer-ai.onrender.com` (из шага 1) |
+
+   Если DNS на Cloudflare — запись в режиме **DNS only** (серое облако), иначе Render не выпустит сертификат.
+3. В Render нажмите **Verify**. После проверки Render сам выпустит HTTPS-сертификат (обычно несколько минут). HTTPS обязателен: без него браузер не даёт доступ к микрофону.
+
+## 4. Проверка
+
+```sh
+curl https://ai.bahram.site/api/health                 # {"ok":true,...}
+```
+
+Откройте https://ai.bahram.site/ и проверьте: вопрос по-азербайджански и по-русски, «откройте контакты», голосовой режим (кнопка «Начать голосовой диалог»), заявку с телефоном.
+
+## 5. Админ-маршруты
+
+```sh
+export TOKEN=...   # ADMIN_TOKEN из Dashboard → Environment
+curl -H "Authorization: Bearer $TOKEN" https://ai.bahram.site/api/admin/usage   # токены и расходы за день
+curl -H "Authorization: Bearer $TOKEN" https://ai.bahram.site/api/leads         # заявки
+curl -X POST -H "Authorization: Bearer $TOKEN" https://ai.bahram.site/api/crawl # переиндексировать flazer.az сейчас
+```
+
+Сайт переиндексируется сам раз в сутки (`AUTO_CRAWL_INTERVAL_HOURS=24`).
+
+## 6. IP посетителя (обязательно после первого деплоя)
+
+Лимиты (сообщения в минуту, заявки в день) считаются по IP. Render стоит за Cloudflare, и заголовок `X-Forwarded-For` там дописывается, а не перезаписывается, поэтому IP берётся из заголовка `True-Client-IP` (`CLIENT_IP_HEADER`). Проверьте, что он правильный:
+
+```sh
+curl -s https://ifconfig.me; echo                                   # ваш внешний IP
+curl -s -H "Authorization: Bearer $TOKEN" https://ai.bahram.site/api/admin/client-ip
+curl -s -H "Authorization: Bearer $TOKEN" -H "True-Client-IP: 1.2.3.4" https://ai.bahram.site/api/admin/client-ip
+```
+
+- В первом ответе `resolvedIp` должен совпасть с вашим IP.
+- Во втором `resolvedIp` **не** должен стать `1.2.3.4` — иначе заголовок подделывается.
+
+Если что-то не так, посмотрите поле `headers` в ответе: замените в **Environment** `CLIENT_IP_HEADER` на `cf-connecting-ip` (или очистите его — тогда берётся крайнее правое значение `X-Forwarded-For`) и повторите проверку.
+
+## 7. Голосовой агент
+
+`ELEVENLABS_AGENT_ID` в `render.yaml` — тот же агент, что и локально. Настройки агента (промпт, ограничения, база знаний) обновляются командой `npm run sync-agent` с вашего компьютера — она меняет агента для всех сред сразу.
+
+## 8. Обновления
+
+Каждый `git push origin dev` запускает новый деплой (`autoDeployTrigger: commit`). Из-за диска деплой идёт без режима «без простоя»: сервис недоступен несколько секунд, пока перезапускается.
+
+Проверочный набор на развёрнутом сервисе:
+
+```sh
+npm run eval -- --base-url https://ai.bahram.site --label render
+```
+
+## 9. Если что-то пошло не так
+
+- **Деплой упал** — логи: **flazer-ai → Logs**. `APP_ENV=production requires ADMIN_TOKEN` значит, что переменная пустая.
+- **Нет базы знаний** — в логах `Initial crawl failed`: запустите `POST /api/crawl` (шаг 5).
+- **Голос не включается** — проверьте `ELEVENLABS_API_KEY` и что страница открыта по https.
+- **Заявки** хранятся на диске `/app/data`; выгрузить их можно через `GET /api/leads` (шаг 5).

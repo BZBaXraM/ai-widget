@@ -427,6 +427,17 @@ describe('limits, budget and admin access', () => {
     assert.equal(getClientIp(req, false), '127.0.0.1');
   });
 
+  it('reads the proxy-set client IP header when CLIENT_IP_HEADER is configured (Render / Cloudflare)', () => {
+    const req = {
+      headers: { 'x-forwarded-for': '6.6.6.6, 10.0.0.5', 'true-client-ip': '203.0.113.7' },
+      socket: { remoteAddress: '10.1.1.1' },
+    };
+    assert.equal(getClientIp(req, true, 'true-client-ip'), '203.0.113.7');
+    // Заголовка нет — прежнее правило; без TRUST_PROXY заголовки не читаются вовсе.
+    assert.equal(getClientIp({ ...req, headers: { 'x-forwarded-for': '6.6.6.6, 10.0.0.5' } }, true, 'true-client-ip'), '10.0.0.5');
+    assert.equal(getClientIp(req, false, 'true-client-ip'), '10.1.1.1');
+  });
+
   it('computes usage days in Baku time', () => {
     const { day } = dayRange(new Date('2026-12-21T21:30:00Z'), 4);
     assert.equal(day, '2026-12-22');
