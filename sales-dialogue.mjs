@@ -11,6 +11,7 @@
 import { detectLanguage } from './rag.mjs';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { LANGUAGE_VOICE_PRESETS, normalizeTextForTts } from './voice-profile.mjs';
+import { findSiteAnswer } from './site-answers.mjs';
 
 const W = '(?<![\\p{L}\\p{N}])';
 const WE = '(?![\\p{L}\\p{N}])';
@@ -84,7 +85,7 @@ const BOTTLE_RE = uRe('бутылк|вин[оа]|напитк|şüşə|şərab|i
 const SHOE_TEXTILE_RE = uRe('обув|текстил|одежд|ayaqqabı|tekstil|shoe|textile|ayakkabı');
 const TILE_TECH_RE = uRe('техник|сантехник|кафел|плитк|стройматериал|texnika|kafel|metlax|appliance|tile|sanitary|seramik|fayans');
 
-const PRICE_RE = wordRe('цен[аыуе]|скольк\\p{L}*\\s+сто[ия]|прайс|стоимост|расч[ёе]т|qiymət|neçəyə|hesabla|price|pricing|quote|fiyat|ücret|teklif|ne\\s+kadar',
+const PRICE_RE = wordRe('цен[аыуе]|скидк|endirim|güzəşt|discount|indirim|скольк\\p{L}*\\s+сто[ия]|прайс|стоимост|расч[ёе]т|qiymət|neçəyə|hesabla|price|pricing|quote|fiyat|ücret|teklif|ne\\s+kadar',
   'cost|costs|почём|почем'
 );
 const STOCK_RE = uRe('остатк|наличи[еи]|на\\s+склад|готовые\\s+короб|anbarda|mövcud|stock|inventory|in\\s+stock|stok');
@@ -102,15 +103,17 @@ const PAYMENT_RE = wordRe(
   'ндс|ədv|azn|manat|vat|kdv'
 );
 const DELIVERY_RE = wordRe(
-  'доставк|доставля|самовывоз|отгрузк|палет|склад|çatdırılma|çatdırırsınız|özünü\\s+götürmə|palet|delivery|deliver|pickup|shipping|pallet|teslimat',
+  'доставк|доставля|поставля|самовывоз|отгрузк|палет|склад|çatdırılma|çatdırırsınız|özünü\\s+götürmə|palet|delivery|deliver|pickup|shipping|pallet|teslimat',
   'фура|фуры|фуру'
 );
 const LEADTIME_RE = uRe('срок|как\\s+быстро|сколько\\s+дней|недел|müddət|neçə\\s+gün|lead\\s+time|how\\s+long|teslim\\s+süresi');
-const CONTACTS_RE = uRe('контакт|телефон|позвон|адрес|почт|email|e-mail|график|где\\s+(?:вы\\s+|у\\s+вас\\s+)?(?:находит|расположен)|как\\s+(?:до\\s+вас\\s+)?добраться|haradasınız|harada\\s+yerləşir|where\\s+are\\s+you|neredesiniz|əlaqə|ünvan|telefon|iş\\s+saat|contact|phone|address|hours|iletişim|adres');
+const CONTACTS_RE = uRe('контакт|телефон|позвон|адрес|почт|email|e-mail|график|где\\s+(?:вы\\s+|у\\s+вас\\s+)?(?:находит|расположен)|как\\s+(?:до\\s+вас\\s+)?добраться|haradasınız|harada\\s+yerləşir|where\\s+are\\s+you|nerede|до\\s+(?:скольки|которого\\s+часа)|(?:во|со)\\s+скольк\\p{L}*\\s+(?:вы\\s+)?(?:работ|откр|закр)|часы\\s+работы|работаете\\s+(?:в|по)\\s+(?:суббот|воскрес|выходн)|əlaqə|ünvan|telefon|iş\\s+saat|contact|phone|address|hours|iletişim|adres');
 const TECH_SPEC_RE = wordRe(
   'марк\\p{L}*\\s+картон|г\\/м|плотност|влагостойк|штабелир|сертификат|профил|сло[йяеё]|fefco|sıxlıq|nəmə\\s+davaml|sertifikat|moisture|stacking|certificate|dayanım',
   'ect|bct|iso|gsm|grade|nem'
 );
+// Неподтверждённые техданные: на них отвечает только технолог или менеджер.
+const TECH_RED_RE = wordRe('г\\/м|плотност|влагостойк|штабелир|сертификат|марк\\p{L}*\\s+картон|sıxlıq|sertifikat|certificate|moisture|stacking|dayanım', 'ect|bct|iso|gsm');
 const COMPANY_RE = wordRe('о\\s+компани|кто\\s+вы|расскажите\\s+о\\s+flazer|истори|завод|фабрик|şirkət\\s+haqqında|about\\s+(?:us|company|flazer)|şirket\\s+hakkında');
 const CATALOG_RE = wordRe('каталог|продукци|ассортимент|какие\\s+коробк|что\\s+производ|məhsul|kataloq|products|catalog|ürün|katalog');
 
@@ -158,6 +161,8 @@ const countMatches = (re, text) => (String(text).match(new RegExp(re.source, 'gi
  */
 export function classifyIntent(text, { quantity = null, fefco = '' } = {}) {
   const scores = {};
+  // «İş saatları»: заглавная İ не равна i даже при поиске без учёта регистра.
+  text = String(text).replace(/İ/g, 'i');
   for (const { name, re, weight } of INTENTS) {
     const hits = countMatches(re, text);
     if (hits) scores[name] = weight + 0.25 * Math.min(hits - 1, 3);
@@ -248,6 +253,46 @@ function countPriorPlayful(history = []) {
   }
   return count;
 }
+
+/** Темы, где точные данные даёт только менеджер: в ответе обязательно есть его контакты. */
+const NEEDS_MANAGER = {
+  ru: (c) => `Точные данные подтвердит менеджер: ${c.officePhone}, ${c.salesEmail}.`,
+  az: (c) => `Dəqiq məlumatı menecer təsdiqləyir: ${c.officePhone}, ${c.salesEmail}.`,
+  en: (c) => `Our manager will confirm the exact details: ${c.officePhone}, ${c.salesEmail}.`,
+  tr: (c) => `Kesin bilgiyi yöneticimiz onaylar: ${c.officePhone}, ${c.salesEmail}.`,
+};
+
+// Когда основана и когда запущена: сайт (2018) и проверенные факты (2022) отвечают на разные вопросы — называем оба.
+const YEAR_RE = /(?:год[ау]?|когда|давно|when|year|il(?:də|dən)?|yıl\p{L}*|nə\s+vaxt|ne\s+zaman)(?![\p{L}])/iu;
+const FOUNDED_RE = /основан|созда[нл]|запу[щс]|заработ|начал\p{L}*\s+(?:работ|производ)|открыл|yaradıl|qurul|fəaliyyətə|işə\s+düş|başla|founded|established|launch|started|kurul|faaliyete/iu;
+const FOUNDED = {
+  ru: 'Компания FLAZER основана в 2018 году: тогда началось строительство фабрики. Производство запущено в 2022 году.',
+  az: 'FLAZER 2018-ci ildə yaradılıb: həmin vaxt fabrikin tikintisinə başlanılıb. İstehsal 2022-ci ildə işə düşüb.',
+  en: 'FLAZER was founded in 2018, when construction of the plant began. Production was launched in 2022.',
+  tr: 'FLAZER 2018 yılında kuruldu; fabrikanın inşaatı o yıl başladı. Üretim 2022 yılında başladı.',
+};
+
+// «Куда доставляете?» — сначала география, потом условия отгрузки.
+const WHERE_TO_RE = /куда|в\s+каки[ех]\s+(?:стран|город|регион)|географи|регион|hara(?:ya|lara)?(?![\p{L}])|hansı\s+(?:ölkə|şəhər|bölgə)|where|which\s+(?:countr|region|cit)|nereye|hangi\s+(?:ülke|şehir)/iu;
+const MARKETS = {
+  ru: 'Мы поставляем продукцию во все регионы Азербайджана, а также в Грузию и страны СНГ.',
+  az: 'Məhsullarımızı Azərbaycanın bütün bölgələrinə, həmçinin Gürcüstana və MDB ölkələrinə təchiz edirik.',
+  en: 'We supply all regions of Azerbaijan, as well as Georgia and the CIS countries.',
+  tr: "Azerbaycan'ın tüm bölgelerine, ayrıca Gürcistan ve BDT ülkelerine tedarik yapıyoruz.",
+};
+
+// Покупатель описывает заказ, а не спрашивает о факте: цитата с сайта здесь не нужна.
+const BUYING_RE = /куп(?:ить|лю|им)|заказать|нужн[ыао]|требу[ею]тся|интересу[ею]т|almaq\s+istə|lazımdır|sifariş\s+etmək|(?:want|need|like)\s+to\s+(?:buy|order)|we\s+need|i\s+need|almak\s+isti|lazım|ihtiyac/iu;
+
+// Вопрос, на который нет ни шаблона, ни предложения на сайте: честно говорим об этом, а не рекламируем коробки.
+const QUESTION_RE = /\?|(?<!\p{L})(?:кто|что|как|какой|какая|какие|сколько|где|когда|почему|можно|есть\s+ли|kim|nə|necə|neçə|hansı|harada|who|what|how|when|where|why|can|do\s+you|ne|nasıl|kaç|hangi)(?!\p{L})/iu;
+const PRODUCT_RE = /короб|картон|упаков|тар[аыу]|лот[ок]|производит|дела(?:ете|ют)|выпуска|qutu|karton|qablaşdırma|istehsal|box|packag|cardboard|board|produce|make|kutu|ambalaj|mukavva|üret/iu;
+const UNKNOWN = {
+  ru: 'Точного ответа на этот вопрос у меня нет, а гадать не буду.',
+  az: 'Bu suala dəqiq cavabım yoxdur, təxmini məlumat vermək istəmirəm.',
+  en: "I don't have a verified answer to this question, so I won't guess.",
+  tr: 'Bu sorunun kesin cevabı bende yok, tahminde bulunmak istemem.',
+};
 
 function formatCatalogSnippet(hits = [], lang = 'ru') {
   if (!hits.length) return '';
@@ -361,7 +406,13 @@ export async function generateSalesReply({
   let reply = '';
   let leadCard = null;
   let followUpChips = getDefaultChips(lang);
-  const { intent } = classifyIntent(text, { quantity, fefco });
+  const { intent, scores } = classifyIntent(text, { quantity, fefco });
+
+  // Факт прямо с сайта вместо общего ответа о продукции. Цены, техданные и «не производим» остаются за шаблонами ниже.
+  const siteFact =
+    kb && [null, 'catalog', 'company', 'fefco', 'thermo'].includes(intent) && !scores.price && !scores.stock && !BUYING_RE.test(text)
+      ? findSiteAnswer(text, kb, lang)
+      : null;
 
   // 1. Complaint / Defect — ALWAYS empathetic, calm, zero jokes! (TZ Section 06)
   if (isComplaint(text)) {
@@ -498,6 +549,16 @@ export async function generateSalesReply({
     } else {
       reply = `Личный кабинет и видеоотслеживание производства сейчас в разработке и пока не запущены. Зато я доступен 24/7 и помогу сразу подготовить заявку для менеджера — какую упаковку вы ищете?`;
     }
+  }
+  else if ((intent === null || intent === 'company' || intent === 'catalog') && YEAR_RE.test(text) && FOUNDED_RE.test(text)) {
+    reply = FOUNDED[lang] || FOUNDED.ru;
+  } else if (siteFact) {
+    reply = siteFact.reply;
+    sources.splice(0, sources.length, { title: siteFact.page.h1 || siteFact.page.title, url: siteFact.page.url, lang: siteFact.page.lang });
+  }
+  else if (kb && intent === null && QUESTION_RE.test(text) && !PRODUCT_RE.test(text) && !BUYING_RE.test(text)) {
+    emotion = 'neutral';
+    reply = `${UNKNOWN[lang] || UNKNOWN.ru} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}`;
   }
   // 8. Not produced now: cake boxes, thin retail boxes, cardboard pallets, paper rolls
   else if (intent === 'notCake') {
@@ -764,6 +825,12 @@ export async function generateSalesReply({
     } else {
       reply = 'С удовольствием помогу! Чтобы подобрать оптимальную упаковку FLAZER, подскажите, что планируете упаковывать, примерные размеры и тираж от 20 000 коробок?';
     }
+  }
+
+  if (intent === 'delivery' && WHERE_TO_RE.test(text)) reply = `${MARKETS[lang] || MARKETS.ru} ${reply}`;
+  // Цена, скидка, остатки, марки и сертификаты: точный ответ даёт только человек.
+  if (!leadCard && ['price', 'tech', 'fefco'].includes(intent) && (scores.price || scores.stock || TECH_RED_RE.test(text)) && !reply.includes(contacts.officePhone)) {
+    reply = `${reply} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}`;
   }
 
   const ttsText = normalizeTextForTts(reply, lang, { modelId: ttsModel, emotion });

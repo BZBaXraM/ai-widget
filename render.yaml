@@ -94,7 +94,7 @@ services:
         value: '24'
 
       - key: ALLOWED_ORIGINS
-        value: https://ai.bahram.site
+        value: https://ai.bahram.site,https://flazer.az,https://www.flazer.az
       # Render стоит за прокси (Cloudflare). IP посетителя для лимитов — из заголовка прокси;
       # после деплоя проверить: GET /api/admin/client-ip (DEPLOY_RENDER.md, шаг 6).
       - key: TRUST_PROXY

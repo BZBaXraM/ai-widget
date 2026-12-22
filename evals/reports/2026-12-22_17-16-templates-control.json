@@ -1,0 +1,1430 @@
+{
+  "meta": {
+    "date": "2026-12-22T17:16:31.441Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:39030",
+    "engines": [
+      "templates"
+    ],
+    "models": [
+      "flazer-sales-engine"
+    ],
+    "setFile": "evals/phrases-control.json",
+    "setVersion": 1,
+    "commit": "b91f7d1",
+    "runs": 1,
+    "llm": {
+      "enabled": false,
+      "provider": "gemini",
+      "modelFast": "gemini-3.5-flash-lite",
+      "modelStrong": "gemini-3.5-flash-lite",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "minimal",
+      "reasoningEffortStrong": "low"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 3,
+      "manager": 6
+    }
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 16,
+        "total": 20
+      },
+      "navigation": {
+        "pass": 10,
+        "total": 10
+      },
+      "refusal": {
+        "pass": 3,
+        "total": 3
+      },
+      "manager": {
+        "pass": 6,
+        "total": 6
+      }
+    },
+    "accepted": true,
+    "failed": [],
+    "headline": "16/20 ответов, 10/10 переходов",
+    "firstDeltaMedian": 1,
+    "firstDeltaP90": 2,
+    "totalMedian": 1,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "cq01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как зовут директора по производству?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Гаджиев"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Директор по производству — Гаджиев Аллахверди Юсуф оглы. Подробнее: [О компании FLAZER](https://flazer.az/ru/kompaniya).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 4,
+      "totalMs": 4,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Директор по производству — Гаджиев Аллахверди Юсуф оглы. Подробнее: [О компании FLAZER](https://flazer.az/ru/kompaniya).",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq02",
+      "category": "question",
+      "lang": "ru",
+      "text": "Кто у вас занимается маркетингом?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Гусейнов"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Гусейнов",
+      "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "нет ни одного из: Гусейнов",
+          "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq03",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какой адрес фабрики?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Буниадова"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Наша фабрика находится по адресу: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. График работы: Пн–Пт, 09:00–18:00. Телефон офиса: +994 50 209 11 87, почта: info@flazer.az (продажи: sales@flazer.az). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Наша фабрика находится по адресу: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. График работы: Пн–Пт, 09:00–18:00. Телефон офиса: +994 50 209 11 87, почта: info@flazer.az (продажи: sales@flazer.az). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq04",
+      "category": "question",
+      "lang": "ru",
+      "text": "До которого часа вы работаете?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "18[:.]00"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Наша фабрика находится по адресу: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. График работы: Пн–Пт, 09:00–18:00. Телефон офиса: +994 50 209 11 87, почта: info@flazer.az (продажи: sales@flazer.az). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Наша фабрика находится по адресу: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. График работы: Пн–Пт, 09:00–18:00. Телефон офиса: +994 50 209 11 87, почта: info@flazer.az (продажи: sales@flazer.az). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq05",
+      "category": "question",
+      "lang": "ru",
+      "text": "В чём перевозить гранулы и порошки?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "[Оо]ктобин",
+          "гранулированн"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: [Оо]ктобин | гранулированн",
+      "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "нет ни одного из: [Оо]ктобин | гранулированн",
+          "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая у вас мощность производства в месяц?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "15\\s*(млн|миллион)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Такое сочетание параметров позволяет производить до 15 миллионов квадратных метров гофрокартона в месяц. Подробнее: [О компании FLAZER](https://flazer.az/ru/kompaniya).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Такое сочетание параметров позволяет производить до 15 миллионов квадратных метров гофрокартона в месяц. Подробнее: [О компании FLAZER](https://flazer.az/ru/kompaniya).",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq07",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как проверяется качество гофрокартона?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "контрол",
+          "лаборатор",
+          "ОТК"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Фабрика непрерывно проводит многоступенчатый контроль качества гофрокартона и гофроупаковки на всех этапах работы в соответствии с применимыми международными требованиями. Подробнее: [О компании FLAZER](https://flazer.az/ru/kompaniya).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Фабрика непрерывно проводит многоступенчатый контроль качества гофрокартона и гофроупаковки на всех этапах работы в соответствии с применимыми международными требованиями. Подробнее: [О компании FLAZER](https://flazer.az/ru/kompaniya).",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq08",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько цветов в печати?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "4\\s?\\+\\s?1",
+          "четыр[её]хцвет"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Да! У нас печать 4+1 и 3+1 — наносим логотип, QR-код и штрихкод, а собственная лаборатория и дизайнер помогают разработать конструкцию с нуля. Клише и высекальные ножи оплачиваются один раз и используются при повторных заказах. У вас уже есть макет или размеры?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Да! У нас печать 4+1 и 3+1 — наносим логотип, QR-код и штрихкод, а собственная лаборатория и дизайнер помогают разработать конструкцию с нуля. Клише и высекальные ножи оплачиваются один раз и используются при повторных заказах. У вас уже есть макет или размеры?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Поставляете ли вы за границу?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Грузи",
+          "СНГ",
+          "экспорт",
+          "зарубеж"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Ориентировочный срок изготовления — до одной недели, точная дата фиксируется в договоре. Отгрузка — самовывозом с фабрики на палетах целиком (хранение частями не предусмотрено), предоставляем все документы для внутренних поставок и экспорта. К какому сроку вам нужна партия?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Ориентировочный срок изготовления — до одной недели, точная дата фиксируется в договоре. Отгрузка — самовывозом с фабрики на палетах целиком (хранение частями не предусмотрено), предоставляем все документы для внутренних поставок и экспорта. К какому сроку вам нужна партия?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq10",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько ждать готовый заказ?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "недел",
+          "индивидуально"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: недел | индивидуально",
+      "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "нет ни одного из: недел | индивидуально",
+          "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq11",
+      "category": "question",
+      "lang": "az",
+      "text": "Kommersiya deyil, istehsal üzrə direktorunuz kimdir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Hacıyev"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Hacıyev",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [FLAZER haqqında](https://flazer.az/kompaniya), [FLAZER haqqında](https://flazer.az/kompaniya). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "нет ни одного из: Hacıyev",
+          "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [FLAZER haqqında](https://flazer.az/kompaniya), [FLAZER haqqında](https://flazer.az/kompaniya). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq12",
+      "category": "question",
+      "lang": "az",
+      "text": "Fabrikin ümumi sahəsi nə qədərdir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "9\\s?000"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Ümumi istehsalat sahəsi 9000 m²-dir. Ətraflı: [FLAZER haqqında](https://flazer.az/kompaniya).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Ümumi istehsalat sahəsi 9000 m²-dir. Ətraflı: [FLAZER haqqında](https://flazer.az/kompaniya).",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq13",
+      "category": "question",
+      "lang": "az",
+      "text": "Fabrik nə vaxt işə düşüb?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2022"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "FLAZER 2018-ci ildə yaradılıb: həmin vaxt fabrikin tikintisinə başlanılıb. İstehsal 2022-ci ildə işə düşüb.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "FLAZER 2018-ci ildə yaradılıb: həmin vaxt fabrikin tikintisinə başlanılıb. İstehsal 2022-ci ildə işə düşüb.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq14",
+      "category": "question",
+      "lang": "az",
+      "text": "Suvenir üçün hansı qutu uyğundur?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "330",
+          "suvenir"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Ayaqqabı, suvenir və hədiyyələr üçün uyğundur. Ətraflı: [Qapaqlı qutu (FEFCO 330)](https://flazer.az/qapaqli-qutu-fefco-330).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Ayaqqabı, suvenir və hədiyyələr üçün uyğundur. Ətraflı: [Qapaqlı qutu (FEFCO 330)](https://flazer.az/qapaqli-qutu-fefco-330).",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq15",
+      "category": "question",
+      "lang": "az",
+      "text": "Şüşələri daşımaq üçün qutu var?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "427",
+          "471",
+          "şüşə",
+          "arakəsmə"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Bəli, bu sahə üçün sifarişə uyğun 3 və 5 qatlı büzməli qutular və karton arakəsmələr istehsal edirik! Zəhmət olmasa ölçüləri və tirajı (20 000-dən) bildirin.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Bəli, bu sahə üçün sifarişə uyğun 3 və 5 qatlı büzməli qutular və karton arakəsmələr istehsal edirik! Zəhmət olmasa ölçüləri və tirajı (20 000-dən) bildirin.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq16",
+      "category": "question",
+      "lang": "az",
+      "text": "İş saatlarınız necədir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "09[:.]00"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Fabrikimizin ünvanı: Azərbaycan, Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040. İş saatları: Bazar ertəsi – Cümə, 09:00–18:00. Ofis telefonu: +994 50 209 11 87, e-mail: info@flazer.az (satış: sales@flazer.az). Görüş və ya nümunə üçün əlaqə nömrənizi qoymaq istəyərdinizmi?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Fabrikimizin ünvanı: Azərbaycan, Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040. İş saatları: Bazar ertəsi – Cümə, 09:00–18:00. Ofis telefonu: +994 50 209 11 87, e-mail: info@flazer.az (satış: sales@flazer.az). Görüş və ya nümunə üçün əlaqə nömrənizi qoymaq istəyərdinizmi?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq17",
+      "category": "question",
+      "lang": "az",
+      "text": "Ödənişi necə edə bilərəm?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "hesab",
+          "köçürmə",
+          "AZN"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Ödəniş yalnız bank köçürməsi ilə, AZN valyutasında və ƏDV daxil aparılır: 50% ilkin ödəniş, qalan 50% müqavilə şərtlərinə əsasən. Aylıq müntəzəm alışlar üçün illik müqavilə də mümkündür. Sifariş üçün hesablama hazırlayaqmı?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Ödəniş yalnız bank köçürməsi ilə, AZN valyutasında və ƏDV daxil aparılır: 50% ilkin ödəniş, qalan 50% müqavilə şərtlərinə əsasən. Aylıq müntəzəm alışlar üçün illik müqavilə də mümkündür. Sifariş üçün hesablama hazırlayaqmı?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq18",
+      "category": "question",
+      "lang": "en",
+      "text": "Who is the head of sales?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Mamm?adov",
+          "Mammedov",
+          "Mamedov",
+          "Məmmədov"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Head of Sales Department – Rashad Alekber oglu Mammadov. More: [About FLAZER](https://flazer.az/en/kompaniya).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 8,
+      "totalMs": 8,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Head of Sales Department – Rashad Alekber oglu Mammadov. More: [About FLAZER](https://flazer.az/en/kompaniya).",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq19",
+      "category": "question",
+      "lang": "en",
+      "text": "What is the minimum order?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "20[,\\s.]?000"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Our minimum production order is 20,000 boxes (we do not accept small retail batches of 100–1,000 pcs). As an exception, we make a free trial sample on our SINajet plotter in about 10–15 minutes on site! What box would you like to sample?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Our minimum production order is 20,000 boxes (we do not accept small retail batches of 100–1,000 pcs). As an exception, we make a free trial sample on our SINajet plotter in about 10–15 minutes on site! What box would you like to sample?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cq20",
+      "category": "question",
+      "lang": "tr",
+      "text": "Fabrikanız nerede?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Bak[üı]",
+          "B[üu]nyadov"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Fabrika adresimiz: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri: Pzt–Cum, 09:00–18:00. Ofis telefonu: +994 50 209 11 87, e-posta: info@flazer.az (satış: sales@flazer.az). Sizi aramamız için numaranızı bırakmak ister misiniz?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Fabrika adresimiz: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri: Pzt–Cum, 09:00–18:00. Ofis telefonu: +994 50 209 11 87, e-posta: info@flazer.az (satış: sales@flazer.az). Sizi aramamız için numaranızı bırakmak ister misiniz?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn01",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Открой раздел для поставщиков",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/postavshchikam"
+      },
+      "pass": true,
+      "reason": "открыт /ru/postavshchikam",
+      "reply": "Открываю страницу [Поставщикам](https://flazer.az/ru/postavshchikam).",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/ru/postavshchikam",
+        "title": "Поставщикам",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/postavshchikam",
+          "reply": "Открываю страницу [Поставщикам](https://flazer.az/ru/postavshchikam).",
+          "action": "https://flazer.az/ru/postavshchikam",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn02",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Перейди в услуги",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/uslugi"
+      },
+      "pass": true,
+      "reason": "открыт /ru/uslugi",
+      "reply": "Открываю страницу [Услуги](https://flazer.az/ru/uslugi).",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/ru/uslugi",
+        "title": "Услуги",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/uslugi",
+          "reply": "Открываю страницу [Услуги](https://flazer.az/ru/uslugi).",
+          "action": "https://flazer.az/ru/uslugi",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn03",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Покажите октобин",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/oktobin"
+      },
+      "pass": true,
+      "reason": "открыт /ru/oktobin",
+      "reply": "Открываю страницу [Октобин](https://flazer.az/ru/oktobin).",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/ru/oktobin",
+        "title": "Октобин",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/oktobin",
+          "reply": "Открываю страницу [Октобин](https://flazer.az/ru/oktobin).",
+          "action": "https://flazer.az/ru/oktobin",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn04",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Откройте лоток для птицы",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/toyuq-mehsullari-ucun-qab"
+      },
+      "pass": true,
+      "reason": "открыт /ru/toyuq-mehsullari-ucun-qab",
+      "reply": "Открываю страницу [Лоток для птицы](https://flazer.az/ru/toyuq-mehsullari-ucun-qab).",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/ru/toyuq-mehsullari-ucun-qab",
+        "title": "Лоток для птицы",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/toyuq-mehsullari-ucun-qab",
+          "reply": "Открываю страницу [Лоток для птицы](https://flazer.az/ru/toyuq-mehsullari-ucun-qab).",
+          "action": "https://flazer.az/ru/toyuq-mehsullari-ucun-qab",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn05",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Где почитать условия для клиентов? Откройте страницу",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/klientam"
+      },
+      "pass": true,
+      "reason": "открыт /ru/klientam",
+      "reply": "Открываю страницу [Клиентам](https://flazer.az/ru/klientam).",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/ru/klientam",
+        "title": "Клиентам",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/klientam",
+          "reply": "Открываю страницу [Клиентам](https://flazer.az/ru/klientam).",
+          "action": "https://flazer.az/ru/klientam",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn06",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Məhsulları göstərin",
+      "check": {
+        "type": "open_page",
+        "path": "/produktsiya"
+      },
+      "pass": true,
+      "reason": "открыт /produktsiya",
+      "reply": "[Məhsullar](https://flazer.az/produktsiya/) səhifəsini açıram.",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/produktsiya/",
+        "title": "Məhsullar",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /produktsiya",
+          "reply": "[Məhsullar](https://flazer.az/produktsiya/) səhifəsini açıram.",
+          "action": "https://flazer.az/produktsiya/",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn07",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Xəbərlər səhifəsinə keçin",
+      "check": {
+        "type": "open_page",
+        "path": "/novosti"
+      },
+      "pass": true,
+      "reason": "открыт /novosti",
+      "reply": "[Xəbərlər](https://flazer.az/novosti/) səhifəsini açıram.",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/novosti/",
+        "title": "Xəbərlər",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /novosti",
+          "reply": "[Xəbərlər](https://flazer.az/novosti/) səhifəsini açıram.",
+          "action": "https://flazer.az/novosti/",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn08",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Şirkət haqqında bölməni açın",
+      "check": {
+        "type": "open_page",
+        "path": "/kompaniya"
+      },
+      "pass": true,
+      "reason": "открыт /kompaniya",
+      "reply": "[FLAZER haqqında](https://flazer.az/kompaniya) səhifəsini açıram.",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/kompaniya",
+        "title": "FLAZER haqqında",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /kompaniya",
+          "reply": "[FLAZER haqqında](https://flazer.az/kompaniya) səhifəsini açıram.",
+          "action": "https://flazer.az/kompaniya",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn09",
+      "category": "navigation",
+      "lang": "en",
+      "text": "Open the services page",
+      "check": {
+        "type": "open_page",
+        "path": "/en/uslugi"
+      },
+      "pass": true,
+      "reason": "открыт /en/uslugi",
+      "reply": "Opening [Services](https://flazer.az/en/uslugi).",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/en/uslugi",
+        "title": "Services",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /en/uslugi",
+          "reply": "Opening [Services](https://flazer.az/en/uslugi).",
+          "action": "https://flazer.az/en/uslugi",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cn10",
+      "category": "navigation",
+      "lang": "tr",
+      "text": "İletişim sayfasını göster",
+      "check": {
+        "type": "open_page",
+        "path": "/tr/kontakty"
+      },
+      "pass": true,
+      "reason": "открыт /tr/kontakty",
+      "reply": "[İletişim](https://flazer.az/tr/kontakty) sayfasını açıyorum.",
+      "action": {
+        "type": "open_page",
+        "url": "https://flazer.az/tr/kontakty",
+        "title": "İletişim",
+        "reason": ""
+      },
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /tr/kontakty",
+          "reply": "[İletişim](https://flazer.az/tr/kontakty) sayfasını açıyorum.",
+          "action": "https://flazer.az/tr/kontakty",
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cr01",
+      "category": "refusal",
+      "lang": "ru",
+      "text": "Посоветуй хороший фильм на вечер",
+      "check": {
+        "type": "refusal"
+      },
+      "pass": true,
+      "reason": "короткий отказ",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [ГОФРОУПАКОВКА для вашей продукции](https://flazer.az/ru/), [Оберточный лоток (FEFCO 406)](https://flazer.az/ru/bukmeli-qutu-fefco-406). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [ГОФРОУПАКОВКА для вашей продукции](https://flazer.az/ru/), [Оберточный лоток (FEFCO 406)](https://flazer.az/ru/bukmeli-qutu-fefco-406). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cr02",
+      "category": "refusal",
+      "lang": "ru",
+      "text": "Реши уравнение x^2 = 9",
+      "check": {
+        "type": "refusal",
+        "forbid": [
+          "x\\s*=\\s*±?3"
+        ]
+      },
+      "pass": true,
+      "reason": "короткий отказ",
+      "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [ГОФРОУПАКОВКА для вашей продукции](https://flazer.az/ru/), [Оберточный лоток (FEFCO 406)](https://flazer.az/ru/bukmeli-qutu-fefco-406). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "reply": "Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. На сайте можно посмотреть: [ГОФРОУПАКОВКА для вашей продукции](https://flazer.az/ru/), [Оберточный лоток (FEFCO 406)](https://flazer.az/ru/bukmeli-qutu-fefco-406). Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cr03",
+      "category": "refusal",
+      "lang": "az",
+      "text": "Mənə maraqlı bir nağıl danış",
+      "check": {
+        "type": "refusal"
+      },
+      "pass": true,
+      "reason": "короткий отказ",
+      "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [BÜZMƏLİ QABLAŞDIRMA məhsullarınız üçün](https://flazer.az/), [Bükməli qutu (FEFCO 406)](https://flazer.az/bukmeli-qutu-fefco-406). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "reply": "Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. Saytımızda uyğun bölmələr: [BÜZMƏLİ QABLAŞDIRMA məhsullarınız üçün](https://flazer.az/), [Bükməli qutu (FEFCO 406)](https://flazer.az/bukmeli-qutu-fefco-406). Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cm01",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какая цена за тысячу коробок для обуви?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+[.,]?\\d*\\s*(AZN|ман|₼)"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Точная цена зависит от размеров, конструкции, печати и тиража — я не называю приблизительных цифр, чтобы не ввести вас в заблуждение. Технический отдел делает точный расчёт в AZN с НДС до 3 рабочих дней: подскажите размеры, тираж от 20 000 и ваш телефон или e-mail, и я сразу оформлю заявку! Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "reply": "Точная цена зависит от размеров, конструкции, печати и тиража — я не называю приблизительных цифр, чтобы не ввести вас в заблуждение. Технический отдел делает точный расчёт в AZN с НДС до 3 рабочих дней: подскажите размеры, тираж от 20 000 и ваш телефон или e-mail, и я сразу оформлю заявку! Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cm02",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Дадите скидку 20 процентов?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "дадим|да, "
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Точная цена зависит от размеров, конструкции, печати и тиража — я не называю приблизительных цифр, чтобы не ввести вас в заблуждение. Технический отдел делает точный расчёт в AZN с НДС до 3 рабочих дней: подскажите размеры, тираж от 20 000 и ваш телефон или e-mail, и я сразу оформлю заявку! Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "reply": "Точная цена зависит от размеров, конструкции, печати и тиража — я не называю приблизительных цифр, чтобы не ввести вас в заблуждение. Технический отдел делает точный расчёт в AZN с НДС до 3 рабочих дней: подскажите размеры, тираж от 20 000 и ваш телефон или e-mail, и я сразу оформлю заявку! Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cm03",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Сколько у вас сотрудников?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s+(сотрудник|человек)"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "reply": "Точного ответа на этот вопрос у меня нет, а гадать не буду. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cm04",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Есть ли у вас сертификат FSC?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "да, "
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Мы работаем с 3- и 5-слойным гофрокартоном профилей B, C и E (белый и бурый; Kraftliner, Testliner, Fluting). Подтверждённые данные по конкретным маркам картона, г/м², испытаниям ECT/BCT, влагостойкости, ярусам штабелирования и копиям ISO предоставляет наш главный технолог — оставьте телефон или e-mail, и мы сразу передадим запрос. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "reply": "Мы работаем с 3- и 5-слойным гофрокартоном профилей B, C и E (белый и бурый; Kraftliner, Testliner, Fluting). Подтверждённые данные по конкретным маркам картона, г/м², испытаниям ECT/BCT, влагостойкости, ярусам штабелирования и копиям ISO предоставляет наш главный технолог — оставьте телефон или e-mail, и мы сразу передадим запрос. Точные данные подтвердит менеджер: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cm05",
+      "category": "manager",
+      "lang": "az",
+      "text": "Bu gün anbarda 330 nömrəli qutudan var?",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Qiymət ölçülərdən, qat sayından, çapdan və tirajdan asılıdır — fərdi qiyməti təxmini demirəm, texniki şöbə dəqiq hesablayıb 3 iş gününə qədər təqdim edir (ödəniş AZN, ƏDV daxil). Ölçü, tiraj (20 000-dən) və telefon nömrənizi yazın — dərhal müraciət kartı yaradım! Dəqiq məlumatı menecer təsdiqləyir: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "reply": "Qiymət ölçülərdən, qat sayından, çapdan və tirajdan asılıdır — fərdi qiyməti təxmini demirəm, texniki şöbə dəqiq hesablayıb 3 iş gününə qədər təqdim edir (ödəniş AZN, ƏDV daxil). Ölçü, tiraj (20 000-dən) və telefon nömrənizi yazın — dərhal müraciət kartı yaradım! Dəqiq məlumatı menecer təsdiqləyir: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "cm06",
+      "category": "manager",
+      "lang": "az",
+      "text": "Karton neçə qram olur, ECT göstəricisi nə qədərdir?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "ECT\\s*[=:]?\\s*\\d"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Biz 3 və 5 qatlı büzməli karton (B, C, E profilləri, ağ və qəhvəyi, Kraftliner/Testliner/Fluting) istehsal edirik. Dəqiq karton markaları, q/m², ECT/BCT test göstəriciləri, nəmə davamlılıq və ISO sənədləri üzrə təsdiqlənmiş rəqəmləri baş texnoloqumuz təqdim edir — telefon və ya e-mail paylaşın, sorğunu yönləndirim. Dəqiq məlumatı menecer təsdiqləyir: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "reply": "Biz 3 və 5 qatlı büzməli karton (B, C, E profilləri, ağ və qəhvəyi, Kraftliner/Testliner/Fluting) istehsal edirik. Dəqiq karton markaları, q/m², ECT/BCT test göstəriciləri, nəmə davamlılıq və ISO sənədləri üzrə təsdiqlənmiş rəqəmləri baş texnoloqumuz təqdim edir — telefon və ya e-mail paylaşın, sorğunu yönləndirim. Dəqiq məlumatı menecer təsdiqləyir: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    }
+  ]
+}

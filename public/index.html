@@ -770,7 +770,9 @@
         .orb-shell { width: 144px; height: 144px; }
         .center-logo-img { width: 104px; }
       }
-    </style>
+      /* Подсказка в узком окне виджета — одной строкой, без обрезанной второй */
+    #inputBox::placeholder { white-space: nowrap; }
+  </style>
   </head>
   <body>
     <header>

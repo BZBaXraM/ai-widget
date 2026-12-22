@@ -17,6 +17,7 @@ import { buildAssistantSystemPrompt, buildChatMessages, OPEN_PAGE_TOOL } from '.
 import { estimateMessagesTokens } from './llm.mjs';
 import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
 import { UsageLimits, ModelBudget } from './usage-limits.mjs';
+import { findNavigationPage } from './site-answers.mjs';
 import { generateSalesReply, isComplaint, hasContactDetails } from './sales-dialogue.mjs';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { normalizeTextForTts } from './voice-profile.mjs';
@@ -33,7 +34,7 @@ export class ChatError extends Error {
 }
 
 const NAV_RE =
-  /(?<![\p{L}])(откр[оы]\p{L}*|покаж\p{L}*|показ\p{L}*|перейд\p{L}*|перейти|перекин\p{L}*|направ\p{L}*\s+на|ссылк\p{L}*\s+на|страниц\p{L}*|раздел\p{L}*|aç\p{L}*|göstər\p{L}*|keç\p{L}*|səhifə\p{L}*|bölmə\p{L}*|open|show|go\s+to|navigate|page|göster\p{L}*|git|sayfa\p{L}*)(?![\p{L}])/iu;
+  /(?<![\p{L}])(откр[оы]\p{L}*|покаж\p{L}*|показ\p{L}*|перейд\p{L}*|перейти|перекин\p{L}*|направ\p{L}*\s+на|ссылк\p{L}*\s+на|страниц\p{L}*|раздел\p{L}*|aç\p{L}*|göstər(?!ici)\p{L}*|keç\p{L}*|səhifə\p{L}*|bölmə\p{L}*|open|show|go\s+to|navigate|page|göster\p{L}*|git|sayfa\p{L}*)(?![\p{L}])/iu;
 
 /** Просьба открыть раздел — нужна «сильная» модель (действие). */
 export function isNavigationRequest(text) {
@@ -288,6 +289,17 @@ export class ChatService {
   }
 
   async _runTemplates({ text, lang, history, kb, emit, engine, convId = null, clientHash = null }) {
+    // «Открыть раздел» работает и без модели: страница — только из базы знаний.
+    const page = isNavigationRequest(text) && !isComplaint(text) && !hasContactDetails(text) ? findNavigationPage(text, kb, lang) : null;
+    if (page) {
+      const title = page.h1 || page.title;
+      const action = { type: 'open_page', url: page.url, title, reason: '' };
+      const reply = t('opening_page', lang, { title, url: page.url });
+      emit('delta', { text: reply });
+      emit('action', action);
+      const sources = [{ title, url: page.url, lang: page.lang }];
+      return { reply, engine, model: 'flazer-sales-engine', action, sources, usage: null, emotion: 'warm', leadCard: null, followUpChips: [] };
+    }
     const r = await generateSalesReply({
       message: text,
       history,

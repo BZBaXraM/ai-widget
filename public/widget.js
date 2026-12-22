@@ -1,10 +1,23 @@
 (() => {
   if (window.__aiWidgetLoaded || window.__flazerAssistantLoaded) return;
   if (window.AI_WIDGET_DISABLED || window.FLAZER_AI_DISABLED) return;
-  window.__aiWidgetLoaded = true;
-  window.__flazerAssistantLoaded = true;
 
   const scriptEl = document.currentScript;
+
+  // Показ до публикации: <script … data-preview="ai"> — кнопка видна только тем, кто открыл сайт по ссылке ?ai=1
+  // (браузер это запомнит; ?ai=0 — снова скрыть). Остальные посетители виджета не видят.
+  const previewKey = scriptEl && scriptEl.getAttribute('data-preview');
+  if (previewKey) {
+    let enabled = false;
+    try {
+      const flag = new URLSearchParams(window.location.search).get(previewKey);
+      if (flag !== null) localStorage.setItem('ai_widget_preview', flag === '1' ? '1' : '0');
+      enabled = flag !== null ? flag === '1' : localStorage.getItem('ai_widget_preview') === '1';
+    } catch {}
+    if (!enabled) return;
+  }
+  window.__aiWidgetLoaded = true;
+  window.__flazerAssistantLoaded = true;
   const userCfg = window.AI_WIDGET_CONFIG || window.FLAZER_AI_CONFIG || {};
   const baseUrl = (
     userCfg.baseUrl ||
