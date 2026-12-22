@@ -90,6 +90,8 @@
 | `voice-profile.mjs` | Таблица профиля голоса, 5 профилей эмоций (`EMOTION_PROFILES`), приветствия/филлеры на 4 языках, `ASR_KEYWORDS`, правила словаря произношения и `normalizeTextForTts()`. |
 | `sales-knowledge.mjs` | Проверенная база знаний Sales Manager (подтверждённые факты + «красные» ограничения), системный промпт V2.0 и генератор Markdown-базы для ElevenLabs Knowledge Base. |
 | `sales-dialogue.mjs` | Движок диалога AI Sales Manager: детекция интента и эмоции, RAG-поиск по каталогу (`rag.mjs`), пошаговый сбор заявки (`A → B → C → D`), ответы на 4 языках (`AZ / RU / EN / TR`). |
+| `order-flow.mjs` | Память заказа без модели: товар → размеры → тираж → телефон по всем репликам диалога. |
+| `site-answers.mjs` | Ответы дословными предложениями с сайта и переходы по разделам без модели. |
 | `leads.mjs` | Валидация и хранение структурированных карточек заявок (`FLZ-YYYYMMDD-XXXX`) в `data/leads.json` + опциональный `LEAD_WEBHOOK_URL`. |
 | `elevenlabs-service.mjs` | Обёртка над `@elevenlabs/elevenlabs-js`: `transcribeAudio()` (Scribe v2), `synthesizeSpeech()` (Streaming TTS с эмоциями), `listVoices()`, а также `syncAgent()` и `createSession()` для ElevenLabs Conversational AI (автоматически активируется при наличии прав `convai_read`/`convai_write` на ключе). |
 | `config.mjs` | Загрузка `.env` и `widget.config.json`, безопасная фильтрация секретов в `getPublicConfig()`. |
