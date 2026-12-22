@@ -81,6 +81,6 @@ Order state is not stored: `readOrder` rebuilds it from the visitor's messages e
 
 - `README.md`: setup, limits table, HTTP API, updating site content.
 - `STAGE1.md`: stage 1 status, eval results, known misses. `TZ_STATUS.md`: status against the full spec.
-- `DEPLOY_RENDER.md`: Render, client IP handling, CI/CD. `CONNECT_LIVE_SITE.md`: embedding on flazer.az.
+- `DEPLOY_RENDER.md`: Render, client IP handling, CI/CD. `CONNECT_LIVE_SITE.md`: embedding on flazer.az and on the test copy https://flazer-site.onrender.com (repo `BZBaXraM/frazer`).
 - `CUSTOMER_QUESTIONS.md`: open contradictions in the customer's materials; check it before changing a business fact.
 - Codes such as `H1` or `M5` in comments and tests refer to `CODE_REVIEW.md` and `CODE_REVIEW_STAGE1.md` in the parent project.

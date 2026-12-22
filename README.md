@@ -71,7 +71,7 @@ npm run deploy:prod                            # проект flazer-ai-prod, п
 
 ### Подключение к flazer.az
 
-Одна строка в шаблоне сайта, сначала скрытый показ по ссылке `?ai=1` — [CONNECT_LIVE_SITE.md](CONNECT_LIVE_SITE.md).
+Одна строка в шаблоне MODX, сначала скрытый показ по ссылке `?ai=1`. Где найти `</body>`, что вставить, как проверить и отключить — [CONNECT_LIVE_SITE.md](CONNECT_LIVE_SITE.md). Пример на копии сайта: https://flazer-site.onrender.com/.
 
 ### Проверочный набор (eval)
 
@@ -383,6 +383,8 @@ cp widget.config.example.json widget.config.json
   defer
 ></script>
 ```
+
+Если виджет стоит на копии сайта с другим доменом, добавьте `data-site-origin="https://основной-сайт"`: «открыть страницу» будет вести на ту же страницу копии.
 
 Или через глобальный объект `window.AI_WIDGET_CONFIG` до подключения скрипта:
 
