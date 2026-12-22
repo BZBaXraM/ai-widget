@@ -29,3 +29,14 @@ describe('ConvAI agent payload (CODE_REVIEW M4)', () => {
     }
   });
 });
+
+describe('ConvAI agent access', () => {
+  const platform = (cfg) => new ElevenLabsService({ config: cfg }).buildAgentPayload({ voiceId: 'v' }).platformSettings;
+
+  it('requires a signed URL and caps conversations on the ElevenLabs side', () => {
+    assert.equal(platform({}).auth.enableAuth, true);
+    assert.deepEqual(platform({}).callLimits, { agentConcurrencyLimit: 5, dailyLimit: 40 });
+    assert.deepEqual(platform({ convaiMaxConcurrent: 2, voiceSessionsPerDayTotal: 10 }).callLimits, { agentConcurrencyLimit: 2, dailyLimit: 10 });
+    assert.deepEqual(platform({ convaiMaxConcurrent: 0, voiceSessionsPerDayTotal: 0 }).callLimits, { agentConcurrencyLimit: -1, dailyLimit: -1 });
+  });
+});

@@ -475,6 +475,14 @@ export class ElevenLabsService {
       // CODE_REVIEW M4: из браузера можно менять только язык (приветствие берётся из languagePresets)
       // и скорость речи. Голос, приветствие и настройки синтеза задаёт только сервер.
       platformSettings: {
+        // ID агента не секрет (render.yaml, ответ /api/session). Без авторизации к агенту подключались бы напрямую,
+        // минуя лимиты сервера. Разговор начинается только по подписанной ссылке из createSession().
+        auth: { enableAuth: true },
+        // Второй рубеж на стороне ElevenLabs: действует, даже если обойдут сервер. 0 в настройках — без лимита (-1).
+        callLimits: {
+          agentConcurrencyLimit: (this.cfg?.convaiMaxConcurrent ?? 5) || -1,
+          dailyLimit: (this.cfg?.voiceSessionsPerDayTotal ?? 40) || -1,
+        },
         overrides: {
           conversationConfigOverride: {
             agent: {

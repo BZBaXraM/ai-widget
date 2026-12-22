@@ -386,6 +386,7 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     soundEnabled: parseBool(env.SOUND_ENABLED, true),
     voiceMaxSeconds: parsePositiveInt(env.VOICE_MAX_SECONDS, 60, { min: 5, max: 180 }),
     // Предел длительности одного голосового разговора ConvAI (минуты тарифицируются)
+    convaiMaxConcurrent: parsePositiveInt(env.CONVAI_MAX_CONCURRENT, 5, { min: 0, max: 1000 }),
     convaiMaxDurationSeconds: parsePositiveInt(env.CONVAI_MAX_DURATION_SEC, 180, { min: 60, max: 3600 }),
 
     copy: mergeCopy(fileCfg.copy),
