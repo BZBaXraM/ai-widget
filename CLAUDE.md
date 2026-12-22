@@ -74,7 +74,7 @@ Order state is not stored: `readOrder` rebuilds it from the visitor's messages e
 ## Clients
 
 - `public/` is the standalone UI and the iframe variant (`index.html` + `widget.js`); navigation goes through `postMessage`.
-- `integrations/php/` holds the canonical Shadow DOM widget (`ai-widget.js`) and same-origin PHP proxy (`ai-assistant.php`, which blocks admin routes). The site uses copies in `../local-site/assets/apps/`. After editing here, copy both files over and bump `?v=` in `../local-site/assets/apps/js/scripts.js`.
+- `integrations/php/` holds the canonical Shadow DOM widget (`ai-widget.js`) and same-origin PHP proxy (`ai-assistant.php`, which blocks admin routes). The site uses copies in `../local-site/assets/apps/`. Копии в `../local-site/` обновляет владелец проекта; без его просьбы ничего вне `assistant/` не менять. When the widget changes, tell them to copy both files and bump `?v=` in `../local-site/assets/apps/js/scripts.js`.
 - A chat or voice behaviour change usually has to be made in both clients.
 
 ## Docs
