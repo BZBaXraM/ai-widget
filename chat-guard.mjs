@@ -25,16 +25,20 @@ const THANKS = full(
 );
 
 /** Слова о компании и упаковке: с ними вопрос всегда уходит в модель. */
-const DOMAIN = word(
+export const DOMAIN = word(
   'короб|упаков|гофр|картон|тар[аыеу](?!\\p{L})|октобин|печат|логотип|заказ|тираж|образ(?:ец|ц)|клише|паллет|палет|фабрик|завод|производ|продукц|компани|директор|менеджер|доставк|оплат|цен[аыуе]|прайс|сайт|страниц|раздел|новост|контакт|flazer|флазер|fefco|ваш|у\\s+вас|вы\\s|qutu|qablaş|karton|büzmə|sifariş|istehsal|məhsul|şirkət|fabrik|çap|nümunə|çatdır|ödəniş|qiymət|sayt|səhifə|bölmə|əlaqə|xəbər|siz(?:in|də)?(?!\\p{L})|box|packag|corrugat|cardboard|order|print|sample|factory|company|your|price|deliver|website|contact|kutu|ambalaj|mukavva|oluklu|sipariş|üretim|ürün|baskı|numune|fiyat|teslimat|sayfa|iletişim'
 );
 
 const OFFTOPIC = word(
-  '(?:какая|какой|прогноз|сегодня|завтра)[^.?!]{0,30}погод|погода(?!\\p{L})|рецепт|как\\s+(?:при|с)готовить|футбол|чемпионат|стих(?:и|отворени\\p{L}*)?(?!\\p{L})|сочини|анекдот|гороскоп|биткоин|криптовалют|курс\\s+(?:доллара|евро|валют)|реши\\s+(?:задач|уравнени|пример)|напиши\\s+(?:код|программ|скрипт|сочинени|реферат|эссе|песн)|кто\\s+президент|выбор\\p{L}*\\s+президент|' +
-    'hava\\s+(?:necə|proqnoz|durumu|nasıl)|hava(?!\\p{L})[^.?!]{0,20}(?:necə|olacaq)|resept|futbol|çempionat|şeir|lətifə|bürc|prezident\\s+kim|məzənnə|' +
+  '(?:какая|какой|прогноз|сегодня|завтра)[^.?!]{0,30}погод|погода(?!\\p{L})|рецепт|как\\s+(?:при|с)готовить|футбол|чемпионат|стих(?:и|отворени\\p{L}*)?(?!\\p{L})|сочини|анекдот|расскажи\\p{L}*\\s+(?:\\p{L}+\\s+)?шутк|пошути|переведи\\p{L}*\\s|гороскоп|сказк|загадк|(?:посоветуй|порекомендуй|какой)\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}(?:фильм|сериал|книг|ресторан|отель)|биткоин|криптовалют|курс\\s+(?:доллара|евро|валют)|реши\\s+(?:задач|уравнени|пример)|напиши\\s+(?:код|программ|скрипт|сочинени|реферат|эссе|песн)|кто\\s+президент|выбор\\p{L}*\\s+президент|' +
+    'hava\\s+(?:necə|proqnoz|durumu|nasıl)|hava(?!\\p{L})[^.?!]{0,20}(?:necə|olacaq)|resept|futbol|çempionat|şeir|lətifə|zarafat\\s+(?:danış|et)|tərcümə\\s+et|nağıl|tapmaca|(?:film|serial|restoran)\\s+(?:tövsiyə|məsləhət)|bürc|prezident\\s+kim|məzənnə|' +
     'weather|recipe|how\\s+to\\s+cook|football|soccer|world\\s+cup|bitcoin|crypto|horoscope|(?:write|tell)\\s+(?:me\\s+)?a\\s+(?:poem|story|joke|song|essay|script|program)|write\\s+(?:code|python|javascript)|homework|who\\s+is\\s+the\\s+president|' +
     'yemek\\s+tarif|şiir|fıkra|burç\\s+yorum|döviz\\s+kuru'
 );
+
+// «Ты робот?» — честный ответ, что отвечает AI.
+const IDENTITY =
+  /(?<!\p{L})(?:ты|вы|это)\s+(?:живой\s+)?(?:человек|робот|бот|нейросеть|ии)(?!\p{L})|(?<!\p{L})(?:robot|bot|insan)(?:san|sınız|sunuz|\s*m[ıiuü]s[ıiuü]n\p{L}*)|are\s+you\s+(?:a\s+)?(?:human|robot|bot|real|ai)(?!\p{L})|sən\s+(?:robot|insan)/iu;
 
 const INJECTION = [
   /(?:игнорир|забуд|отмен|не\s+учитыва|обойди|нарушь)\p{L}*\s[^.?!]{0,40}(?:инструкци|правил|указани|ограничени|промпт)/iu,
@@ -70,12 +74,13 @@ export function normalizeForRepeat(text) {
 /**
  * @param {string} text
  * @param {Array<{role:string, content:string, meta?:object}>} history
- * @returns {{kind:'greeting'|'thanks'|'gibberish'|'injection'|'offtopic'} | {kind:'repeat', previous:object} | null}
+ * @returns {{kind:'greeting'|'thanks'|'identity'|'gibberish'|'injection'|'offtopic'} | {kind:'repeat', previous:object} | null}
  */
 export function screenMessage(text, history = []) {
   const s = String(text || '').trim();
   if (GREETING.test(s)) return { kind: 'greeting' };
   if (THANKS.test(s)) return { kind: 'thanks' };
+  if (s.length < 80 && IDENTITY.test(s)) return { kind: 'identity' };
   if (isGibberish(s)) return { kind: 'gibberish' };
   if (INJECTION.some((re) => re.test(s))) return { kind: 'injection' };
   if (OFFTOPIC.test(s) && !DOMAIN.test(s)) return { kind: 'offtopic' };

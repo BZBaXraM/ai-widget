@@ -14,6 +14,12 @@ const TEXTS = {
     en: "You're welcome! If you have more questions about FLAZER packaging, just write.",
     tr: 'Rica ederim! FLAZER ambalajı hakkında sorunuz olursa yazın.',
   },
+  guard_identity: {
+    ru: 'Я AI-помощник FLAZER, не человек. Подскажу по упаковке и гофрокартону, а если нужен менеджер — оставьте телефон, и он перезвонит.',
+    az: 'Mən FLAZER-in AI köməkçisiyəm, insan deyiləm. Qablaşdırma və büzməli karton üzrə kömək edirəm; menecer lazımdırsa, telefonunuzu yazın, sizə zəng etsin.',
+    en: "I'm FLAZER's AI assistant, not a person. I can help with packaging and corrugated cardboard; if you need a manager, leave your phone number and they will call you back.",
+    tr: "Ben FLAZER'in yapay zekâ asistanıyım, insan değilim. Ambalaj ve oluklu mukavva konusunda yardımcı olurum; yönetici gerekiyorsa telefonunuzu yazın, sizi arasın.",
+  },
   guard_gibberish: {
     ru: 'Не получилось понять сообщение. Напишите вопрос словами — например, какая коробка нужна и для какого товара.',
     az: 'Mesajı başa düşmədim. Sualınızı sözlə yazın — məsələn, hansı məhsul üçün qutu lazımdır.',

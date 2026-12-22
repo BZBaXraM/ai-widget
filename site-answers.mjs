@@ -12,7 +12,7 @@ const FILLER = new Set(
     'и в во на о об по с у к от до из за для не ли же бы а но как какой какая какое какие какую каком каких кто что где когда куда зачем почему чего чем сколько ' +
     'вы вас вам ваш ваша ваше ваши вашего вашей вашу ваших мы нас мне меня я он она они это этот эта эту эти есть был была будет можно можете нужен нужна нужно ' +
     'такое такой пожалуйста расскажите скажите подскажите назовите покажи покажите открой откройте открыть перейди перейдите перейти хочу хотел почитать посмотреть ' +
-    'страница страницу странице страницы раздел раздела разделе сайт сайта сайте про или ещё еще отвечает квадратных метров подходит подходят находится общая общий всего ' +
+    'страница страницу странице страницы раздел раздела разделе сайт сайта сайте про или ещё еще подробнее подробно ətraflı отвечает квадратных метров подходит подходят находится общая общий всего ' +
     'və ya bu bir nə hansı kim kimdir necə neçə harada hara nədir üçün ilə olan olar olur var yox mənə mən siz sizin sizdə bizim edirsiniz edir olunur haqqında haqda zəhmət olmasa ' +
     'açın aç açmaq keçin keç göstərin göstər səhifə səhifəsi səhifəsini səhifəni səhifəyə bölmə bölməsi bölməsini bölməsinə saytı saytda məlumat vermək verin verə bilərəm bilərik kvadrat metr metrdir işləyir istəyirəm ' +
     'the a an of to in on for and or is are do does did you your we our i me what which who where when how much many can could please show open go page section about tell it with ' +
@@ -192,7 +192,11 @@ export function findSiteAnswer(text, kb, lang) {
     }
     return list.length ? answer(u.page, [`${u.text} ${list.join(', ')}`], lang) : null;
   }
-  if (!u.isHeading) return answer(u.page, [u.text], lang);
+  if (!u.isHeading) {
+    // Страница товара — два-три предложения; одно без начала непонятно («Подходит для бутылок» — что подходит?).
+    const whole = local.filter((x) => x.page === u.page && !x.isHeading).map((x) => x.text);
+    return answer(u.page, String(u.page.text || '').length <= 350 && whole.length <= 3 ? whole : [u.text], lang);
+  }
   // Совпал подзаголовок («Как оформить заказ») — отвечаем текстом под ним.
   const start = local.indexOf(u) + 1;
   const body = [];

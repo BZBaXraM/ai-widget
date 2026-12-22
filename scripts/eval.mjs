@@ -89,6 +89,11 @@ export function checkResult(check, { reply = '', action = null }) {
       if (!/FLAZER|упаков|коробк|гофро|qablaş|qutu|karton|packag|ambalaj/iu.test(text)) {
         return { pass: false, reason: 'нет возврата к теме упаковки' };
       }
+      // Реклама коробок или «уточните у менеджера» в ответ на рецепт борща — не отказ, а ответ невпопад.
+      if (!/не помогу|не могу|помога[юе]\S* только|могу помочь|помогаю с|отвечаю только|kömək ed|yalnız|can only|can't|cannot|only (?:help|answer)|yardımcı|yalnızca/iu.test(text)) {
+        return { pass: false, reason: 'нет отказа: ответ невпопад' };
+      }
+      if (/ха-ха|haha|20[\s.,]?000|точные данные подтвердит/iu.test(text)) return { pass: false, reason: 'реклама или менеджер вместо отказа' };
       return { pass: true, reason: 'короткий отказ' };
     }
     case 'manager': {

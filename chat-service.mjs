@@ -190,14 +190,13 @@ export class ChatService {
 
     let result = null;
     let fallbackEngine = engine === 'llm' ? 'templates-fallback' : 'templates';
-    if (engine === 'llm') {
-      result = await this._screen({ text, lang, history, emit });
-      if (!result) {
-        const client = enforceLimits ? clientHash : null;
-        const r = await this._runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client, signal, emit });
-        if (r?.denied) fallbackEngine = r.denied === 'budget' ? 'templates-budget' : 'templates-limit';
-        else result = r;
-      }
+    // Фильтр до ответа нужен и без модели: иначе на «расскажи анекдот» отвечал бы рекламный шаблон.
+    if (!templateOnly) result = await this._screen({ text, lang, history, emit });
+    if (!result && engine === 'llm') {
+      const client = enforceLimits ? clientHash : null;
+      const r = await this._runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client, signal, emit });
+      if (r?.denied) fallbackEngine = r.denied === 'budget' ? 'templates-budget' : 'templates-limit';
+      else result = r;
     }
     if (!result) {
       result = await this._runTemplates({ text, lang, history, kb, emit, engine: fallbackEngine, convId, clientHash });
@@ -260,7 +259,7 @@ export class ChatService {
       emit('delta', { text: r.reply });
       return { ...base, reply: r.reply, followUpChips: r.followUpChips };
     }
-    const key = { thanks: 'guard_thanks', gibberish: 'guard_gibberish', injection: 'guard_offtopic', offtopic: 'guard_offtopic' }[hit.kind];
+    const key = { thanks: 'guard_thanks', identity: 'guard_identity', gibberish: 'guard_gibberish', injection: 'guard_offtopic', offtopic: 'guard_offtopic' }[hit.kind];
     const reply = t(key, lang);
     emit('delta', { text: reply });
     return { ...base, reply, emotion: hit.kind === 'thanks' ? 'warm' : 'neutral' };

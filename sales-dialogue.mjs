@@ -11,6 +11,7 @@
 import { detectLanguage } from './rag.mjs';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { LANGUAGE_VOICE_PRESETS, normalizeTextForTts } from './voice-profile.mjs';
+import { DOMAIN } from './chat-guard.mjs';
 import { findSiteAnswer } from './site-answers.mjs';
 
 const W = '(?<![\\p{L}\\p{N}])';
@@ -294,9 +295,18 @@ const UNKNOWN = {
   tr: 'Bu sorunun kesin cevabı bende yok, tahminde bulunmak istemem.',
 };
 
+// Ни слова об упаковке или компании: скорее всего, посторонняя тема, но может быть и вопрос к офису («можно на экскурсию?»).
+const COMMAND_RE = /(?<!\p{L})(?:расскажи|напиши|сочини|придумай|посоветуй|порекомендуй|реши|спой|переведи|посчитай|danış|yaz|tövsiyə|tərcümə|tell|write|recommend|translate|sing|solve|anlat|öner|çevir)\p{L}*/iu;
+const OUTSIDE = {
+  ru: (c) => `Я отвечаю только об упаковке и гофрокартоне FLAZER. Если подбираете упаковку, напишите, для какого товара. Если вопрос к самой компании, позвоните в офис: ${c.officePhone}.`,
+  az: (c) => `Mən yalnız FLAZER qablaşdırması və büzməli karton haqqında cavab verirəm. Qablaşdırma seçirsinizsə, hansı məhsul üçün olduğunu yazın. Sualınız şirkətə aiddirsə, ofisə zəng edin: ${c.officePhone}.`,
+  en: (c) => `I only answer questions about FLAZER packaging and corrugated cardboard. If you are choosing packaging, tell me what product it is for. If your question is for the company itself, please call the office: ${c.officePhone}.`,
+  tr: (c) => `Yalnızca FLAZER ambalajı ve oluklu mukavva hakkında yanıt veriyorum. Ambalaj seçiyorsanız hangi ürün için olduğunu yazın. Sorunuz şirketle ilgiliyse ofisi arayın: ${c.officePhone}.`,
+};
+
 function formatCatalogSnippet(hits = [], lang = 'ru') {
   if (!hits.length) return '';
-  const top = hits.slice(0, 2);
+  const top = hits.filter((h, i) => hits.findIndex((x) => x.page.url === h.page.url) === i).slice(0, 2);
   const links = top.map((h) => `[${h.page.h1 || h.page.title}](${h.page.url})`).join(', ');
   if (lang === 'az') return `Saytımızda uyğun bölmələr: ${links}.`;
   if (lang === 'en') return `Relevant pages on our site: ${links}.`;
@@ -556,7 +566,10 @@ export async function generateSalesReply({
     reply = siteFact.reply;
     sources.splice(0, sources.length, { title: siteFact.page.h1 || siteFact.page.title, url: siteFact.page.url, lang: siteFact.page.lang });
   }
-  else if (kb && intent === null && QUESTION_RE.test(text) && !PRODUCT_RE.test(text) && !BUYING_RE.test(text)) {
+  else if (kb && intent === null && (QUESTION_RE.test(text) || COMMAND_RE.test(text)) && !DOMAIN.test(text) && !PRODUCT_RE.test(text) && !BUYING_RE.test(text)) {
+    emotion = 'neutral';
+    reply = (OUTSIDE[lang] || OUTSIDE.ru)(contacts);
+  } else if (kb && intent === null && QUESTION_RE.test(text) && !PRODUCT_RE.test(text) && !BUYING_RE.test(text)) {
     emotion = 'neutral';
     reply = `${UNKNOWN[lang] || UNKNOWN.ru} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}`;
   }
