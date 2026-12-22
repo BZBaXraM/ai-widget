@@ -69,6 +69,20 @@
     const assistantOrigin = new URL(baseUrl, window.location.href).origin;
     const REOPEN_KEY = 'ai_widget_reopen';
 
+    // Копия сайта на другом домене: data-site-origin="https://flazer.az" — страницы этого сайта открываются
+    // на текущем домене по тому же пути. На самом flazer.az атрибут не нужен.
+    const siteOrigin = userCfg.siteOrigin || readAttr('data-site-origin');
+    function toCurrentSite(rawUrl) {
+      try {
+        const u = new URL(rawUrl, window.location.href);
+        const strip = (h) => h.replace(/^www\./i, '').toLowerCase();
+        if (!siteOrigin || !/^https?:$/.test(u.protocol) || strip(u.host) !== strip(new URL(siteOrigin).host)) return rawUrl;
+        return window.location.origin + u.pathname + u.search + u.hash;
+      } catch {
+        return rawUrl;
+      }
+    }
+
     // «Открыть раздел»: только http(s)-страницы этого же сайта (www. не учитывается) или доменов из allowedHosts.
     function isAllowedNavigation(rawUrl) {
       try {
@@ -351,11 +365,12 @@
       const data = e.data;
       if (!data || typeof data !== 'object') return;
       if (data.type === 'ai-widget:navigate') {
-        if (!isAllowedNavigation(data.url)) return;
+        const url = toCurrentSite(data.url);
+        if (!isAllowedNavigation(url)) return;
         try {
           sessionStorage.setItem(REOPEN_KEY, '1');
         } catch {}
-        const target = new URL(data.url, window.location.href);
+        const target = new URL(url, window.location.href);
         if (target.href === window.location.href) return;
         window.location.assign(target.href);
         return;
