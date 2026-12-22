@@ -3,18 +3,22 @@
  *
  *  1. Проверка сообщения и лимитов, диалог по conversation_id (история — из базы, не из браузера).
  *  2. Выбор движка: модель (по умолчанию), шаблоны — только страховка (жалобы, контакты для заявки,
- *     модель не настроена или недоступна), дневной потолок расхода — без обращения к модели.
+ *     модель не настроена или недоступна, исчерпан дневной бюджет или лимит посетителя).
+ *     Приветствия, бессмыслица, оффтоп и повторы получают готовый ответ без модели (chat-guard.mjs).
  *  3. Модель получает неизменный системный промпт, историю, найденные фрагменты и инструмент open_page.
  *     Сервер проверяет URL перехода: только страницы из базы знаний сайта.
+ *     Текст модели проходит проверку по источникам до показа посетителю (ReplyFilter).
  *  4. Каждый запрос к модели пишется в журнал (llm_requests) с токенами, временем и ошибкой.
  *
  * События для потоковой выдачи: meta, delta, action, done, error.
  */
-import crypto from 'node:crypto';
 import { detectLanguage } from './rag.mjs';
 import { buildAssistantSystemPrompt, buildChatMessages, OPEN_PAGE_TOOL } from './prompt.mjs';
+import { estimateMessagesTokens } from './llm.mjs';
+import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
+import { UsageLimits, ModelBudget } from './usage-limits.mjs';
 import { generateSalesReply, isComplaint, hasContactDetails } from './sales-dialogue.mjs';
-import { VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
+import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { normalizeTextForTts } from './voice-profile.mjs';
 import { isConversationId } from './store.mjs';
 import { t } from './messages.mjs';
@@ -48,9 +52,7 @@ export function resolveLang(text, preferred, fallback = 'ru') {
   return detectLanguage(s, 'auto', fallback);
 }
 
-export function hashClient(ip, salt = '') {
-  return crypto.createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 24);
-}
+const contactVars = () => ({ phone: VERIFIED_COMPANY_CONTACTS.officePhone, email: VERIFIED_COMPANY_CONTACTS.salesEmail });
 
 export class ChatService {
   /**
@@ -61,7 +63,7 @@ export class ChatService {
    * @param {() => object|null} deps.getKb  текущая база знаний (SiteKnowledgeBase)
    * @param {object|null} deps.leadStore
    */
-  constructor({ cfg, store, llm = null, getKb, leadStore = null, ttsSigner = null, leadGuard = null, logger = console }) {
+  constructor({ cfg, store, llm = null, getKb, leadStore = null, ttsSigner = null, leadGuard = null, limits = null, onAlert = () => {}, logger = console }) {
     this.cfg = cfg;
     this.store = store;
     this.llm = llm;
@@ -71,6 +73,22 @@ export class ChatService {
     this.leadGuard = leadGuard;
     this.logger = logger;
     this.promptCache = new Map();
+    this.limits = limits || new UsageLimits({ store, cfg });
+    this.budget = new ModelBudget({ store, cfg, onAlert });
+    this.active = new Map(); // ответы, которые готовятся сейчас: посетитель или диалог → число
+  }
+
+  /** Занимает место для ответа; false — этот посетитель или диалог уже ждёт ответа. */
+  _enter(keys) {
+    if (keys.some(({ key, max }) => max > 0 && (this.active.get(key) || 0) >= max)) return null;
+    for (const { key } of keys) this.active.set(key, (this.active.get(key) || 0) + 1);
+    return () => {
+      for (const { key } of keys) {
+        const n = (this.active.get(key) || 1) - 1;
+        if (n > 0) this.active.set(key, n);
+        else this.active.delete(key);
+      }
+    };
   }
 
   _systemPrompt(kb, lang) {
@@ -90,41 +108,75 @@ export class ChatService {
     return p;
   }
 
-  async _checkBudget() {
-    const limitTokens = this.cfg.dailyTokenLimit || 0;
-    const limitUsd = this.cfg.dailyBudgetUsd || 0;
-    if (!limitTokens && !limitUsd) return { ok: true };
-    const usage = await this.store.usageForDay();
-    if (limitTokens && usage.totalTokens >= limitTokens) return { ok: false, usage };
-    if (limitUsd && usage.costUsd >= limitUsd) return { ok: false, usage };
-    return { ok: true, usage };
-  }
-
   /**
    * @param {object} p
    * @param {string} p.message
    * @param {string} [p.conversationId]
    * @param {string} [p.lang]  язык интерфейса виджета
    * @param {string} [p.clientHash]
+   * @param {string} [p.subnetHash]
+   * @param {boolean} [p.enforceLimits]  дневные лимиты посетителя (false — администратор, eval)
    * @param {string} [p.userAgent]
    * @param {{engine?:string, model?:string}} [p.overrides]  только для администратора (eval)
    * @param {AbortSignal} [p.signal]
    * @param {(event:string, data:object)=>void} [p.emit]
    */
-  async handle({ message, conversationId = null, lang: uiLang = 'auto', clientHash = null, userAgent = null, overrides = {}, signal = null, emit = () => {} }) {
+  async handle(params) {
+    const { conversationId = null, clientHash = null, enforceLimits = true, lang: uiLang = 'auto', message } = params;
+    // Параллельные вопросы одного диалога не видят истории друг друга, а поток запросов одного посетителя
+    // умножает расход, поэтому следующий вопрос принимается после ответа на предыдущий.
+    const keys = [];
+    if (isConversationId(conversationId)) keys.push({ key: `conv:${conversationId}`, max: 1 });
+    if (enforceLimits && clientHash) keys.push({ key: `client:${clientHash}`, max: this.cfg.chatMaxConcurrent ?? 1 });
+    const leave = this._enter(keys);
+    if (!leave) {
+      const lang = resolveLang(message, uiLang, this.cfg.defaultLang);
+      throw new ChatError('busy', 429, t('busy', lang));
+    }
+    try {
+      return await this._handle(params);
+    } finally {
+      leave();
+    }
+  }
+
+  async _handle({
+    message,
+    conversationId = null,
+    lang: uiLang = 'auto',
+    clientHash = null,
+    subnetHash = null,
+    enforceLimits = true,
+    userAgent = null,
+    overrides = {},
+    signal = null,
+    emit = () => {},
+  }) {
     const text = typeof message === 'string' ? message.trim() : '';
     const lang = resolveLang(text, uiLang, this.cfg.defaultLang);
-    const maxLen = this.cfg.maxMessageChars || 2000;
+    const maxLen = this.cfg.maxMessageChars || 1000;
     if (!text) throw new ChatError('empty', 400, t('empty', lang));
     if (text.length > maxLen) throw new ChatError('too_long', 400, t('too_long', lang, { max: maxLen }));
 
     // Диалог: существующий по conversation_id или новый.
     let convId = isConversationId(conversationId) ? conversationId : null;
-    if (convId && !(await this.store.getConversation(convId))) convId = null;
-    if (!convId) {
-      convId = await this.store.createConversation({ lang, channel: 'text', clientHash, userAgent });
-    } else if ((await this.store.countMessages(convId)) >= (this.cfg.maxConversationMessages || 200)) {
+    if (convId) {
+      // Чужой conversation_id не продолжаем: в истории могут быть контакты другого человека (ревью этапа 1, L4).
+      const conv = await this.store.getConversation(convId);
+      if (!conv || (conv.clientHash && clientHash && conv.clientHash !== clientHash)) convId = null;
+    }
+    if (convId && (await this.store.countMessages(convId)) >= (this.cfg.maxConversationMessages || 40)) {
       throw new ChatError('conversation_too_long', 409, t('conversation_too_long', lang), { conversationId: convId });
+    }
+
+    // Жалобы и контакты для заявки отвечают шаблоны: это бесплатно и не должно теряться из-за лимита.
+    const templateOnly = isComplaint(text) || hasContactDetails(text);
+    if (enforceLimits && !templateOnly) {
+      const admitted = await this.limits.admitMessage({ client: clientHash, subnet: subnetHash, newConversation: !convId });
+      if (!admitted.ok) throw new ChatError('daily_limit', 429, t('daily_limit', lang, contactVars()));
+    }
+    if (!convId) {
+      convId = await this.store.createConversation({ lang, channel: 'text', clientHash, userAgent, siteUrl: this.cfg.publicSiteUrl });
     }
     emit('meta', { conversationId: convId, lang });
 
@@ -132,36 +184,22 @@ export class ChatService {
     const userMessageId = await this.store.addMessage(convId, { role: 'user', content: text, meta: { lang } });
 
     const kb = this.getKb();
-    const llmReady = Boolean(this.llm?.enabled);
     let engine = 'llm';
-    if (overrides.engine === 'templates' || !llmReady) engine = 'templates';
-    else if (isComplaint(text) || hasContactDetails(text)) engine = 'templates';
+    if (overrides.engine === 'templates' || !this.llm?.enabled || templateOnly) engine = 'templates';
 
-    let result;
+    let result = null;
+    let fallbackEngine = engine === 'llm' ? 'templates-fallback' : 'templates';
     if (engine === 'llm') {
-      const budget = await this._checkBudget();
-      if (!budget.ok) {
-        const reply = t('budget_exceeded', lang, {
-          phone: VERIFIED_COMPANY_CONTACTS.officePhone,
-          email: VERIFIED_COMPANY_CONTACTS.salesEmail,
-        });
-        emit('delta', { text: reply });
-        result = { reply, engine: 'budget', model: null, action: null, sources: [], usage: null, emotion: 'neutral' };
-      } else {
-        result = await this._runLlm({ text, lang, history, kb, convId, userMessageId, overrides, signal, emit });
+      result = await this._screen({ text, lang, history, emit });
+      if (!result) {
+        const client = enforceLimits ? clientHash : null;
+        const r = await this._runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client, signal, emit });
+        if (r?.denied) fallbackEngine = r.denied === 'budget' ? 'templates-budget' : 'templates-limit';
+        else result = r;
       }
     }
     if (!result) {
-      result = await this._runTemplates({
-        text,
-        lang,
-        history,
-        kb,
-        emit,
-        engine: engine === 'llm' ? 'templates-fallback' : 'templates',
-        convId,
-        clientHash,
-      });
+      result = await this._runTemplates({ text, lang, history, kb, emit, engine: fallbackEngine, convId, clientHash });
     }
 
     const meta = {
@@ -172,6 +210,7 @@ export class ChatService {
       usage: result.usage,
       leadId: result.leadCard?.leadId || null,
       ...(result.error ? { error: result.error } : {}),
+      ...(result.guard?.length ? { guard: result.guard } : {}),
     };
     if (result.reply || result.action) {
       await this.store.addMessage(convId, { role: 'assistant', content: result.reply || '', meta });
@@ -204,6 +243,28 @@ export class ChatService {
     return final;
   }
 
+  /** Готовый ответ без обращения к модели или null, если вопрос нужно отдать модели. */
+  async _screen({ text, lang, history, emit }) {
+    const hit = screenMessage(text, history);
+    if (!hit) return null;
+    const base = { engine: 'guard', model: null, action: null, sources: [], usage: null, emotion: 'warm', followUpChips: [] };
+    if (hit.kind === 'repeat') {
+      const { content, meta } = hit.previous;
+      emit('delta', { text: content });
+      if (meta?.action) emit('action', meta.action);
+      return { ...base, engine: 'guard-repeat', reply: content, action: meta?.action || null, sources: meta?.sources || [] };
+    }
+    if (hit.kind === 'greeting') {
+      const r = await generateSalesReply({ message: text, history, preferredLang: lang, defaultLang: this.cfg.defaultLang });
+      emit('delta', { text: r.reply });
+      return { ...base, reply: r.reply, followUpChips: r.followUpChips };
+    }
+    const key = { thanks: 'guard_thanks', gibberish: 'guard_gibberish', injection: 'guard_offtopic', offtopic: 'guard_offtopic' }[hit.kind];
+    const reply = t(key, lang);
+    emit('delta', { text: reply });
+    return { ...base, reply, emotion: hit.kind === 'thanks' ? 'warm' : 'neutral' };
+  }
+
   /** Заявки из чата: лимиты LeadGuard, переписка и диалог — с сервера (CODE_REVIEW H2). */
   _guardedLeadStore({ convId, clientHash }) {
     if (!this.leadStore) return null;
@@ -219,8 +280,9 @@ export class ChatService {
           throw err;
         }
         const lead = await this.leadStore.create(payload, { ...trusted, conversationId: convId });
-        if (guard && !lead.duplicate) guard.record({ clientKey: clientHash, ref });
-        return lead;
+        if (guard) guard.record({ clientKey: clientHash, ref });
+        // Прежняя заявка может быть чужой: в чат возвращаем только её номер (ревью этапа 1, C1).
+        return lead.duplicate ? { leadId: lead.leadId, duplicate: true } : lead;
       },
     };
   }
@@ -248,10 +310,10 @@ export class ChatService {
     };
   }
 
-  async _runLlm({ text, lang, history, kb, convId, userMessageId, overrides, signal, emit }) {
+  async _runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client = null, signal, emit }) {
     const lastUser = [...history].reverse().find((m) => m.role === 'user');
     const retrievalQuery = lastUser && text.length < 60 ? `${text} ${lastUser.content.slice(0, 200)}` : text;
-    const hits = kb ? kb.retrieve(retrievalQuery, lang, { topK: this.cfg.ragTopK || 6 }) : [];
+    const hits = kb ? kb.retrieve(retrievalQuery, lang, { topK: this.cfg.ragTopK || 8, onlyRelevant: true }) : [];
     const sources = [];
     for (const { page } of hits) {
       if (!sources.some((s) => s.url === page.url)) sources.push({ title: page.h1 || page.title, url: page.url, lang: page.lang });
@@ -263,23 +325,52 @@ export class ChatService {
       history: history.map((m) => ({ role: m.role, content: m.content })),
       hits,
       message: text,
+      siteDataMaxTokens: this.cfg.siteDataMaxTokens || 4000,
     });
     const tools = kb ? [OPEN_PAGE_TOOL] : [];
 
-    let reply = '';
     let action = null;
     let model = null;
     const usage = { inputTokens: 0, outputTokens: 0 };
-    const onDelta = (chunk) => {
-      reply += chunk;
-      emit('delta', { text: chunk });
+    const publicOrigin = (() => {
+      try {
+        return new URL(this.cfg.publicSiteUrl).origin;
+      } catch {
+        return null;
+      }
+    })();
+    const resolvePage = (url) => {
+      try {
+        return kb?.resolvePage(url, { publicOrigin }) || null;
+      } catch (err) {
+        this.logger.warn?.(`[chat] page lookup failed: ${err.message}`);
+        return null;
+      }
     };
+    // Источники ответа: системный промпт (факты, карта сайта), показанные модели фрагменты и прежние
+    // ответы помощника. Слова посетителя источником не считаются.
+    const evidence = buildEvidence(
+      [
+        messages[0].content,
+        messages.at(-1).content.split('<visitor_question>')[0],
+        ...history.filter((m) => m.role === 'assistant').map((m) => m.content),
+      ].join('\n'),
+      { questionText: [text, ...history.map((m) => m.content)].join('\n') }
+    );
+    const filter = new ReplyFilter({
+      evidence,
+      fallback: t('guard_unverified', lang, contactVars()),
+      resolveUrl: (url) => resolvePage(url)?.url || null,
+      emit: (chunk) => emit('delta', { text: chunk }),
+      minOrder: SALES_FACTS.minOrderQuantity,
+    });
+    const journal = [];
     const onAttempt = (a) => {
       const inputTokens = a.usage?.inputTokens || 0;
       const outputTokens = a.usage?.outputTokens || 0;
       usage.inputTokens += inputTokens;
       usage.outputTokens += outputTokens;
-      this.store
+      journal.push(this.store
         .logLlmRequest({
           conversationId: convId,
           messageId: userMessageId,
@@ -298,26 +389,63 @@ export class ChatService {
           errorCode: a.ok ? null : a.errorCode,
           toolCalls: (a.toolCalls || []).map((c) => ({ name: c.name, arguments: c.arguments })),
         })
-        .catch((err) => this.logger.error?.(`[chat] journal write failed: ${err.message}`));
+        .catch((err) => this.logger.error?.(`[chat] journal write failed: ${err.message}`)));
     };
 
-    const publicOrigin = (() => {
+    /** Один запрос к модели: резерв бюджета до него, фактический расход — после. */
+    const askModel = async () => {
+      const maxOutput = this.llm.cfg.maxOutputTokens;
+      const inputEstimate = estimateMessagesTokens(messages) + estimateMessagesTokens([{ content: tools }]);
+      const reserved = inputEstimate + maxOutput;
+      const slot = await this.budget.reserve({ tokens: reserved, usd: this.llm.estimateCostUsd(inputEstimate, maxOutput) });
+      if (!slot.ok) return { denied: 'budget' };
+      const before = usage.inputTokens + usage.outputTokens;
       try {
-        return new URL(this.cfg.publicSiteUrl).origin;
-      } catch {
-        return null;
+        const admitted = await this.limits.admitModel({ client, tokens: reserved });
+        if (!admitted.ok) return { denied: admitted.code };
+        try {
+          return await this.llm.chat({
+            messages,
+            tools,
+            tier,
+            model: overrides.model || null,
+            onDelta: (chunk) => filter.push(chunk),
+            signal,
+            onAttempt,
+          });
+        } finally {
+          await Promise.all(journal); // расход попал в журнал раньше, чем снят резерв
+          await this.limits
+            .settleModel({ client, reserved, actual: usage.inputTokens + usage.outputTokens - before })
+            .catch((err) => this.logger.error?.(`[chat] limit counter failed: ${err.message}`));
+        }
+      } finally {
+        slot.release();
       }
-    })();
+    };
+    const finish = (extra = {}) => {
+      if (filter.violations.length) this.logger.warn?.(`[chat] ${convId}: reply filtered (${filter.violations.join(', ')})`);
+      return { reply: filter.text.trim(), engine: 'llm', model, action, sources: sources.slice(0, 4), usage, emotion: 'warm', guard: filter.violations, ...extra };
+    };
 
     try {
       for (let round = 0; round < 2; round++) {
-        const res = await this.llm.chat({ messages, tools, tier, model: overrides.model || null, onDelta, signal, onAttempt });
+        const res = await askModel();
+        if (res.denied) {
+          if (round === 0) return { denied: res.denied };
+          break;
+        }
         model = res.model;
+        const cut = res.finishReason === 'length';
+        filter.flush({ complete: !cut });
         const call = res.toolCalls.find((c) => c.name === 'open_page');
-        if (!call) break;
+        if (!call) {
+          if (cut && filter.text.trim()) filter.say(t('answer_cut', lang));
+          break;
+        }
 
-        const page = kb?.resolvePage(call.arguments?.url, { publicOrigin }) || null;
-        if (page && !action) {
+        const page = resolvePage(call.arguments?.url);
+        if (page) {
           action = {
             type: 'open_page',
             url: page.url,
@@ -326,15 +454,22 @@ export class ChatService {
           };
           emit('action', action);
           if (!sources.some((s) => s.url === page.url)) sources.unshift({ title: action.title, url: page.url, lang: page.lang });
-          if (!reply.trim()) onDelta(t('opening_page', lang, { title: action.title, url: page.url }));
+          if (!filter.text.trim()) filter.say(t('opening_page', lang, { title: action.title, url: page.url }));
           break;
         }
-        if (reply.trim() || round === 1) break;
+        if (filter.text.trim() || round === 1) break;
         // Неизвестный адрес: даём модели ещё одну попытку с подсказкой.
         messages.push({
           role: 'assistant',
           content: null,
-          tool_calls: [{ id: call.id, type: 'function', function: { name: 'open_page', arguments: call.rawArguments || JSON.stringify(call.arguments || {}) } }],
+          tool_calls: [
+            {
+              id: call.id,
+              type: 'function',
+              function: { name: 'open_page', arguments: call.rawArguments || JSON.stringify(call.arguments || {}) },
+              ...(call.extraContent ? { extra_content: call.extraContent } : {}),
+            },
+          ],
         });
         messages.push({
           role: 'tool',
@@ -344,14 +479,13 @@ export class ChatService {
       }
     } catch (err) {
       this.logger.warn?.(`[chat] LLM failed (${err.code || 'error'}): ${err.message}`);
-      if (err.code === 'aborted' || signal?.aborted) {
-        return { reply, engine: 'llm', model, action, sources, usage, error: 'aborted' };
-      }
-      if (!reply) return null; // ничего не показали — отвечаем шаблоном
-      return { reply, engine: 'llm', model, action, sources, usage, error: 'stream_failed' };
+      filter.flush({ complete: false });
+      if (err.code === 'aborted' || signal?.aborted) return finish({ error: 'aborted' });
+      if (!filter.text.trim()) return null; // ничего не показали — отвечаем шаблоном
+      return finish({ error: 'stream_failed' });
     }
 
-    if (!reply.trim() && !action) return null;
-    return { reply, engine: 'llm', model, action, sources: sources.slice(0, 4), usage, emotion: 'warm' };
+    if (!filter.text.trim() && !action) return null;
+    return finish();
   }
 }

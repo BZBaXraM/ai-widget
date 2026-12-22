@@ -4,11 +4,10 @@
  * /api/tts озвучивает только то, что сервер сам сказал посетителю: к каждому ответу чата
  * и к приветствию голосовой сессии прикладывается ttsToken — HMAC от хеша текста и срока действия.
  * Произвольный текст без токена не синтезируется. Голос и модель — только из белого списка,
- * общий расход ограничен дневным лимитом символов (сутки по UTC+4, как у журнала модели).
+ * расход ограничен дневными лимитами символов (usage-limits.mjs), повторное прослушивание берётся из кэша.
  */
 
 import crypto from 'node:crypto';
-import { dayRange } from './store.mjs';
 
 const b64url = (str) => Buffer.from(str, 'utf8').toString('base64url');
 const textHash = (text) => crypto.createHash('sha256').update(String(text), 'utf8').digest('base64url').slice(0, 32);
@@ -83,35 +82,34 @@ export class TtsTokenSigner {
   }
 }
 
-/** Дневной лимит символов синтеза на весь сервис (в памяти процесса). 0 — без лимита. */
-export class TtsDailyBudget {
-  constructor({ limitChars = 0, utcOffsetHours = 4, now = () => new Date() } = {}) {
-    this.limitChars = limitChars;
-    this.utcOffsetHours = utcOffsetHours;
-    this.now = now;
-    this.day = null;
-    this.used = 0;
+/** Кэш готовой озвучки в памяти (LRU по суммарному размеру). */
+export class AudioCache {
+  constructor({ maxBytes = 32 * 1024 * 1024 } = {}) {
+    this.maxBytes = maxBytes;
+    this.bytes = 0;
+    this.items = new Map();
   }
-
-  #roll() {
-    const day = dayRange(this.now(), this.utcOffsetHours).day;
-    if (day !== this.day) {
-      this.day = day;
-      this.used = 0;
+  key(params) {
+    return crypto.createHash('sha256').update(JSON.stringify(params)).digest('base64url');
+  }
+  get(key) {
+    const item = this.items.get(key);
+    if (!item) return null;
+    this.items.delete(key);
+    this.items.set(key, item);
+    return item;
+  }
+  set(key, item) {
+    if (item.audio.length > this.maxBytes / 4) return;
+    if (this.items.has(key)) this.bytes -= this.items.get(key).audio.length;
+    this.items.delete(key);
+    this.items.set(key, item);
+    this.bytes += item.audio.length;
+    for (const [k, v] of this.items) {
+      if (this.bytes <= this.maxBytes) break;
+      this.items.delete(k);
+      this.bytes -= v.audio.length;
     }
-  }
-
-  /** Списывает символы, если они укладываются в лимит. */
-  take(chars) {
-    this.#roll();
-    if (this.limitChars > 0 && this.used + chars > this.limitChars) return false;
-    this.used += chars;
-    return true;
-  }
-
-  snapshot() {
-    this.#roll();
-    return { day: this.day, usedChars: this.used, limitChars: this.limitChars || null };
   }
 }
 

@@ -3,23 +3,25 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, getPublicConfig } from './config.mjs';
+import { loadConfig, getPublicConfig, configProblems } from './config.mjs';
 import { crawlSite } from './crawler.mjs';
 import { SiteKnowledgeBase, detectLanguage } from './rag.mjs';
 import { ElevenLabsService } from './elevenlabs-service.mjs';
 import { LeadStore } from './leads.mjs';
-import { TtsTokenSigner, TtsDailyBudget, pickAllowed } from './tts-guard.mjs';
+import { TtsTokenSigner, AudioCache, pickAllowed } from './tts-guard.mjs';
 import { LeadGuard } from './lead-guard.mjs';
 import { generateSalesReply } from './sales-dialogue.mjs';
 import { VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { EMOTION_PROFILES, LANGUAGE_VOICE_PRESETS } from './voice-profile.mjs';
 import { LlmClient } from './llm.mjs';
 import { MemoryStore, createStore, isConversationId } from './store.mjs';
-import { ChatService, ChatError, hashClient } from './chat-service.mjs';
+import { ChatService, ChatError } from './chat-service.mjs';
+import { UsageLimits, clientNetwork, hashClient, hashSubnet, verifiedVisitorIp } from './usage-limits.mjs';
 import { t, normalizeLang, pickRequestLang } from './messages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
+// Запись не длиннее 60 с: WAV 16 кГц — около 2 МБ, Opus и AAC — меньше. 10 МБ Opus — это больше часа платного распознавания.
+const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 
 export class SlidingWindowLimiter {
   constructor(windowMs = 60_000) {
@@ -100,19 +102,27 @@ async function readJsonBody(req, maxBytes = 64 * 1024) {
   const buf = await readBodyBuffer(req, maxBytes);
   const text = buf.toString('utf8').trim();
   if (!text) return {};
+  let parsed;
   try {
-    return JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch {
-    const err = new Error('Invalid JSON body');
+    parsed = undefined;
+  }
+  // null, массив, строка или число — тоже ошибка: дальше код читает поля объекта (ревью этапа 1, M1).
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    const err = new Error('Invalid JSON body: an object is expected');
     err.statusCode = 400;
     throw err;
   }
+  return parsed;
 }
 
+/** Передаёт аудио клиенту. Возвращает его целиком, если поток дошёл до конца (для кэша), иначе null. */
 async function pipeReadableStream(webStream, res) {
+  const parts = [];
   if (!webStream) {
     res.end();
-    return;
+    return null;
   }
   if (typeof webStream.getReader === 'function') {
     const reader = webStream.getReader();
@@ -121,11 +131,19 @@ async function pipeReadableStream(webStream, res) {
       if (!res.writableFinished) reader.cancel().catch(() => {});
     };
     res.on('close', onClose);
+    let complete = false;
     try {
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
-        if (value && !res.destroyed) res.write(Buffer.from(value));
+        if (done) {
+          complete = !res.destroyed;
+          break;
+        }
+        if (value) {
+          const buf = Buffer.from(value);
+          parts.push(buf);
+          if (!res.destroyed) res.write(buf);
+        }
       }
     } finally {
       res.off('close', onClose);
@@ -134,14 +152,18 @@ async function pipeReadableStream(webStream, res) {
       } catch {
         /* reader already released */
       }
-      if (!res.destroyed) res.end();
+      if (complete) res.end();
+      else if (!res.destroyed) res.destroy(); // обрыв апстрима: не выдаём начало записи за полный ответ
     }
-    return;
+    return complete && parts.length ? Buffer.concat(parts) : null;
   }
   for await (const chunk of webStream) {
-    res.write(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    parts.push(buf);
+    res.write(buf);
   }
   res.end();
+  return parts.length ? Buffer.concat(parts) : null;
 }
 
 export function createAssistantApp({
@@ -198,13 +220,10 @@ export function createAssistantApp({
   let kb = initialKnowledge ? makeKb(initialKnowledge) : null;
   let crawlingPromise = null;
   let crawlTimer = null;
+  let maintenanceTimer = null;
 
   // CODE_REVIEW H1: озвучивается только текст, который выдал сам сервер; голос и модель — из белого списка.
   const tts = ttsSigner || new TtsTokenSigner({ secret: cfg.ttsTokenSecret, ttlSec: cfg.ttsTokenTtlSec });
-  const ttsBudget = new TtsDailyBudget({
-    limitChars: cfg.dailyTtsCharLimit ?? 0,
-    utcOffsetHours: cfg.usageUtcOffsetHours ?? 4,
-  });
   const ttsAllowedVoices = cfg.ttsAllowedVoiceIds instanceof Set ? cfg.ttsAllowedVoiceIds : new Set();
   const ttsAllowedModels = cfg.ttsAllowedModels instanceof Set ? cfg.ttsAllowedModels : new Set();
 
@@ -232,8 +251,40 @@ export function createAssistantApp({
     return { status: err?.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 502, key: fallbackKey };
   }
 
+  const limits = new UsageLimits({ store: db, cfg });
+
+  /** Предупреждение о расходе: в лог и, если задан ALERT_WEBHOOK_URL, — POST. */
+  function sendAlert(alert) {
+    console.warn(`[budget] ${alert.level}% of the daily model budget used: ${alert.totalTokens} tokens, $${alert.costUsd}`);
+    if (!cfg.alertWebhookUrl) return;
+    fetch(cfg.alertWebhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(alert),
+      signal: AbortSignal.timeout(8000),
+    })
+      .then((r) => {
+        if (!r.ok) console.warn(`[budget] alert webhook answered HTTP ${r.status}`);
+      })
+      .catch((err) => console.warn(`[budget] alert webhook failed: ${err.message}`));
+  }
+
+  /** IP посетителя: подписанный нашим PHP-прокси, иначе — по TRUST_PROXY / CLIENT_IP_HEADER. */
+  function visitorIp(req) {
+    return verifiedVisitorIp(req.headers, cfg.visitorIpSecret) || getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
+  }
+  function visitor(req) {
+    const ip = visitorIp(req);
+    return { ip, key: clientNetwork(ip).client, client: hashClient(ip, cfg.clientHashSalt), subnet: hashSubnet(ip, cfg.clientHashSalt) };
+  }
+
+  // Повторное прослушивание того же ответа не оплачивается второй раз (ревью этапа 1, L6).
+  const ttsCache = new AudioCache();
+
   const chat = new ChatService({
     cfg,
+    limits,
+    onAlert: sendAlert,
     store: db,
     llm,
     getKb: () => kb,
@@ -285,13 +336,15 @@ export function createAssistantApp({
     }
   }
 
-  async function runCrawl() {
+  async function runCrawl({ force = false } = {}) {
     if (crawlingPromise) return crawlingPromise;
     crawlingPromise = (async () => {
       const knowledge = await crawlSite({
         targetUrl: cfg.targetSiteUrl,
         publicUrl: cfg.publicSiteUrl,
         outputPath: dataPath,
+        previousPageCount: kb?.pages.length || 0,
+        force,
         maxPages: cfg.crawlMaxPages,
         concurrency: cfg.crawlConcurrency,
         excludePaths: cfg.crawlExcludePaths,
@@ -322,7 +375,7 @@ export function createAssistantApp({
       res.setHeader('Vary', 'Origin');
     }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Token, X-Audio-Lang');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Token, X-Audio-Lang, X-Lead-Token');
     res.setHeader('X-Content-Type-Options', 'nosniff');
   }
 
@@ -412,7 +465,7 @@ export function createAssistantApp({
    * Иначе — один JSON со всем ответом.
    */
   async function handleChat(req, res, url) {
-    const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
+    const who = visitor(req);
     let body = {};
     try {
       body = await readJsonBody(req);
@@ -425,7 +478,7 @@ export function createAssistantApp({
 
     const admin = isAdmin(req);
     // Администратор (eval) не ограничивается лимитом по IP; дневной потолок расхода действует для всех.
-    const rl = admin ? { allowed: true } : limiter.check(`chat:${ip}`, cfg.rateLimitChatRpm);
+    const rl = admin ? { allowed: true } : limiter.check(`chat:${who.key}`, cfg.rateLimitChatRpm);
     if (!rl.allowed) {
       return sendJson(
         req,
@@ -453,7 +506,9 @@ export function createAssistantApp({
       message: body.message,
       conversationId: body.conversation_id || body.conversationId || null,
       lang: body.lang || 'auto',
-      clientHash: hashClient(ip, cfg.clientHashSalt),
+      clientHash: who.client,
+      subnetHash: who.subnet,
+      enforceLimits: !admin,
       userAgent: req.headers['user-agent'] || null,
       overrides,
       signal: controller.signal,
@@ -506,7 +561,20 @@ export function createAssistantApp({
     }
   }
 
-  const server = http.createServer(async (req, res) => {
+  // Граница ошибок для всех маршрутов: запрос не зависает, а процесс не падает (ревью этапа 1, M1).
+  const server = http.createServer((req, res) => {
+    handleRequest(req, res).catch((err) => {
+      console.error(`${req.method} ${String(req.url).split('?')[0]} failed: ${err.stack || err.message}`);
+      if (res.headersSent) return res.destroy();
+      const status = err instanceof URIError || err.code === 'ERR_INVALID_URL' ? 400 : 500;
+      return sendJson(req, res, status, {
+        error: status === 400 ? 'Bad request' : t('server_error', normalizeLang(cfg.defaultLang)),
+        code: status === 400 ? 'bad_request' : 'server_error',
+      });
+    });
+  });
+
+  async function handleRequest(req, res) {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
     if (req.method === 'OPTIONS') {
@@ -642,8 +710,8 @@ export function createAssistantApp({
     }
 
     if (req.method === 'POST' && url.pathname === '/api/session') {
-      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
-      const rl = limiter.check(`session:${ip}`, cfg.rateLimitChatRpm);
+      const who = visitor(req);
+      const rl = limiter.check(`session:${who.key}`, cfg.rateLimitChatRpm);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
           code: 'rate_limited',
@@ -652,14 +720,26 @@ export function createAssistantApp({
         });
       }
       let body = null;
+      let charged = false;
       try {
         body = await readJsonBody(req);
         const lang = String(body.lang || cfg.defaultLang || 'ru').toLowerCase();
+        // Минуты разговора с агентом платные: сессий на посетителя и на весь сервис в день — ограниченно.
+        const admitted = await limits.admitVoice('session', who.client);
+        if (!admitted.ok) {
+          return sendVisitorError(req, res, 429, 'voice_daily_limit', visitorLang(req, url, body), { code: admitted.code });
+        }
+        charged = true;
         const session = await elService.createSession({ lang });
+        if (session?.mode !== 'convai') {
+          charged = false;
+          await limits.refundVoice('session', who.client); // без агента ElevenLabs сама сессия бесплатна
+        }
         if (session?.greeting) session.greetingTtsToken = tts.sign(session.greeting);
         if (session) session.leadToken = leadsGuard.issueForSession();
         return sendJson(req, res, 200, session);
       } catch (err) {
+        if (charged) await limits.refundVoice('session', who.client).catch(() => {});
         const f = voiceFailure(err, 'voice_session_failed');
         return sendVisitorError(req, res, f.status, f.key, visitorLang(req, url, body), { detail: err.message });
       }
@@ -697,8 +777,8 @@ export function createAssistantApp({
     }
 
     if (req.method === 'POST' && url.pathname === '/api/leads') {
-      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
-      const rl = limiter.check(`leads:${ip}`, cfg.rateLimitLeadsRpm || 3);
+      const who = visitor(req);
+      const rl = limiter.check(`leads:${who.key}`, cfg.rateLimitLeadsRpm || 3);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'lead_rate_limited', visitorLang(req, url), {
           code: 'rate_limited',
@@ -716,7 +796,7 @@ export function createAssistantApp({
             code: token.reason === 'expired' ? 'lead_token_expired' : 'lead_token_invalid',
           });
         }
-        const clientKey = hashClient(ip, cfg.clientHashSalt);
+        const clientKey = who.client;
         const allowed = leadsGuard.check({ clientKey, ref: token.ref });
         if (!allowed.ok) {
           return sendVisitorError(req, res, 429, 'lead_limit', visitorLang(req, url, body), { code: allowed.code });
@@ -730,8 +810,9 @@ export function createAssistantApp({
           trusted.transcript = messages.map((m) => ({ role: m.role, content: m.content }));
         }
         const lead = await leads.create(body, trusted);
-        if (lead.duplicate) return sendJson(req, res, 200, { ok: true, duplicate: true, lead });
-        leadsGuard.record({ clientKey, ref: token.ref });
+        leadsGuard.record({ clientKey, ref: token.ref }); // дубликат тоже расходует квоту
+        // Прежняя заявка может принадлежать другому человеку: наружу — только её номер (ревью этапа 1, C1).
+        if (lead.duplicate) return sendJson(req, res, 200, { ok: true, duplicate: true, lead: { leadId: lead.leadId } });
         return sendJson(req, res, 201, { ok: true, lead });
       } catch (err) {
         const lang = visitorLang(req, url, body);
@@ -747,7 +828,7 @@ export function createAssistantApp({
     if (req.method === 'POST' && url.pathname === '/api/crawl') {
       if (!checkAdminAuth(req, res)) return;
       try {
-        const k = await runCrawl();
+        const k = await runCrawl({ force: url.searchParams.get('force') === '1' });
         return sendJson(req, res, 200, {
           ok: true,
           pageCount: k.pageCount,
@@ -790,8 +871,8 @@ export function createAssistantApp({
       if (!cfg.voiceEnabled) {
         return sendVisitorError(req, res, 403, 'voice_disabled', visitorLang(req, url));
       }
-      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
-      const rl = limiter.check(`tts:${ip}`, cfg.rateLimitTtsRpm || 30);
+      const who = visitor(req);
+      const rl = limiter.check(`tts:${who.key}`, cfg.rateLimitTtsRpm || 30);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
           code: 'rate_limited',
@@ -801,6 +882,7 @@ export function createAssistantApp({
       }
 
       let body = null;
+      let charged = 0;
       try {
         body = await readJsonBody(req);
         const text = typeof body.text === 'string' ? body.text.trim() : '';
@@ -825,36 +907,60 @@ export function createAssistantApp({
           skipNormalization = check.skipNormalization;
           voiceId = pickAllowed(voiceId, ttsAllowedVoices, '');
           modelId = pickAllowed(modelId, ttsAllowedModels, '');
-          if (!ttsBudget.take(text.length)) {
-            console.warn(`TTS daily limit reached (${cfg.dailyTtsCharLimit} chars)`);
+        }
+        const emotion = Object.hasOwn(EMOTION_PROFILES, String(body.emotion)) ? String(body.emotion) : 'warm';
+        const lang = normalizeLang(body.lang, cfg.defaultLang);
+        // Шаг 0,05: произвольная скорость не должна обходить кэш.
+        const speedNum = Number(body.speed);
+        const speed =
+          body.speed === undefined || body.speed === null || body.speed === '' || !Number.isFinite(speedNum)
+            ? undefined
+            : Math.round(Math.min(1.2, Math.max(0.7, speedNum)) * 20) / 20;
+        const cacheKey = isPreview ? null : ttsCache.key({ text, emotion, lang, voiceId, modelId, speed, skipNormalization });
+        const cached = cacheKey && ttsCache.get(cacheKey);
+        if (cached) {
+          setCorsHeaders(req, res);
+          res.writeHead(200, { ...cached.headers, 'Content-Length': cached.audio.length, 'X-Flazer-Cache': 'hit' });
+          res.end(cached.audio);
+          return;
+        }
+        if (!isPreview) {
+          const admitted = await limits.admitVoice('tts', who.client, text.length);
+          if (!admitted.ok) {
+            console.warn(`TTS daily limit reached (${admitted.code})`);
             return sendVisitorError(req, res, 429, 'tts_budget_exceeded', visitorLang(req, url, body));
           }
+          charged = text.length;
         }
 
         const synth = await elService.synthesizeSpeech({
           text,
-          emotion: typeof body.emotion === 'string' ? body.emotion : 'warm',
-          lang: typeof body.lang === 'string' ? body.lang : cfg.defaultLang,
+          emotion,
+          lang,
           voiceId,
           modelId,
-          speed: body.speed,
+          speed,
           stability: isPreview ? body.stability : undefined,
           similarityBoost: isPreview ? body.similarityBoost : undefined,
           style: isPreview ? body.style : undefined,
           skipNormalization,
         });
 
-        setCorsHeaders(req, res);
-        res.writeHead(200, {
+        charged = 0; // синтез начат — символы израсходованы
+        const headers = {
           'Content-Type': synth.contentType,
           'Cache-Control': 'no-store',
           'X-Flazer-Emotion': synth.emotion,
           'X-Flazer-Voice-Id': synth.voiceId,
           'X-Flazer-Model-Id': synth.modelId,
-        });
-        await pipeReadableStream(synth.stream, res);
+        };
+        setCorsHeaders(req, res);
+        res.writeHead(200, headers);
+        const audio = await pipeReadableStream(synth.stream, res);
+        if (cacheKey && audio) ttsCache.set(cacheKey, { headers, audio });
         return;
       } catch (err) {
+        if (charged) await limits.refundVoice('tts', who.client, charged).catch(() => {});
         // Стрим уже начат — заголовки отправлены, второй writeHead уронил бы процесс (CODE_REVIEW C1).
         if (res.headersSent) {
           res.destroy(err);
@@ -869,8 +975,8 @@ export function createAssistantApp({
       if (!cfg.voiceEnabled) {
         return sendVisitorError(req, res, 403, 'voice_disabled', visitorLang(req, url));
       }
-      const ip = getClientIp(req, cfg.trustProxy, cfg.clientIpHeader);
-      const rl = limiter.check(`stt:${ip}`, cfg.rateLimitSttRpm);
+      const who = visitor(req);
+      const rl = limiter.check(`stt:${who.key}`, cfg.rateLimitSttRpm);
       if (!rl.allowed) {
         return sendVisitorError(req, res, 429, 'voice_rate_limited', visitorLang(req, url), {
           code: 'rate_limited',
@@ -880,6 +986,7 @@ export function createAssistantApp({
       }
 
       let sttLang = visitorLang(req, url);
+      let charged = false;
       try {
         const contentType = String(req.headers['content-type'] || '').toLowerCase();
         let audioBuffer;
@@ -911,9 +1018,13 @@ export function createAssistantApp({
           return sendVisitorError(req, res, 413, 'audio_too_large', sttLang);
         }
 
+        const admitted = await limits.admitVoice('stt', who.client);
+        if (!admitted.ok) return sendVisitorError(req, res, 429, 'voice_daily_limit', sttLang, { code: admitted.code });
+        charged = true;
         const result = await elService.transcribeAudio(audioBuffer, mimeType, langHint === 'auto' ? '' : langHint);
         return sendJson(req, res, 200, result);
       } catch (err) {
+        if (charged) await limits.refundVoice('stt', who.client).catch(() => {});
         const f = voiceFailure(err, 'transcribe_failed');
         return sendVisitorError(req, res, f.status, f.key, sttLang, { detail: err.message });
       }
@@ -930,7 +1041,8 @@ export function createAssistantApp({
       if (!checkAdminAuth(req, res)) return;
       const h = (name) => (typeof req.headers[name] === 'string' ? req.headers[name] : null);
       return sendJson(req, res, 200, {
-        resolvedIp: getClientIp(req, cfg.trustProxy, cfg.clientIpHeader),
+        resolvedIp: visitorIp(req),
+        signedByProxy: Boolean(verifiedVisitorIp(req.headers, cfg.visitorIpSecret)),
         trustProxy: cfg.trustProxy,
         clientIpHeader: cfg.clientIpHeader || null,
         socket: req.socket?.remoteAddress || null,
@@ -967,7 +1079,7 @@ export function createAssistantApp({
     }
 
     sendJson(req, res, 404, { error: 'Route not found' });
-  });
+  }
 
   function startAutoCrawlSchedule() {
     if (cfg.autoCrawlIntervalHours > 0 && !crawlTimer) {
@@ -979,7 +1091,25 @@ export function createAssistantApp({
     }
   }
 
+  /** Раз в сутки: старые диалоги, журнал модели и истёкшие счётчики (ревью этапа 1, M5). */
+  async function runMaintenance() {
+    try {
+      const n = await db.purgeOld({ conversationDays: cfg.conversationRetentionDays, journalDays: cfg.llmJournalRetentionDays });
+      if (n.conversations || n.llmRequests) console.log(`Retention: removed ${n.conversations} dialogues, ${n.llmRequests} journal rows`);
+    } catch (err) {
+      console.error(`Retention job failed: ${err.message}`);
+    }
+  }
+  function startMaintenanceSchedule() {
+    if (maintenanceTimer) return;
+    runMaintenance();
+    maintenanceTimer = setInterval(runMaintenance, 24 * 3600 * 1000);
+    maintenanceTimer.unref();
+  }
+
   function stopAutoCrawlSchedule() {
+    clearInterval(maintenanceTimer);
+    maintenanceTimer = null;
     if (crawlTimer) {
       clearInterval(crawlTimer);
       crawlTimer = null;
@@ -998,6 +1128,8 @@ export function createAssistantApp({
     runCrawl,
     getStatusPayload,
     startAutoCrawlSchedule,
+    startMaintenanceSchedule,
+    runMaintenance,
     stopAutoCrawlSchedule,
   };
 }
@@ -1005,13 +1137,11 @@ export function createAssistantApp({
 async function start() {
   const cfg = loadConfig({ baseDir: __dirname });
 
-  // Рабочая среда без ADMIN_TOKEN не запускается: иначе заявки и журнал были бы открыты (задача 11).
-  if (cfg.appEnv === 'production' && !cfg.adminToken) {
-    console.error('APP_ENV=production requires ADMIN_TOKEN. Refusing to start.');
+  // Небезопасные настройки (заглушки вместо секретов, нет базы, безлимитный расход) — не запускаемся.
+  const problems = configProblems(cfg);
+  if (problems.length) {
+    console.error(`Refusing to start (APP_ENV=${cfg.appEnv}):\n- ${problems.join('\n- ')}`);
     process.exit(1);
-  }
-  if (cfg.appEnv === 'production' && !cfg.databaseUrl) {
-    console.warn('APP_ENV=production without DATABASE_URL: dialogues and the LLM journal are kept in memory only.');
   }
 
   process.on('unhandledRejection', (reason) => {
@@ -1043,6 +1173,7 @@ async function start() {
   }
 
   app.startAutoCrawlSchedule();
+  app.startMaintenanceSchedule();
 
   app.server.listen(cfg.port, cfg.host, () => {
     console.log(`${cfg.headerBrand} AI running at http://${cfg.host}:${cfg.port}`);

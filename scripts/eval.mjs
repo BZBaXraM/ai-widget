@@ -6,6 +6,7 @@
  *   npm run eval -- --model gemini-2.5-pro       # другая модель на том же наборе
  *   npm run eval -- --engine templates           # точка отсчёта: шаблоны без модели
  *   npm run eval -- --base-url https://ai.example.com --label prod
+ *   npm run eval -- --runs 1                     # быстрый прогон (по умолчанию каждая фраза — 3 раза, итог по большинству)
  *   npm run eval -- --retrieval                  # без API и модели: находит ли поиск нужный факт
  *
  * Печатает итог («17/20 ответов, 9/10 переходов») и сохраняет протокол в evals/reports/<дата>.md (+ .json).
@@ -16,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { loadConfig } from '../config.mjs';
-import { SiteKnowledgeBase } from '../rag.mjs';
+import { SiteKnowledgeBase, safeDecode } from '../rag.mjs';
 import { createStore } from '../store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -70,7 +71,7 @@ export function checkResult(check, { reply = '', action = null }) {
     }
     case 'open_page': {
       if (!action || action.type !== 'open_page') return { pass: false, reason: 'переход не вызван' };
-      const norm = (p) => (decodeURIComponent(p || '/').replace(/\/+$/, '') || '/').toLowerCase();
+      const norm = (p) => (safeDecode(p || '/').replace(/\/+$/, '') || '/').toLowerCase();
       let got;
       try {
         got = norm(new URL(action.url).pathname);
@@ -100,7 +101,7 @@ export function checkResult(check, { reply = '', action = null }) {
 }
 
 /** Отправляет одну фразу в API потоком и собирает ответ, переход и время до первого текста. */
-async function askStream({ baseUrl, phrase, adminToken, model, engine, timeoutMs }) {
+async function askStream({ baseUrl, phrase, text = phrase.text, conversationId = null, adminToken, model, engine, timeoutMs }) {
   const started = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -113,7 +114,7 @@ async function askStream({ baseUrl, phrase, adminToken, model, engine, timeoutMs
         Accept: 'text/event-stream',
         ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
       },
-      body: JSON.stringify({ message: phrase.text, lang: phrase.lang, stream: true, ...(model ? { model } : {}), ...(engine ? { engine } : {}) }),
+      body: JSON.stringify({ message: text, conversation_id: conversationId, lang: phrase.lang, stream: true, ...(model ? { model } : {}), ...(engine ? { engine } : {}) }),
       signal: controller.signal,
     });
     out.httpStatus = res.status;
@@ -160,6 +161,17 @@ async function askStream({ baseUrl, phrase, adminToken, model, engine, timeoutMs
   return out;
 }
 
+/** Один прогон фразы; before — предыдущие реплики посетителя в том же диалоге. */
+async function runPhrase(opts) {
+  let conversationId = null;
+  for (const text of opts.phrase.before || []) {
+    const r = await askStream({ ...opts, text, conversationId });
+    conversationId = r.done?.conversationId || conversationId;
+    if (r.error) return r;
+  }
+  return askStream({ ...opts, conversationId });
+}
+
 function median(nums) {
   const a = nums.filter((n) => Number.isFinite(n)).sort((x, y) => x - y);
   if (!a.length) return null;
@@ -184,6 +196,7 @@ const CATEGORY_TITLES = {
   navigation: 'Просьбы открыть раздел',
   refusal: 'Посторонние темы (отказ)',
   manager: 'Нет данных → менеджер',
+  consistency: 'Противоречия и язык',
 };
 
 function mdEscape(s) {
@@ -199,6 +212,8 @@ function buildReport({ meta, results, summary }) {
   lines.push(`- Движок / модель: ${meta.engines.join(', ') || '—'} / ${meta.models.join(', ') || '—'}`);
   lines.push(`- Набор: ${meta.setFile} (версия ${meta.setVersion}), фраз: ${results.length}`);
   lines.push(`- Коммит: ${meta.commit}`);
+  if (meta.llm) lines.push(`- Настройки модели: \`${JSON.stringify(meta.llm)}\``);
+  if (meta.runs > 1) lines.push(`- Прогонов на фразу: ${meta.runs}, засчитано по большинству`);
   lines.push('');
   lines.push('## Итог');
   lines.push('');
@@ -234,7 +249,7 @@ function buildReport({ meta, results, summary }) {
   return lines.join('\n');
 }
 
-function summarize(results, acceptance) {
+export function summarize(results, acceptance) {
   const byCategory = {};
   for (const r of results) {
     const c = (byCategory[r.category] ||= { pass: 0, total: 0 });
@@ -243,11 +258,16 @@ function summarize(results, acceptance) {
   }
   const q = byCategory.question || { pass: 0, total: 0 };
   const n = byCategory.navigation || { pass: 0, total: 0 };
-  const accepted = q.pass >= (acceptance?.question ?? 15) && n.pass >= (acceptance?.navigation ?? 8);
+  // В вердикт входят все категории набора: выдуманная цена или ответ на оффтоп — тоже провал.
+  const need = { question: 15, navigation: 8, ...acceptance };
+  const failed = Object.keys(need).filter((c) => (byCategory[c]?.pass || 0) < need[c]);
   return {
     byCategory,
-    accepted,
-    headline: `${q.pass}/${q.total} ответов, ${n.pass}/${n.total} переходов`,
+    accepted: failed.length === 0,
+    failed,
+    headline:
+      `${q.pass}/${q.total} ответов, ${n.pass}/${n.total} переходов` +
+      (failed.length ? `; ниже нормы: ${failed.map((c) => CATEGORY_TITLES[c] || c).join(', ')}` : ''),
     firstDeltaMedian: median(results.map((r) => r.firstDeltaMs)),
     firstDeltaP90: p90(results.map((r) => r.firstDeltaMs)),
     totalMedian: median(results.map((r) => r.totalMs)),
@@ -287,6 +307,8 @@ async function main() {
   const engines = new Set();
   const models = new Set();
   const mode = args.retrieval ? 'retrieval' : 'api';
+  const runs = mode === 'api' && args.engine !== 'templates' ? Math.max(1, Math.min(9, Math.floor(Number(args.runs)) || 3)) : 1;
+  let llm = null;
   const baseUrl = args['base-url'] || process.env.EVAL_BASE_URL || `http://127.0.0.1:${cfg.port}`;
 
   if (mode === 'retrieval') {
@@ -306,6 +328,7 @@ async function main() {
       const st = await fetch(`${baseUrl.replace(/\/$/, '')}/api/status`);
       if (!st.ok) throw new Error(`HTTP ${st.status}`);
       const status = await st.json();
+      llm = status.llm || null;
       console.log(
         `API ${baseUrl}: ${status.pageCount} страниц, ${status.chunkCount ?? '?'} фрагментов, модель ${status.llm?.enabled ? status.llm.modelFast : 'не настроена'}, хранилище ${status.store}`
       );
@@ -314,12 +337,23 @@ async function main() {
       process.exit(2);
     }
     for (const p of phrases) {
-      const r = await askStream({ baseUrl, phrase: p, adminToken, model: args.model, engine: args.engine, timeoutMs });
-      const reply = r.done?.reply ?? r.reply;
-      const action = r.done?.action ?? r.action;
-      const verdict = r.error && !reply ? { pass: false, reason: `ошибка: ${r.error}` } : checkResult(p.check, { reply, action });
-      if (r.done?.engine) engines.add(r.done.engine);
-      if (r.done?.model) models.add(r.done.model);
+      const attempts = [];
+      for (let i = 0; i < runs; i += 1) {
+        const r = await runPhrase({ baseUrl, phrase: p, adminToken, model: args.model, engine: args.engine, timeoutMs });
+        const reply = r.done?.reply ?? r.reply;
+        const action = r.done?.action ?? r.action;
+        const verdict = r.error && !reply ? { pass: false, reason: `ошибка: ${r.error}` } : checkResult(p.check, { reply, action });
+        if (r.done?.engine) engines.add(r.done.engine);
+        if (r.done?.model) models.add(r.done.model);
+        attempts.push({ r, reply, action, verdict });
+      }
+      const passed = attempts.filter((a) => a.verdict.pass).length;
+      const pass = passed > runs / 2;
+      // В протоколе — пример, который объясняет итог: удачный для зачёта, неудачный для провала.
+      const shown = attempts.find((a) => a.verdict.pass === pass) || attempts[0];
+      const { r, reply, action } = shown;
+      const verdict = { pass, reason: runs > 1 ? `${passed}/${runs}: ${shown.verdict.reason}` : shown.verdict.reason };
+      const total = (k) => attempts.reduce((sum, a) => sum + (a.r.done?.usage?.[k] || 0), 0);
       results.push({
         ...p,
         pass: verdict.pass,
@@ -329,7 +363,8 @@ async function main() {
         error: r.error,
         firstDeltaMs: r.firstDeltaMs,
         totalMs: r.totalMs,
-        usage: r.done?.usage || null,
+        usage: { inputTokens: total('inputTokens'), outputTokens: total('outputTokens') },
+        attempts: attempts.map((a) => ({ pass: a.verdict.pass, reason: a.verdict.reason, reply: a.reply, action: a.action?.url || null, engine: a.r.done?.engine })),
         engine: r.done?.engine,
         model: r.done?.model,
       });
@@ -350,6 +385,8 @@ async function main() {
     setFile: path.relative(ROOT, setFile),
     setVersion: set.version,
     commit: gitCommit(),
+    runs,
+    llm,
     acceptance: set.acceptance,
   };
 

@@ -847,7 +847,7 @@
         </section>
 
         <!-- Parallel Text Transcript -->
-        <div class="chat-wrap" id="chatWrap"></div>
+        <div class="chat-wrap" id="chatWrap" role="log" aria-live="polite"></div>
       </div>
     </main>
 
@@ -1173,7 +1173,8 @@
           }
         })();
         function postToParent(msg) {
-          if (window.parent && window.parent !== window) window.parent.postMessage(msg, parentOrigin || '*');
+          // Сайт-владелец неизвестен — не отправляем никому, а не «всем» ('*').
+          if (parentOrigin && window.parent && window.parent !== window) window.parent.postMessage(msg, parentOrigin);
         }
 
         // Диалог переживает переход между страницами сайта: conversation_id и сообщения — в sessionStorage.
@@ -1608,6 +1609,7 @@
 
           const pending = document.createElement('div');
           pending.className = 'msg assistant';
+          pending.setAttribute('aria-busy', 'true'); // скринридер прочитает готовый ответ, а не каждую часть
           pending.innerHTML = `<div class="bubble"><span class="typing-dots"><span></span><span></span><span></span></span></div>`;
           chatWrap.appendChild(pending);
           chatScroll.scrollTop = chatScroll.scrollHeight;
@@ -1620,9 +1622,17 @@
           let aborted = false;
           activeAbort = new AbortController();
 
+          // Не чаще одного раза за кадр: иначе каждая часть заново разбирает весь ответ.
+          let renderQueued = false;
           const renderPartial = () => {
-            pendingBubble.innerHTML = renderMarkdown(answerText);
-            chatScroll.scrollTop = chatScroll.scrollHeight;
+            if (renderQueued) return;
+            renderQueued = true;
+            requestAnimationFrame(() => {
+              renderQueued = false;
+              if (!pending.isConnected) return;
+              pendingBubble.innerHTML = renderMarkdown(answerText);
+              chatScroll.scrollTop = chatScroll.scrollHeight;
+            });
           };
 
           try {
@@ -1674,6 +1684,8 @@
                   done = payload;
                 } else if (event === 'error') {
                   streamError = payload.message || getCopy().errorGeneric;
+                  // Диалог достиг предела — следующий вопрос начнёт новый.
+                  if (payload.code === 'conversation_too_long') conversationId = null;
                 }
               }
             }

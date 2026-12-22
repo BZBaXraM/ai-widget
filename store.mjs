@@ -70,8 +70,9 @@ export class MemoryStore {
     this.sites = new Map();
     this.knowledge = new Map();
     this.conversations = new Map();
-    this.messages = [];
+    this.messagesByConv = new Map();
     this.llmRequests = [];
+    this.counters = new Map();
     this.seq = 0;
   }
 
@@ -104,18 +105,20 @@ export class MemoryStore {
 
   async addMessage(conversationId, { role, content, meta = {} }) {
     const id = ++this.seq;
-    this.messages.push({ id, conversationId, role, content: String(content || ''), meta, createdAt: new Date() });
+    const list = this.messagesByConv.get(conversationId) || [];
+    list.push({ id, conversationId, role, content: String(content || ''), meta, createdAt: new Date() });
+    this.messagesByConv.set(conversationId, list);
     const conv = this.conversations.get(conversationId);
     if (conv) conv.updatedAt = new Date();
     return id;
   }
 
   async countMessages(conversationId) {
-    return this.messages.filter((m) => m.conversationId === conversationId).length;
+    return this.messagesByConv.get(conversationId)?.length || 0;
   }
 
   async getMessages(conversationId, { limit = 10 } = {}) {
-    const list = this.messages.filter((m) => m.conversationId === conversationId);
+    const list = limit > 0 ? this.messagesByConv.get(conversationId) || [] : [];
     return list.slice(-limit).map(({ role, content, meta, createdAt, id }) => ({ id, role, content, meta, createdAt }));
   }
 
@@ -123,6 +126,42 @@ export class MemoryStore {
     const row = { id: ++this.seq, createdAt: new Date(), ...entry };
     this.llmRequests.push(row);
     return row.id;
+  }
+
+  /** Списывает все счётчики или ни одного. @returns {{ok:true}|{ok:false,key:string}} */
+  async consumeCounters(items) {
+    const now = Date.now();
+    const value = (key) => {
+      const c = this.counters.get(key);
+      return c && c.expiresAt > now ? c.value : 0;
+    };
+    const blocked = items.find((i) => value(i.key) + i.amount > i.limit);
+    if (blocked) return { ok: false, key: blocked.key };
+    for (const i of items) this.counters.set(i.key, { value: value(i.key) + i.amount, expiresAt: +i.expiresAt });
+    if (this.counters.size > 20_000) for (const [k, c] of this.counters) if (c.expiresAt <= now) this.counters.delete(k);
+    return { ok: true };
+  }
+
+  async adjustCounter({ key, delta, expiresAt }) {
+    const c = this.counters.get(key) || { value: 0 };
+    this.counters.set(key, { value: Math.max(0, c.value + delta), expiresAt: +expiresAt });
+  }
+
+  /** Удаляет старые диалоги, записи журнала и истёкшие счётчики. */
+  async purgeOld({ conversationDays = 90, journalDays = 365 } = {}) {
+    const now = Date.now();
+    let conversations = 0;
+    for (const [id, c] of this.conversations) {
+      if (conversationDays > 0 && +c.updatedAt < now - conversationDays * 86_400_000) {
+        this.conversations.delete(id);
+        this.messagesByConv.delete(id);
+        conversations += 1;
+      }
+    }
+    const before = this.llmRequests.length;
+    if (journalDays > 0) this.llmRequests = this.llmRequests.filter((r) => +r.createdAt >= now - journalDays * 86_400_000);
+    for (const [k, c] of this.counters) if (c.expiresAt <= now) this.counters.delete(k);
+    return { conversations, llmRequests: before - this.llmRequests.length };
   }
 
   async usageForDay(dayStr = null) {
@@ -154,13 +193,22 @@ export class MemoryStore {
     if (!conversation) return null;
     return {
       conversation,
-      messages: this.messages.filter((m) => m.conversationId === conversationId),
+      messages: this.messagesByConv.get(conversationId) || [],
       llmRequests: this.llmRequests.filter((r) => r.conversationId === conversationId),
     };
   }
 }
 
 // ---------------------------------------------------------------------------
+
+function uniqueBy(items, key) {
+  return [...new Map(items.map((i) => [key(i), i])).values()];
+}
+function batches(items, size) {
+  const out = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
 
 export class PgStore {
   constructor({ connectionString, utcOffsetHours = 4, poolSize = 10 } = {}) {
@@ -173,7 +221,15 @@ export class PgStore {
 
   async init({ migrate = true } = {}) {
     const { default: pg } = await import('pg');
-    this.pool = new pg.Pool({ connectionString: this.connectionString, max: this.poolSize });
+    this.pool = new pg.Pool({
+      connectionString: this.connectionString,
+      max: this.poolSize,
+      // Без таймаутов зависшая база держит запросы посетителей бесконечно (ревью этапа 1, M6).
+      connectionTimeoutMillis: 5000,
+      statement_timeout: 10_000,
+      query_timeout: 15_000,
+      idle_in_transaction_session_timeout: 30_000,
+    });
     this.pool.on('error', (err) => console.error(`[db] pool error: ${err.message}`));
     await this.pool.query('SELECT 1');
     if (migrate) await runMigrations(this.pool);
@@ -201,37 +257,50 @@ export class PgStore {
       const keepUrls = pages.map((p) => p.url);
       await client.query('DELETE FROM sources WHERE site_id = $1 AND NOT (url = ANY($2::text[]))', [siteId, keepUrls]);
       const sourceIds = new Map();
-      for (const p of pages) {
+      // Пакетами, а не построчно: сотни страниц и фрагментов — это единицы запросов (ревью этапа 1, M6).
+      for (const part of batches(uniqueBy(pages, (p) => p.url), 200)) {
+        const col = (f) => part.map(f);
         const r = await client.query(
           `INSERT INTO sources (site_id, url, path, lang, title, h1, description, breadcrumbs, text, content_hash, crawled_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           SELECT $1, u.url, u.path, u.lang, u.title, u.h1, u.description, u.breadcrumbs::jsonb, u.text, u.hash, $2
+             FROM unnest($3::text[],$4::text[],$5::text[],$6::text[],$7::text[],$8::text[],$9::text[],$10::text[],$11::text[])
+               AS u(url, path, lang, title, h1, description, breadcrumbs, text, hash)
            ON CONFLICT (site_id, url) DO UPDATE SET path=EXCLUDED.path, lang=EXCLUDED.lang, title=EXCLUDED.title,
              h1=EXCLUDED.h1, description=EXCLUDED.description, breadcrumbs=EXCLUDED.breadcrumbs, text=EXCLUDED.text,
              content_hash=EXCLUDED.content_hash, crawled_at=EXCLUDED.crawled_at
-           RETURNING id`,
+           RETURNING id, url`,
           [
             siteId,
-            p.url,
-            p.path || new URL(p.url).pathname,
-            p.lang || 'ru',
-            p.title || null,
-            p.h1 || null,
-            p.description || null,
-            JSON.stringify(p.breadcrumbs || []),
-            p.text || '',
-            hashText(`${p.title}\n${p.h1}\n${p.description}\n${p.text}`),
             crawledAt,
+            col((p) => p.url),
+            col((p) => p.path || new URL(p.url).pathname),
+            col((p) => p.lang || 'ru'),
+            col((p) => p.title || null),
+            col((p) => p.h1 || null),
+            col((p) => p.description || null),
+            col((p) => JSON.stringify(p.breadcrumbs || [])),
+            col((p) => p.text || ''),
+            col((p) => hashText(`${p.title}\n${p.h1}\n${p.description}\n${p.text}`)),
           ]
         );
-        sourceIds.set(p.url, r.rows[0].id);
+        for (const row of r.rows) sourceIds.set(row.url, row.id);
       }
       await client.query('DELETE FROM chunks WHERE source_id IN (SELECT id FROM sources WHERE site_id = $1)', [siteId]);
-      for (const c of chunks) {
-        const sourceId = sourceIds.get(c.pageUrl);
-        if (!sourceId) continue;
+      const rows = uniqueBy(chunks.filter((c) => sourceIds.has(c.pageUrl)), (c) => c.id);
+      for (const part of batches(rows, 500)) {
+        const col = (f) => part.map(f);
         await client.query(
-          'INSERT INTO chunks (id, source_id, ordinal, lang, heading, text, tokens) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-          [c.id, sourceId, c.ordinal, c.lang || 'ru', c.heading || null, c.text, c.tokens || 0]
+          `INSERT INTO chunks (id, source_id, ordinal, lang, heading, text, tokens)
+           SELECT * FROM unnest($1::text[],$2::int[],$3::int[],$4::text[],$5::text[],$6::text[],$7::int[])`,
+          [
+            col((c) => c.id),
+            col((c) => sourceIds.get(c.pageUrl)),
+            col((c) => c.ordinal),
+            col((c) => c.lang || 'ru'),
+            col((c) => c.heading || null),
+            col((c) => c.text),
+            col((c) => c.tokens || 0),
+          ]
         );
       }
       await client.query('COMMIT');
@@ -284,11 +353,12 @@ export class PgStore {
     return toKnowledge({ origin: siteOrigin, crawledAt: crawledAt?.toISOString?.() || crawledAt, pages, chunks });
   }
 
-  async createConversation({ lang = null, channel = 'text', clientHash = null, userAgent = null } = {}) {
+  async createConversation({ lang = null, channel = 'text', clientHash = null, userAgent = null, siteUrl = null } = {}) {
     const id = crypto.randomUUID();
     await this.pool.query(
-      'INSERT INTO conversations (id, lang, channel, client_hash, user_agent) VALUES ($1,$2,$3,$4,$5)',
-      [id, lang, channel, clientHash, userAgent ? String(userAgent).slice(0, 300) : null]
+      `INSERT INTO conversations (id, site_id, lang, channel, client_hash, user_agent)
+       VALUES ($1, (SELECT id FROM sites WHERE origin = $2), $3, $4, $5, $6)`,
+      [id, siteUrl ? new URL(siteUrl).origin : null, lang, channel, clientHash, userAgent ? String(userAgent).slice(0, 300) : null]
     );
     return id;
   }
@@ -296,7 +366,64 @@ export class PgStore {
   async getConversation(id) {
     if (!isConversationId(id)) return null;
     const r = await this.pool.query('SELECT * FROM conversations WHERE id = $1', [id]);
-    return r.rows[0] || null;
+    return r.rows[0] ? { ...r.rows[0], clientHash: r.rows[0].client_hash } : null;
+  }
+
+  /** Списывает все счётчики одной транзакцией или ни одного. */
+  async consumeCounters(items) {
+    const over = items.find((i) => i.amount > i.limit);
+    if (over) return { ok: false, key: over.key };
+    // Одинаковый порядок ключей — параллельные запросы не блокируют друг друга взаимно.
+    const sorted = [...items].sort((a, b) => (a.key < b.key ? -1 : 1));
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const i of sorted) {
+        const r = await client.query(
+          `INSERT INTO usage_counters AS c (key, value, expires_at) VALUES ($1, $2, $3)
+           ON CONFLICT (key) DO UPDATE SET value = c.value + EXCLUDED.value
+             WHERE c.value + EXCLUDED.value <= $4
+           RETURNING value`,
+          [i.key, i.amount, i.expiresAt, i.limit]
+        );
+        if (r.rowCount === 0) {
+          await client.query('ROLLBACK');
+          return { ok: false, key: i.key };
+        }
+      }
+      await client.query('COMMIT');
+      return { ok: true };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async adjustCounter({ key, delta, expiresAt }) {
+    await this.pool.query(
+      `INSERT INTO usage_counters AS c (key, value, expires_at) VALUES ($1, GREATEST(0, $2::bigint), $3)
+       ON CONFLICT (key) DO UPDATE SET value = GREATEST(0, c.value + $2::bigint)`,
+      [key, delta, expiresAt]
+    );
+  }
+
+  /** Удаляет старые диалоги (сообщения — каскадом), записи журнала и истёкшие счётчики. */
+  async purgeOld({ conversationDays = 90, journalDays = 365 } = {}) {
+    const out = { conversations: 0, llmRequests: 0 };
+    if (conversationDays > 0) {
+      out.conversations = (
+        await this.pool.query('DELETE FROM conversations WHERE updated_at < now() - make_interval(days => $1)', [conversationDays])
+      ).rowCount;
+    }
+    if (journalDays > 0) {
+      out.llmRequests = (
+        await this.pool.query('DELETE FROM llm_requests WHERE created_at < now() - make_interval(days => $1)', [journalDays])
+      ).rowCount;
+    }
+    await this.pool.query('DELETE FROM usage_counters WHERE expires_at < now()');
+    return out;
   }
 
   async addMessage(conversationId, { role, content, meta = {} }) {

@@ -1,4 +1,4 @@
-import { chunkPages } from './chunker.mjs';
+import { chunkPages, CHUNK_DEFAULTS } from './chunker.mjs';
 
 const SUPPORTED_LANGS = ['az', 'ru', 'en', 'tr'];
 
@@ -123,6 +123,15 @@ export function tokenize(text) {
   return tokens;
 }
 
+/** decodeURIComponent, который не бросает исключение на «%E0%A4%A» и одиночном «%» (ревью этапа 1, M3). */
+export function safeDecode(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function compileCustomRules(rawRules = []) {
   const compiled = [];
   for (const rule of rawRules) {
@@ -153,10 +162,19 @@ export class SiteKnowledgeBase {
     this.intentRules = [...DEFAULT_INTENT_RULES, ...compileCustomRules(options.customIntentRules)];
     this.pageByUrl = new Map(this.pages.map((p) => [p.url, p]));
     // Фрагменты: из базы/knowledge.chunks, иначе нарезаем страницы на лету.
+    // Фрагменты, нарезанные прежней версией крупнее нынешнего предела, тоже нарезаем заново.
+    const stored = Array.isArray(knowledge?.chunks) ? knowledge.chunks : [];
+    const outdated = stored.some((c) => (c.tokens || 0) > CHUNK_DEFAULTS.maxTokens * 1.5);
     this.chunks =
-      Array.isArray(knowledge?.chunks) && knowledge.chunks.length > 0
+      stored.length > 0 && !outdated
         ? knowledge.chunks.filter((c) => this.pageByUrl.has(c.pageUrl))
         : chunkPages(this.pages);
+    // Версия страницы на другом языке: «путь без префикса языка | язык» → страница.
+    this.pageByBaseLang = new Map();
+    for (const p of this.pages) {
+      const key = `${this._stripLangPrefix(p.path)}|${p.lang}`;
+      if (!this.pageByBaseLang.has(key)) this.pageByBaseLang.set(key, p);
+    }
     this.docStats = [];
     this.df = new Map();
     this.avgDocLen = 1;
@@ -213,8 +231,9 @@ export class SiteKnowledgeBase {
   /**
    * Поиск фрагментов (BM25 + бусты по интентам и кодам FEFCO).
    * Возвращает [{ page, chunk, score }]; не больше maxPerPage фрагментов с одной страницы.
+   * onlyRelevant — отбросить фрагменты, в которых не совпало ничего из запроса.
    */
-  retrieve(query, lang, { topK = 8, maxPerPage = 2 } = {}) {
+  retrieve(query, lang, { topK = 8, maxPerPage = 2, onlyRelevant = false } = {}) {
     const qTokens = [...new Set(tokenize(query))];
     const N = Math.max(1, this.docStats.length);
     const k1 = 1.5;
@@ -250,12 +269,14 @@ export class SiteKnowledgeBase {
         }
       }
 
+      const textScore = score;
       const basePath = this._stripLangPrefix(page.path);
       for (const intent of matchedIntents) {
         if (this._matchesIntent(intent, basePath)) {
           score += intent.boost;
         }
       }
+      const relevant = score > 0;
 
       if (page.lang === lang) {
         score = score > 0 ? score * 1.85 + 0.5 : 0.2;
@@ -263,10 +284,17 @@ export class SiteKnowledgeBase {
         score *= 0.45;
       }
 
-      return { page, chunk, score, basePath };
+      return { page, chunk, score, basePath, textScore, relevant };
     });
 
     scored.sort((a, b) => b.score - a.score);
+
+    // Лучший по запросу фрагмент каждой страницы (scored отсортирован, но бусты у страницы общие).
+    const bestByPage = new Map();
+    for (const s of scored) {
+      const cur = bestByPage.get(s.page.url);
+      if (!cur || s.textScore > cur.textScore) bestByPage.set(s.page.url, s);
+    }
 
     const picked = [];
     const perBasePath = new Map();
@@ -274,17 +302,16 @@ export class SiteKnowledgeBase {
 
     for (const item of scored) {
       if (picked.length >= topK) break;
+      if (onlyRelevant && !item.relevant) continue;
       let { page, chunk } = item;
-      // Найдена страница на другом языке — берём её версию на языке посетителя.
+      // Найдена страница на другом языке: ссылка — на версию на языке посетителя, а её фрагмент берём,
+      // только если он сам отвечает на запрос; иначе оставляем найденный текст (ревью этапа 1, M4).
       if (page.lang !== lang) {
-        const localized = this.pages.find((p) => p.lang === lang && this._stripLangPrefix(p.path) === item.basePath);
+        const localized = this.pageByBaseLang.get(`${item.basePath}|${lang}`);
         if (localized) {
-          const locChunks = this.chunks.filter((c) => c.pageUrl === localized.url);
-          const alt = locChunks.find((c) => c.ordinal === chunk.ordinal) || locChunks[0];
-          if (alt) {
-            page = localized;
-            chunk = alt;
-          }
+          const alt = bestByPage.get(localized.url);
+          page = localized;
+          if (alt && (alt.textScore > 0 || item.textScore === 0)) chunk = alt.chunk;
         }
       }
       const count = perBasePath.get(item.basePath) || 0;
@@ -318,7 +345,7 @@ export class SiteKnowledgeBase {
       return null;
     }
     if (!/^https?:$/.test(parsed.protocol)) return null;
-    const norm = (p) => (decodeURIComponent(p || '/').replace(/\/+$/, '') || '/').toLowerCase();
+    const norm = (p) => (safeDecode(p || '/').replace(/\/+$/, '') || '/').toLowerCase();
     const wantPath = norm(parsed.pathname);
     for (const page of this.pages) {
       let pageUrl;

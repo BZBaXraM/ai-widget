@@ -220,14 +220,14 @@ describe('llm.mjs', () => {
 });
 
 describe('chunker.mjs & rag.mjs (fragments)', () => {
-  it('splits long pages into 500–800 token chunks with overlap and page link', () => {
+  it('splits long pages into 250–400 token chunks with overlap and page link', () => {
     const para = 'Гофрокартон производится на современной линии и проходит многоступенчатый контроль качества. ';
     const text = Array.from({ length: 12 }, (_, i) => `Раздел ${i}\n${para.repeat(8)}`).join('\n');
     const chunks = chunkPage({ url: 'https://flazer.az/ru/kompaniya', lang: 'ru', title: 'О компании', text });
     assert.ok(chunks.length >= 3);
     for (const c of chunks) {
       assert.equal(c.pageUrl, 'https://flazer.az/ru/kompaniya');
-      assert.ok(c.tokens <= 900, `chunk too big: ${c.tokens}`);
+      assert.ok(c.tokens <= 460, `chunk too big: ${c.tokens}`);
     }
     const firstLine = chunks[1].text.split('\n')[0];
     assert.ok(chunks[0].text.includes(firstLine.slice(0, 60)), 'overlap with previous chunk');
@@ -302,8 +302,9 @@ describe('POST /api/chat with LLM (stage 1)', () => {
     assert.equal(req.stream, true);
     assert.equal(req.messages[0].role, 'system');
     assert.ok(req.messages[0].content.includes('Карта сайта'));
-    assert.ok(req.messages.at(-2).content.includes('<site_data>'));
-    assert.equal(req.messages.at(-1).content, 'Что такое октобин?');
+    assert.ok(req.messages.at(-1).content.includes('<site_data>'));
+    assert.ok(req.messages.at(-1).content.endsWith('<visitor_question>\nЧто такое октобин?\n</visitor_question>'));
+    assert.equal(req.messages.length, 2, 'site data and question are one user message');
     assert.equal(req.tools[0].function.name, 'open_page');
 
     const t = await ctx.store.getTranscript(done.conversationId);
@@ -363,8 +364,8 @@ describe('POST /api/chat with LLM (stage 1)', () => {
     const empty = await post(ctx.baseUrl, { message: '  ', lang: 'az' });
     assert.equal(empty.status, 400);
     assert.equal((await empty.json()).code, 'empty');
-    const long = await (await post(ctx.baseUrl, { message: 'a'.repeat(2001), lang: 'az' })).json();
-    assert.ok(long.error.includes('2000'));
+    const long = await (await post(ctx.baseUrl, { message: 'a'.repeat(1001), lang: 'az' })).json();
+    assert.ok(long.error.includes('1000'));
     assert.ok(/simvol/.test(long.error));
   });
 });
@@ -376,9 +377,8 @@ describe('limits, budget and admin access', () => {
     const ctx = await startApp({ env: { DAILY_TOKEN_LIMIT: '1000' }, store });
     try {
       const r = await (await post(ctx.baseUrl, { message: 'Oktobin nədir?', lang: 'az' })).json();
-      assert.equal(r.engine, 'budget');
-      assert.ok(r.reply.includes('209 11 87'));
-      assert.ok(/əlçatan deyil/.test(r.reply));
+      assert.equal(r.engine, 'templates-budget');
+      assert.ok(r.reply.length > 0, 'verified template answers instead');
       assert.equal(ctx.calls.length, 0, 'model not called');
     } finally {
       await ctx.close();

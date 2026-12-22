@@ -307,10 +307,34 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     dailyBudgetUsd: parseFloatClamped(env.DAILY_BUDGET_USD, 0, { min: 0, max: 100000 }),
     usageUtcOffsetHours: parsePositiveInt(env.USAGE_UTC_OFFSET_HOURS, 4, { min: 0, max: 14 }),
     historyMaxMessages: parsePositiveInt(env.HISTORY_MAX_MESSAGES, 10, { min: 0, max: 50 }),
-    maxConversationMessages: parsePositiveInt(env.MAX_CONVERSATION_MESSAGES, 200, { min: 4, max: 5000 }),
-    maxMessageChars: parsePositiveInt(env.MAX_MESSAGE_CHARS, 2000, { min: 50, max: 10000 }),
-    ragTopK: parsePositiveInt(env.RAG_TOP_K, 6, { min: 1, max: 20 }),
-    clientHashSalt: (env.CLIENT_HASH_SALT || env.ADMIN_TOKEN || 'flazer').trim(),
+    maxConversationMessages: parsePositiveInt(env.MAX_CONVERSATION_MESSAGES, 40, { min: 4, max: 5000 }),
+    maxMessageChars: parsePositiveInt(env.MAX_MESSAGE_CHARS, 1000, { min: 50, max: 10000 }),
+    ragTopK: parsePositiveInt(env.RAG_TOP_K, 8, { min: 1, max: 20 }),
+    siteDataMaxTokens: parsePositiveInt(env.SITE_DATA_MAX_TOKENS, 4000, { min: 500, max: 20_000 }),
+    clientHashSalt: (env.CLIENT_HASH_SALT || 'flazer').trim(),
+
+    // Дневные лимиты посетителя и подсети и общий потолок запросов к модели (usage-limits.mjs). 0 — без лимита.
+    chatMaxConcurrent: parsePositiveInt(env.CHAT_MAX_CONCURRENT, 1, { min: 0, max: 100 }),
+    chatMessagesPerDay: parsePositiveInt(env.CHAT_MESSAGES_PER_DAY, 60, { min: 0, max: 1_000_000 }),
+    chatMessagesPerDaySubnet: parsePositiveInt(env.CHAT_MESSAGES_PER_DAY_SUBNET, 600, { min: 0, max: 10_000_000 }),
+    chatTokensPerDay: parsePositiveInt(env.CHAT_TOKENS_PER_DAY, 150_000, { min: 0, max: 1_000_000_000 }),
+    conversationsPerDay: parsePositiveInt(env.CONVERSATIONS_PER_DAY, 15, { min: 0, max: 1_000_000 }),
+    conversationsPerDaySubnet: parsePositiveInt(env.CONVERSATIONS_PER_DAY_SUBNET, 150, { min: 0, max: 10_000_000 }),
+    llmRequestsPerMinute: parsePositiveInt(env.LLM_REQUESTS_PER_MINUTE, 60, { min: 0, max: 100_000 }),
+    llmRequestsPerHour: parsePositiveInt(env.LLM_REQUESTS_PER_HOUR, 600, { min: 0, max: 1_000_000 }),
+    voiceSessionsPerDay: parsePositiveInt(env.VOICE_SESSIONS_PER_DAY, 3, { min: 0, max: 10_000 }),
+    voiceSessionsPerDayTotal: parsePositiveInt(env.VOICE_SESSIONS_PER_DAY_TOTAL, 40, { min: 0, max: 100_000 }),
+    sttRequestsPerDay: parsePositiveInt(env.STT_REQUESTS_PER_DAY, 40, { min: 0, max: 100_000 }),
+    sttRequestsPerDayTotal: parsePositiveInt(env.STT_REQUESTS_PER_DAY_TOTAL, 600, { min: 0, max: 1_000_000 }),
+    ttsCharsPerDay: parsePositiveInt(env.TTS_CHARS_PER_DAY, 30_000, { min: 0, max: 100_000_000 }),
+    // Предупреждения о расходе (50, 80, 100 %): POST JSON на этот адрес. Пусто — только лог.
+    alertWebhookUrl: (env.ALERT_WEBHOOK_URL || '').trim(),
+    // Общий секрет с PHP-прокси: подпись настоящего IP посетителя (X-Visitor-IP).
+    visitorIpSecret: (env.VISITOR_IP_SECRET || '').trim(),
+    allowMemoryStore: parseBool(env.ALLOW_MEMORY_STORE, false),
+    // Диалоги старше этого срока удаляются раз в сутки; журнал модели (без текста сообщений) — позже. 0 — хранить.
+    conversationRetentionDays: parsePositiveInt(env.CONVERSATION_RETENTION_DAYS, 90, { min: 0, max: 3650 }),
+    llmJournalRetentionDays: parsePositiveInt(env.LLM_JOURNAL_RETENTION_DAYS, 365, { min: 0, max: 3650 }),
 
     adminToken: (env.ADMIN_TOKEN || '').trim(),
     allowedOrigins,
@@ -318,7 +342,7 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     // Заголовок с IP посетителя, который ставит доверенный прокси и не может подделать клиент
     // (например true-client-ip или cf-connecting-ip за Cloudflare). Пусто — X-Real-IP / X-Forwarded-For.
     clientIpHeader: (env.CLIENT_IP_HEADER || '').trim().toLowerCase(),
-    rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 20, { min: 1, max: 600 }),
+    rateLimitChatRpm: parsePositiveInt(env.RATE_LIMIT_CHAT_RPM, 8, { min: 1, max: 600 }),
     rateLimitSttRpm: parsePositiveInt(env.RATE_LIMIT_STT_RPM, 10, { min: 1, max: 300 }),
     rateLimitTtsRpm: parsePositiveInt(env.RATE_LIMIT_TTS_RPM, 30, { min: 1, max: 600 }),
     // Защита заявок (CODE_REVIEW H2): leadToken от сервера, лимиты, повторы за сутки.
@@ -362,11 +386,44 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     soundEnabled: parseBool(env.SOUND_ENABLED, true),
     voiceMaxSeconds: parsePositiveInt(env.VOICE_MAX_SECONDS, 60, { min: 5, max: 180 }),
     // Предел длительности одного голосового разговора ConvAI (минуты тарифицируются)
-    convaiMaxDurationSeconds: parsePositiveInt(env.CONVAI_MAX_DURATION_SEC, 600, { min: 60, max: 3600 }),
+    convaiMaxDurationSeconds: parsePositiveInt(env.CONVAI_MAX_DURATION_SEC, 180, { min: 60, max: 3600 }),
 
     copy: mergeCopy(fileCfg.copy),
     intentRules,
   };
+}
+
+const MIN_SECRET_LENGTH = 32;
+
+/** Причины, по которым с такими настройками запускаться нельзя (ревью этапа 1: M2, M5, M8). */
+export function configProblems(cfg) {
+  const problems = [];
+  const llmOn = Boolean(cfg.llm?.apiKey);
+  if (llmOn && cfg.dailyBudgetUsd > 0 && !(cfg.llm.priceInputPerM > 0 && cfg.llm.priceOutputPerM > 0)) {
+    problems.push('DAILY_BUDGET_USD is set, but LLM_PRICE_INPUT_PER_M / LLM_PRICE_OUTPUT_PER_M are not: the limit would never trigger');
+  }
+  if (cfg.appEnv !== 'production') return problems;
+
+  const secrets = [
+    ['ADMIN_TOKEN', cfg.adminToken, true],
+    ['CLIENT_HASH_SALT', cfg.clientHashSalt === 'flazer' ? '' : cfg.clientHashSalt, true],
+    ['TTS_TOKEN_SECRET', cfg.ttsTokenSecret, false],
+    ['LEAD_TOKEN_SECRET', cfg.leadTokenSecret, false],
+    ['LEAD_WEBHOOK_SECRET', cfg.leadWebhookSecret, false],
+    ['VISITOR_IP_SECRET', cfg.visitorIpSecret, false],
+  ];
+  for (const [name, value, required] of secrets) {
+    if (!value) {
+      if (required) problems.push(`${name} is required`);
+    } else if (/^change-?me/i.test(value)) problems.push(`${name} still has the placeholder value from the example file`);
+    else if (value.length < MIN_SECRET_LENGTH) problems.push(`${name} is shorter than ${MIN_SECRET_LENGTH} characters (generate: openssl rand -hex 32)`);
+  }
+  if (/change-?me/i.test(cfg.databaseUrl)) problems.push('DATABASE_URL contains the placeholder password');
+  if (!cfg.databaseUrl && !cfg.allowMemoryStore) {
+    problems.push('DATABASE_URL is required: dialogues, limits and the budget would be lost on restart (ALLOW_MEMORY_STORE=1 to override)');
+  }
+  if (llmOn && !cfg.dailyTokenLimit && !cfg.dailyBudgetUsd) problems.push('set DAILY_TOKEN_LIMIT or DAILY_BUDGET_USD: model spending is unlimited');
+  return problems;
 }
 
 export function getPublicConfig(cfg) {
@@ -397,6 +454,7 @@ export function getPublicConfig(cfg) {
       streaming: true,
       llm: Boolean(cfg.llm?.apiKey),
       maxRecordSeconds: cfg.voiceMaxSeconds,
+      maxMessageChars: cfg.maxMessageChars,
     },
     copy: cfg.copy,
   };

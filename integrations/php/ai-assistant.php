@@ -52,6 +52,8 @@ if (!empty($_SERVER['HTTP_ORIGIN']) && !empty($_SERVER['HTTP_HOST'])) {
 $config = [
     'url' => getenv('ASSISTANT_UPSTREAM_URL') ?: 'http://127.0.0.1:3030',
     'timeout' => 45,
+    // Тот же секрет, что VISITOR_IP_SECRET в .env ассистента
+    'visitor_secret' => getenv('ASSISTANT_VISITOR_SECRET') ?: '',
 ];
 
 // Optional local PHP override (supports both MODX layout and standalone layout)
@@ -65,6 +67,9 @@ foreach ($candidateConfigPaths as $localConfigPath) {
         if (is_array($loaded)) {
             if (!empty($loaded['url']) && is_string($loaded['url'])) {
                 $config['url'] = $loaded['url'];
+            }
+            if (!empty($loaded['visitor_secret']) && is_string($loaded['visitor_secret'])) {
+                $config['visitor_secret'] = $loaded['visitor_secret'];
             }
             if (!empty($loaded['timeout']) && is_numeric($loaded['timeout'])) {
                 $config['timeout'] = max(5, min(120, (int)$loaded['timeout']));
@@ -84,13 +89,33 @@ if (!function_exists('curl_init')) {
     exit;
 }
 
+/**
+ * IP посетителя для лимитов ассистента. С общим секретом адрес подписан (X-Visitor-*), и сервис верит ему
+ * даже за чужим прокси (Render, Cloudflare): иначе все посетители сайта делили бы один лимит на IP этого сервера.
+ */
+function flazerVisitorHeaders(): array
+{
+    global $config;
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($ip === '') {
+        return [];
+    }
+    $headers = ['X-Forwarded-For: ' . $ip];
+    $secret = (string)($config['visitor_secret'] ?? '');
+    if ($secret !== '') {
+        $ts = (string)time();
+        $headers[] = 'X-Visitor-IP: ' . $ip;
+        $headers[] = 'X-Visitor-Time: ' . $ts;
+        $headers[] = 'X-Visitor-Signature: ' . hash_hmac('sha256', $ts . '.' . $ip, $secret);
+    }
+    return $headers;
+}
+
 function flazerProxyJson(string $url, string $method, ?string $jsonBody, int $timeout): array
 {
     $ch = curl_init($url);
     $headers = ['Accept: application/json'];
-    if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $headers[] = 'X-Forwarded-For: ' . $_SERVER['REMOTE_ADDR'];
-    }
+    $headers = array_merge($headers, flazerVisitorHeaders());
 
     $opts = [
         CURLOPT_RETURNTRANSFER => true,
@@ -130,9 +155,7 @@ function flazerProxyRawPost(string $url, string $body, string $contentType, int 
 {
     $ch = curl_init($url);
     $headers = ['Content-Type: ' . $contentType];
-    if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $headers[] = 'X-Forwarded-For: ' . $_SERVER['REMOTE_ADDR'];
-    }
+    $headers = array_merge($headers, flazerVisitorHeaders());
 
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -267,7 +290,7 @@ if ($action === 'leads') {
 
 // POST ?action=transcribe -> ElevenLabs Scribe v2 STT (JSON base64 or raw audio/*)
 if ($action === 'transcribe') {
-    $maxAudioBytes = 14 * 1024 * 1024;
+    $maxAudioBytes = 5 * 1024 * 1024; // base64 от 3 МБ — предел сервиса
     $raw = file_get_contents('php://input');
     if ($raw === false || strlen($raw) === 0) {
         http_response_code(400);
@@ -276,7 +299,7 @@ if ($action === 'transcribe') {
     }
     if (strlen($raw) > $maxAudioBytes) {
         http_response_code(413);
-        echo json_encode(['error' => 'Audio payload too large (max 10 MB)'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['error' => 'Audio payload too large (max 3 MB)'], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -380,9 +403,7 @@ function flazerProxyChatStream(string $url, string $jsonBody, int $timeout): voi
 
     $ch = curl_init($url);
     $headers = ['Content-Type: application/json; charset=UTF-8', 'Accept: text/event-stream'];
-    if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $headers[] = 'X-Forwarded-For: ' . $_SERVER['REMOTE_ADDR'];
-    }
+    $headers = array_merge($headers, flazerVisitorHeaders());
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => $jsonBody,

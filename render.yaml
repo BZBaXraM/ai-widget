@@ -70,11 +70,18 @@ services:
       - key: LLM_PROVIDER
         value: gemini
       - key: LLM_MODEL_FAST
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: LLM_MODEL_STRONG
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: DAILY_TOKEN_LIMIT
         value: '2000000'
+      # Бюджет в долларах считается по ценам модели (USD за 1 млн токенов) — сверяйте их при смене модели
+      - key: DAILY_BUDGET_USD
+        value: '3'
+      - key: LLM_PRICE_INPUT_PER_M
+        value: '0.30'
+      - key: LLM_PRICE_OUTPUT_PER_M
+        value: '2.50'
 
       # Помощник отвечает по материалам сайта фабрики и даёт ссылки на него
       - key: TARGET_SITE_URL
@@ -95,7 +102,8 @@ services:
       - key: CLIENT_IP_HEADER
         value: true-client-ip
       - key: RATE_LIMIT_CHAT_RPM
-        value: '20'
+        value: '8'
+      # Остальные лимиты посетителя и голоса — значения по умолчанию (.env.example, раздел 4)
 
       - key: DEFAULT_LANG
         value: az

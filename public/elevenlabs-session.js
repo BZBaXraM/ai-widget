@@ -24,6 +24,48 @@
     return btoa(bin);
   }
 
+  /**
+   * Захват микрофона: AudioWorklet в отдельном потоке (нет щелчков на слабых телефонах), а где его нет
+   * или страница запрещает blob-скрипты (CSP) — прежний ScriptProcessor. onSamples получает Float32Array.
+   * isLive() — разговор ещё идёт; onNode(node) — узел, который нужно отключить при остановке.
+   */
+  function captureMic(ctx, src, sink, isLive, onNode, onSamples) {
+    var legacy = function () {
+      var node = ctx.createScriptProcessor(4096, 1, 1);
+      onNode(node);
+      node.onaudioprocess = function (ev) {
+        onSamples(ev.inputBuffer.getChannelData(0));
+      };
+      src.connect(node);
+      node.connect(sink);
+    };
+    if (!ctx.audioWorklet || typeof AudioWorkletNode === 'undefined') return legacy();
+    var code =
+      'class MicCapture extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}' +
+      'process(i){var c=i[0]&&i[0][0];if(c){for(var k=0;k<c.length;k++){this.b[this.n++]=c[k];' +
+      'if(this.n===4096){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}' +
+      "registerProcessor('flazer-mic-capture',MicCapture)";
+    var url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    ctx.audioWorklet
+      .addModule(url)
+      .then(function () {
+        if (!isLive()) return;
+        var node = new AudioWorkletNode(ctx, 'flazer-mic-capture');
+        onNode(node);
+        node.port.onmessage = function (ev) {
+          onSamples(ev.data);
+        };
+        src.connect(node);
+        node.connect(sink);
+      })
+      .catch(function () {
+        if (isLive()) legacy();
+      })
+      .then(function () {
+        URL.revokeObjectURL(url);
+      });
+  }
+
   function downsampleFloatToPcm16(float32, inRate, outRate) {
     if (outRate >= inRate) {
       var direct = new Int16Array(float32.length);
@@ -654,19 +696,21 @@
       // Zero-gain node prevents microphone echo from playing through speakers
       var silentGain = ctx.createGain();
       silentGain.gain.value = 0;
-      var processor = ctx.createScriptProcessor(4096, 1, 1);
-      self._convProcessor = processor;
-      src.connect(processor);
-      processor.connect(silentGain);
       silentGain.connect(ctx.destination);
-
-      processor.onaudioprocess = function (ev) {
-        if (!self.active || !self._ws || self._ws.readyState !== 1) return;
-        var input = ev.inputBuffer.getChannelData(0);
-        var pcm16 = downsampleFloatToPcm16(input, ctx.sampleRate, 16000);
-        var b64 = uint8ToBase64(new Uint8Array(pcm16.buffer));
-        self._ws.send(JSON.stringify({ user_audio_chunk: b64 }));
-      };
+      captureMic(
+        ctx,
+        src,
+        silentGain,
+        live,
+        function (node) {
+          self._convProcessor = node;
+        },
+        function (input) {
+          if (!self.active || !live() || ws.readyState !== 1) return;
+          var pcm16 = downsampleFloatToPcm16(input, ctx.sampleRate, 16000);
+          ws.send(JSON.stringify({ user_audio_chunk: uint8ToBase64(new Uint8Array(pcm16.buffer)) }));
+        }
+      );
     };
 
     ws.onmessage = async function (ev) {

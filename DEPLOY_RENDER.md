@@ -88,6 +88,8 @@ curl -s -H "Authorization: Bearer $TOKEN" -H "True-Client-IP: 1.2.3.4" https://a
 - В первом ответе `resolvedIp` должен совпасть с вашим IP.
 - Во втором `resolvedIp` **не** должен стать `1.2.3.4` — иначе заголовок подделывается.
 
+Если виджет стоит на flazer.az через PHP-прокси, задайте один секрет (`openssl rand -hex 32`) в двух местах: `VISITOR_IP_SECRET` в **Environment** и `ASSISTANT_VISITOR_SECRET` (или `'visitor_secret'` в `assistant.local.php`) на сайте. Иначе Render видит у всех посетителей IP сервера сайта, и дневной лимит у них общий.
+
 Если что-то не так, посмотрите поле `headers` в ответе: замените в **Environment** `CLIENT_IP_HEADER` на `cf-connecting-ip` (или очистите его — тогда берётся крайнее правое значение `X-Forwarded-For`) и повторите проверку.
 
 ## 7. Голосовой агент
@@ -104,7 +106,7 @@ npm run sync-agent -- --site https://flazer.az
 
 Каждый `git push origin dev` запускает проверки GitHub Actions (`.github/workflows/ci.yml`, вкладка **Actions** в репозитории):
 
-- тесты `npm test` на Node 20 и 22 и проверка синтаксиса скриптов виджета;
+- тесты `npm test` на Node 20 и 22 (с PostgreSQL 17) и проверка синтаксиса скриптов виджета;
 - сборка Docker-образа и запуск: сервис должен ответить на `/api/health`.
 
 Render деплоит коммит **только когда все проверки прошли** (`autoDeployTrigger: checksPass`). Упал тест — деплоя нет, на сервере остаётся прежняя версия. Ключи ElevenLabs и модели в CI не нужны: в тестах они подменены.
@@ -120,7 +122,7 @@ npm run eval -- --base-url https://ai.bahram.site --label render
 ## 9. Если что-то пошло не так
 
 - **После push деплой не начался** — проверки не прошли: откройте вкладку **Actions** в GitHub и посмотрите, какой шаг красный.
-- **Деплой упал** — логи: **flazer-ai → Logs**. `APP_ENV=production requires ADMIN_TOKEN` значит, что переменная пустая.
+- **Деплой упал** — логи: **flazer-ai → Logs**. `Refusing to start` и список под ним называют переменные, которые нужно исправить: пустые, с заглушкой `change-me`, короче 32 символов или без цен модели.
 - **Нет базы знаний** — в логах `Initial crawl failed`: запустите `POST /api/crawl` (шаг 5).
 - **Голос не включается** — проверьте `ELEVENLABS_API_KEY` и что страница открыта по https.
 - **Заявки** хранятся на диске `/app/data`; выгрузить их можно через `GET /api/leads` (шаг 5).

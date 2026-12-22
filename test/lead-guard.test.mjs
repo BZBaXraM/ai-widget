@@ -101,7 +101,7 @@ describe('POST /api/leads и заявки из чата', () => {
         TARGET_SITE_URL: 'https://flazer.az',
         RATE_LIMIT_LEADS_RPM: '100',
         RATE_LIMIT_CHAT_RPM: '100',
-        LEADS_PER_CONVERSATION: '2',
+        LEADS_PER_CONVERSATION: '3',
         LEADS_PER_CLIENT_DAY: '50',
       },
     });
@@ -138,7 +138,10 @@ describe('POST /api/leads и заявки из чата', () => {
 
     const dup = await post('/api/leads', { phone: '0551112233', leadToken: sess.leadToken });
     assert.equal(dup.status, 200);
-    assert.equal((await dup.json()).duplicate, true);
+    // Прежняя заявка может быть чужой: наружу — только номер (ревью этапа 1, C1)
+    const dupBody = await dup.json();
+    assert.equal(dupBody.duplicate, true);
+    assert.deepEqual(Object.keys(dupBody.lead), ['leadId']);
 
     const b = await post('/api/leads', { email: 'second@agro.az', leadToken: sess.leadToken });
     assert.equal(b.status, 201);

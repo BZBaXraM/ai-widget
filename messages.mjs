@@ -8,6 +8,54 @@ const TEXTS = {
     en: 'Please type your question.',
     tr: 'Lütfen sorunuzu yazın.',
   },
+  guard_thanks: {
+    ru: 'Пожалуйста! Если появятся вопросы об упаковке FLAZER — пишите.',
+    az: 'Buyurun! FLAZER qablaşdırması ilə bağlı sualınız olsa, yazın.',
+    en: "You're welcome! If you have more questions about FLAZER packaging, just write.",
+    tr: 'Rica ederim! FLAZER ambalajı hakkında sorunuz olursa yazın.',
+  },
+  guard_gibberish: {
+    ru: 'Не получилось понять сообщение. Напишите вопрос словами — например, какая коробка нужна и для какого товара.',
+    az: 'Mesajı başa düşmədim. Sualınızı sözlə yazın — məsələn, hansı məhsul üçün qutu lazımdır.',
+    en: "I couldn't understand the message. Please describe it in words — for example, what product you need a box for.",
+    tr: 'Mesajı anlayamadım. Lütfen sorunuzu kelimelerle yazın — örneğin hangi ürün için kutu gerekiyor.',
+  },
+  guard_offtopic: {
+    ru: 'Я помогаю только с упаковкой и гофрокартоном FLAZER: подобрать коробку, рассказать об условиях заказа, открыть нужный раздел сайта. Что вас интересует?',
+    az: 'Mən yalnız FLAZER qablaşdırması və büzməli karton üzrə kömək edirəm: qutu seçmək, sifariş şərtləri, saytın lazımi bölməsi. Sizi nə maraqlandırır?',
+    en: 'I can only help with FLAZER packaging and corrugated cardboard: choosing a box, order terms, finding the right page. What would you like to know?',
+    tr: 'Yalnızca FLAZER ambalajı ve oluklu mukavva konusunda yardımcı olabilirim: kutu seçimi, sipariş koşulları, doğru sayfa. Ne öğrenmek istersiniz?',
+  },
+  guard_unverified: {
+    ru: 'Точных данных об этом у меня нет — их подтвердит менеджер: {phone}, {email}.',
+    az: 'Bu barədə dəqiq məlumatım yoxdur — menecer təsdiqləyəcək: {phone}, {email}.',
+    en: "I don't have confirmed data on this — our manager can confirm it: {phone}, {email}.",
+    tr: 'Bu konuda kesin bilgim yok — yöneticimiz teyit edebilir: {phone}, {email}.',
+  },
+  answer_cut: {
+    ru: 'Ответ получился слишком длинным. Уточните, что рассказать подробнее?',
+    az: 'Cavab çox uzun alındı. Hansı hissəni daha ətraflı izah edim?',
+    en: 'The answer was too long. Which part should I explain in more detail?',
+    tr: 'Yanıt çok uzun oldu. Hangi kısmı daha ayrıntılı anlatayım?',
+  },
+  daily_limit: {
+    ru: 'На сегодня лимит сообщений исчерпан. Свяжитесь с нами напрямую: {phone}, {email} — или оставьте здесь телефон, и менеджер перезвонит.',
+    az: 'Bu gün üçün mesaj limiti bitib. Bizimlə birbaşa əlaqə saxlayın: {phone}, {email} — və ya burada telefonunuzu yazın, menecer zəng edəcək.',
+    en: "You've reached today's message limit. Contact us directly: {phone}, {email} — or leave your phone number here and a manager will call you.",
+    tr: 'Bugünkü mesaj sınırına ulaşıldı. Bize doğrudan ulaşın: {phone}, {email} — ya da telefonunuzu buraya yazın, yöneticimiz arasın.',
+  },
+  busy: {
+    ru: 'Я ещё отвечаю на предыдущий вопрос. Дождитесь ответа и отправьте снова.',
+    az: 'Hələ əvvəlki suala cavab verirəm. Cavabı gözləyin və yenidən göndərin.',
+    en: "I'm still answering the previous question. Please wait for the answer and send again.",
+    tr: 'Hâlâ önceki soruyu yanıtlıyorum. Yanıtı bekleyip tekrar gönderin.',
+  },
+  voice_daily_limit: {
+    ru: 'Лимит голосовых запросов на сегодня исчерпан. Напишите вопрос текстом или позвоните: {phone}.',
+    az: 'Bu gün üçün səsli sorğu limiti bitib. Sualınızı yazın və ya zəng edin: {phone}.',
+    en: "Today's voice limit has been reached. Please type your question or call {phone}.",
+    tr: 'Bugünkü sesli istek sınırına ulaşıldı. Sorunuzu yazın veya arayın: {phone}.',
+  },
   too_long: {
     ru: 'Сообщение слишком длинное — сократите его до {max} символов.',
     az: 'Mesaj çox uzundur — onu {max} simvola qədər qısaldın.',
@@ -19,12 +67,6 @@ const TEXTS = {
     az: 'Çox sayda mesaj göndərildi. {sec} saniyə gözləyin və yenidən cəhd edin.',
     en: 'Too many messages in a row. Please wait {sec} s and try again.',
     tr: 'Çok fazla mesaj gönderildi. {sec} sn bekleyip tekrar deneyin.',
-  },
-  budget_exceeded: {
-    ru: 'Сегодня помощник временно недоступен. Свяжитесь с нами напрямую: {phone}, {email}.',
-    az: 'Köməkçi bu gün müvəqqəti əlçatan deyil. Bizimlə birbaşa əlaqə saxlayın: {phone}, {email}.',
-    en: 'The assistant is temporarily unavailable today. Please contact us directly: {phone}, {email}.',
-    tr: 'Asistan bugün geçici olarak kullanılamıyor. Bize doğrudan ulaşın: {phone}, {email}.',
   },
   conversation_too_long: {
     ru: 'Диалог стал слишком длинным. Начните, пожалуйста, новый диалог.',

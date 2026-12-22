@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TtsTokenSigner, TtsDailyBudget, pickAllowed } from '../tts-guard.mjs';
+import { TtsTokenSigner, AudioCache, pickAllowed } from '../tts-guard.mjs';
 import { loadConfig } from '../config.mjs';
 import { createAssistantApp } from '../server.mjs';
 
@@ -23,14 +23,14 @@ describe('tts-guard.mjs (CODE_REVIEW H1)', () => {
     assert.equal(signer.verify(token, 'Здравствуйте!').reason, 'expired');
   });
 
-  it('дневной лимит символов сбрасывается в полночь по Баку', () => {
-    let now = new Date('2026-12-21T19:59:00Z'); // 23:59 в Баку
-    const budget = new TtsDailyBudget({ limitChars: 100, now: () => now });
-    assert.equal(budget.take(80), true);
-    assert.equal(budget.take(30), false);
-    now = new Date('2026-12-21T20:01:00Z'); // 00:01 следующего дня
-    assert.equal(budget.take(30), true);
-    assert.equal(new TtsDailyBudget({ limitChars: 0 }).take(1e9), true);
+  it('AudioCache вытесняет давно не использованное при переполнении', () => {
+    const cache = new AudioCache({ maxBytes: 100 });
+    for (let i = 0; i < 4; i += 1) cache.set(`k${i}`, { audio: Buffer.alloc(25) });
+    assert.ok(cache.get('k0')); // k0 снова свежий, самый старый — k1
+    cache.set('k4', { audio: Buffer.alloc(25) });
+    assert.equal(cache.get('k1'), null);
+    assert.ok(cache.get('k0') && cache.get('k4'));
+    assert.equal(cache.bytes, 100);
   });
 
   it('pickAllowed пропускает только значения из списка', () => {
@@ -56,6 +56,7 @@ describe('POST /api/tts', () => {
         ELEVENLABS_TTS_MODEL: 'model-default',
         TTS_ALLOWED_VOICE_IDS: 'voice-second',
         DAILY_TTS_CHAR_LIMIT: '3000',
+        TTS_TOKEN_SECRET: 'test-tts-secret',
         RATE_LIMIT_TTS_RPM: '100',
         RATE_LIMIT_CHAT_RPM: '100',
       },
@@ -137,13 +138,27 @@ describe('POST /api/tts', () => {
     assert.equal(synthCalls.at(-1).skipNormalization, false);
   });
 
+  it('повтор того же текста — из кэша, без нового синтеза', async () => {
+    const sess = await (
+      await fetch(`${baseUrl}/api/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"lang":"ru"}' })
+    ).json();
+    const ask = { text: sess.greeting, ttsToken: sess.greetingTtsToken, speed: 1.1 };
+    await (await tts(ask)).arrayBuffer();
+    const n = synthCalls.length;
+    const again = await tts(ask);
+    assert.equal(again.headers.get('x-flazer-cache'), 'hit');
+    assert.ok((await again.arrayBuffer()).byteLength > 0);
+    assert.equal(synthCalls.length, n);
+  });
+
   it('после дневного лимита символов — 429', async () => {
     const sess = await (
       await fetch(`${baseUrl}/api/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"lang":"ru"}' })
     ).json();
     let status = 200;
     for (let i = 0; i < 200 && status === 200; i += 1) {
-      const res = await tts({ text: sess.greeting, ttsToken: sess.greetingTtsToken });
+      const text = `Ответ номер ${i}. ${'Коробка. '.repeat(10)}`.trim(); // разные тексты: повтор взялся бы из кэша
+      const res = await tts({ text, ttsToken: new TtsTokenSigner({ secret: 'test-tts-secret' }).sign(text) });
       status = res.status;
       if (status === 200) await res.arrayBuffer();
       else assert.equal((await res.json()).code, 'tts_budget_exceeded');

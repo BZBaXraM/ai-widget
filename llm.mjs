@@ -10,8 +10,9 @@
 export const PROVIDER_DEFAULTS = Object.freeze({
   gemini: {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    modelFast: 'gemini-2.5-flash',
-    modelStrong: 'gemini-2.5-flash',
+    // gemini-2.5-flash с 01.12.2026 Google сам направляет на gemini-3.5-flash-lite — указываем её явно.
+    modelFast: 'gemini-3.5-flash-lite',
+    modelStrong: 'gemini-3.5-flash-lite',
   },
   openai: {
     baseUrl: 'https://api.openai.com/v1',
@@ -31,12 +32,14 @@ export const PROVIDER_DEFAULTS = Object.freeze({
 });
 
 export class LlmError extends Error {
-  constructor(message, { code = 'llm_error', status = 0, retryable = true } = {}) {
+  constructor(message, { code = 'llm_error', status = 0, retryable = false } = {}) {
     super(message);
     this.name = 'LlmError';
     this.code = code;
     this.status = status;
-    this.retryable = retryable;
+    this.retryable = retryable; // повтор на резервной модели — только для явно перечисленных сбоев
+    this.partialContent = '';
+    this.billable = false; // провайдер мог начать считать токены (запрос принят)
   }
 }
 
@@ -54,7 +57,7 @@ export function estimateTokens(text) {
   return Math.ceil(s.length / 3.5);
 }
 
-function estimateMessagesTokens(messages) {
+export function estimateMessagesTokens(messages) {
   let total = 0;
   for (const m of messages || []) {
     total += 4 + estimateTokens(typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''));
@@ -87,6 +90,8 @@ export async function* parseSseStream(body) {
 
   for await (const part of iterate) {
     buffer += typeof part === 'string' ? part : decoder.decode(part, { stream: true });
+    // Одиночный CR — тоже конец строки (спецификация SSE); последний CR может быть началом CRLF из следующей части.
+    buffer = buffer.replace(/\r(?=[^\n])/g, '\n');
     let idx;
     while ((idx = buffer.search(/\r?\n\r?\n/)) !== -1) {
       const rawEvent = buffer.slice(0, idx);
@@ -105,6 +110,7 @@ export async function* parseSseStream(body) {
       }
     }
   }
+  buffer += decoder.decode(); // остаток многобайтового символа
   const tail = buffer.trim();
   if (tail.startsWith('data:')) {
     const data = tail.slice(5).trim();
@@ -143,7 +149,10 @@ export function loadLlmConfig(env = process.env) {
     modelStrong,
     modelFallback: String(env.LLM_MODEL_FALLBACK || '').trim(),
     temperature: num(env.LLM_TEMPERATURE, 0.3, 0, 2),
-    maxOutputTokens: num(env.LLM_MAX_OUTPUT_TOKENS, 700, 64, 8192),
+    maxOutputTokens: num(env.LLM_MAX_OUTPUT_TOKENS, 1024, 64, 8192),
+    // Уровень рассуждений (только Gemini): none|minimal|low|medium|high, off — не передавать, пусто — по модели.
+    reasoningEffort: String(env.LLM_REASONING_EFFORT || '').trim().toLowerCase(),
+    reasoningEffortStrong: String(env.LLM_REASONING_EFFORT_STRONG || '').trim().toLowerCase(),
     firstTokenTimeoutMs: num(env.LLM_FIRST_TOKEN_TIMEOUT_MS, 12000, 1000, 120000),
     totalTimeoutMs: num(env.LLM_TIMEOUT_MS, 45000, 2000, 300000),
     // Цены (USD за 1M токенов) — только для оценки расхода в отчётах.
@@ -152,10 +161,23 @@ export function loadLlmConfig(env = process.env) {
   };
 }
 
+/**
+ * reasoning_effort для запроса или null. Токены рассуждений входят в лимит вывода и в счёт, поэтому
+ * по умолчанию берём минимум: для 2.5 — none, для 3.x отключить нельзя — minimal (для действий — low).
+ */
+export function reasoningEffortFor(cfg, model, tier) {
+  if (cfg.provider !== 'gemini') return null;
+  const explicit = tier === 'strong' ? cfg.reasoningEffortStrong || '' : cfg.reasoningEffort || '';
+  if (explicit) return explicit === 'off' ? null : explicit;
+  if (tier === 'strong') return 'low';
+  return /gemini-2\.5/.test(model) ? 'none' : 'minimal';
+}
+
 export class LlmClient {
   constructor(config = {}, { fetchImpl = globalThis.fetch } = {}) {
     this.cfg = { ...loadLlmConfig({}), ...config };
     this.fetchImpl = fetchImpl;
+    this.noReasoningParam = new Set(); // модели, которые отвергли reasoning_effort
   }
 
   get enabled() {
@@ -169,6 +191,10 @@ export class LlmClient {
       modelFast: this.cfg.modelFast,
       modelStrong: this.cfg.modelStrong,
       modelFallback: this.cfg.modelFallback || null,
+      temperature: this.cfg.temperature,
+      maxOutputTokens: this.cfg.maxOutputTokens,
+      reasoningEffort: reasoningEffortFor(this.cfg, this.modelFor('fast'), 'fast'),
+      reasoningEffortStrong: reasoningEffortFor(this.cfg, this.modelFor('strong'), 'strong'),
     };
   }
 
@@ -207,6 +233,7 @@ export class LlmClient {
       try {
         const result = await this._streamOnce({
           model: m,
+          tier,
           messages,
           tools,
           signal,
@@ -220,14 +247,19 @@ export class LlmClient {
         onAttempt?.({ ...result, ok: true });
         return result;
       } catch (err) {
-        const e = err instanceof LlmError ? err : new LlmError(redact(err?.message, this.cfg.apiKey), { code: err?.name === 'AbortError' ? 'aborted' : 'network' });
+        const e = err instanceof LlmError ? err : new LlmError(redact(err?.message, this.cfg.apiKey), { code: err?.name === 'AbortError' ? 'aborted' : 'internal' });
         onAttempt?.({
           ok: false,
           model: m,
           error: e.message,
           errorCode: e.code,
           latencyMs: Date.now() - startedAt,
-          usage: { inputTokens: 0, outputTokens: 0, estimated: true },
+          // Оборванная попытка тоже оплачивается: считаем запрос и уже выданный текст (ревью этапа 1, M8).
+          usage: {
+            inputTokens: e.billable ? estimateMessagesTokens(messages) : 0,
+            outputTokens: e.billable ? estimateTokens(e.partialContent) : 0,
+            estimated: true,
+          },
         });
         lastErr = e;
         // Нельзя переключаться на резервную модель, если пользователь уже видит текст или запрос отменён.
@@ -237,7 +269,7 @@ export class LlmClient {
     throw lastErr || new LlmError('LLM request failed');
   }
 
-  async _streamOnce({ model, messages, tools, signal, onDelta }) {
+  async _streamOnce({ model, tier = 'fast', messages, tools, signal, onDelta }) {
     const c = this.cfg;
     const controller = new AbortController();
     const onOuterAbort = () => controller.abort(signal.reason);
@@ -276,10 +308,14 @@ export class LlmClient {
       body.tool_choice = 'auto';
     }
 
+    const effort = this.noReasoningParam.has(model) ? null : reasoningEffortFor(c, model, tier);
+    if (effort) body.reasoning_effort = effort;
+
+    let content = '';
     try {
       let res;
-      try {
-        res = await this.fetchImpl(`${c.baseUrl}/chat/completions`, {
+      const send = () =>
+        this.fetchImpl(`${c.baseUrl}/chat/completions`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -289,10 +325,24 @@ export class LlmClient {
           body: JSON.stringify(body),
           signal: controller.signal,
         });
+      try {
+        res = await send();
+        if (res.status === 400 && body.reasoning_effort) {
+          // Модель не знает такой уровень рассуждений: повторяем без параметра и запоминаем это.
+          const detail = await res.text().catch(() => '');
+          if (/reasoning|thinking/i.test(detail)) {
+            this.noReasoningParam.add(model);
+            console.warn(`[llm] ${model} rejected reasoning_effort=${body.reasoning_effort}; continuing without it`);
+            delete body.reasoning_effort;
+            res = await send();
+          } else {
+            res = new Response(detail, { status: 400 });
+          }
+        }
       } catch (err) {
-        if (timeoutCode) throw new LlmError(`LLM ${timeoutCode} (${model})`, { code: timeoutCode });
-        if (signal?.aborted) throw new LlmError('Request aborted', { code: 'aborted', retryable: false });
-        throw new LlmError(`LLM network error: ${redact(err?.message, c.apiKey)}`, { code: 'network' });
+        if (timeoutCode) throw new LlmError(`LLM ${timeoutCode} (${model})`, { code: timeoutCode, retryable: true });
+        if (signal?.aborted) throw new LlmError('Request aborted', { code: 'aborted' });
+        throw new LlmError(`LLM network error: ${redact(err?.message, c.apiKey)}`, { code: 'network', retryable: true });
       }
 
       if (!res.ok) {
@@ -310,7 +360,6 @@ export class LlmClient {
         });
       }
 
-      let content = '';
       const toolCalls = [];
       let usage = null;
       let finishReason = null;
@@ -318,7 +367,7 @@ export class LlmClient {
       try {
         for await (const chunk of parseSseStream(res.body)) {
           if (chunk?.error) {
-            throw new LlmError(`LLM stream error: ${redact(chunk.error?.message || JSON.stringify(chunk.error), c.apiKey)}`, { code: 'stream_error' });
+            throw new LlmError(`LLM stream error: ${redact(chunk.error?.message || JSON.stringify(chunk.error), c.apiKey)}`, { code: 'stream_error', retryable: !content });
           }
           if (chunk?.usage) usage = chunk.usage;
           const choice = chunk?.choices?.[0];
@@ -338,6 +387,8 @@ export class LlmClient {
               const i = Number.isInteger(tc.index) ? tc.index : toolCalls.length;
               if (!toolCalls[i]) toolCalls[i] = { id: tc.id || `call_${i}`, name: '', arguments: '' };
               if (tc.id) toolCalls[i].id = tc.id;
+              // Gemini 3: подпись рассуждений (extra_content.google.thought_signature) нужно вернуть во втором раунде.
+              if (tc.extra_content) toolCalls[i].extraContent = tc.extra_content;
               if (tc.function?.name) toolCalls[i].name += tc.function.name;
               if (typeof tc.function?.arguments === 'string') toolCalls[i].arguments += tc.function.arguments;
               else if (tc.function?.arguments && typeof tc.function.arguments === 'object') {
@@ -360,11 +411,24 @@ export class LlmClient {
         } catch {
           args = { _raw: tc.arguments };
         }
-        return { id: tc.id, name: tc.name, arguments: args, rawArguments: tc.arguments };
+        return {
+          id: tc.id,
+          name: tc.name,
+          arguments: args && typeof args === 'object' ? args : {},
+          rawArguments: tc.arguments,
+          ...(tc.extraContent ? { extraContent: tc.extraContent } : {}),
+        };
       });
 
+      if (finishReason === 'length') console.warn(`[llm] ${model}: answer cut by max_tokens=${c.maxOutputTokens}`);
       const estimatedIn = estimateMessagesTokens(messages);
       const estimatedOut = estimateTokens(content) + (parsedCalls.length ? estimateTokens(JSON.stringify(parsedCalls)) : 0);
+      // Рассуждения могут не входить в completion_tokens, но оплачиваются как вывод: total − prompt.
+      const promptTokens = Number(usage?.prompt_tokens ?? estimatedIn) || 0;
+      const outputTokens = Math.max(
+        Number(usage?.completion_tokens ?? estimatedOut) || 0,
+        usage?.total_tokens ? Number(usage.total_tokens) - promptTokens || 0 : 0
+      );
       return {
         ok: true,
         model,
@@ -374,15 +438,23 @@ export class LlmClient {
         latencyMs: Date.now() - startedAt,
         firstTokenMs,
         usage: {
-          inputTokens: Number(usage?.prompt_tokens ?? estimatedIn) || 0,
-          outputTokens: Number(usage?.completion_tokens ?? estimatedOut) || 0,
+          inputTokens: promptTokens,
+          outputTokens,
           cachedTokens: Number(usage?.prompt_tokens_details?.cached_tokens ?? 0) || 0,
           estimated: !usage,
         },
       };
+    } catch (err) {
+      if (err instanceof LlmError) {
+        err.partialContent = content;
+        // HTTP-отказ и сбой соединения не оплачиваются; таймаут, обрыв и отмена после отправки — да.
+        err.billable = !['http_error', 'rate_limited', 'network'].includes(err.code);
+      }
+      throw err;
     } finally {
       clearTimeout(totalTimer);
       clearFirst();
+      controller.abort(); // закрывает соединение после [DONE], ошибки или исключения; после успеха безвредно
       if (signal) signal.removeEventListener('abort', onOuterAbort);
     }
   }

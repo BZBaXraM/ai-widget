@@ -329,6 +329,8 @@ export async function crawlSite({
   targetUrl = process.env.TARGET_SITE_URL || 'http://127.0.0.1:8084',
   publicUrl = process.env.PUBLIC_SITE_URL || targetUrl,
   outputPath = DEFAULT_OUTPUT,
+  previousPageCount = null,
+  force = false,
   maxPages = 200,
   concurrency = 6,
   excludePaths = [],
@@ -427,15 +429,38 @@ export async function crawlSite({
     pages,
   };
 
-  await fs.mkdir(path.dirname(outputPath), { recursive: true });
-  await fs.writeFile(outputPath, JSON.stringify(knowledge, null, 2), 'utf8');
+  if (outputPath) {
+    if (!force) assertUsableCrawl(knowledge, previousPageCount ?? (await snapshotPageCount(outputPath)));
+    await fs.mkdir(path.dirname(outputPath), { recursive: true });
+    await fs.writeFile(outputPath, JSON.stringify(knowledge, null, 2), 'utf8');
+  }
   return knowledge;
+}
+
+async function snapshotPageCount(file) {
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8')).pages?.length || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Пустой или резко поредевший обход (сайт недоступен, ошибка разметки) не заменяет рабочую базу знаний:
+ * ни файл, ни PostgreSQL (ревью этапа 1, H2). Осознанная замена — force.
+ */
+export function assertUsableCrawl(knowledge, previousPageCount = 0) {
+  const n = knowledge?.pageCount || 0;
+  if (n === 0 || (previousPageCount > 0 && n < previousPageCount * 0.5)) {
+    throw new Error(`Crawl returned ${n} pages (was ${previousPageCount}); keeping the current knowledge base. Use force to replace it`);
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cfg = loadConfig({ baseDir: __dirname });
-  const targetUrl = process.argv[2] || cfg.targetSiteUrl;
-  const publicUrl = process.argv[3] || cfg.publicSiteUrl;
+  const args = process.argv.slice(2).filter((a) => a !== '--force');
+  const targetUrl = args[0] || cfg.targetSiteUrl;
+  const publicUrl = args[1] || cfg.publicSiteUrl;
   console.log(`Crawling ${targetUrl} ...`);
   crawlSite({
     targetUrl,
@@ -444,6 +469,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     concurrency: cfg.crawlConcurrency,
     excludePaths: cfg.crawlExcludePaths,
     defaultLang: cfg.defaultLang,
+    force: process.argv.includes('--force'),
   })
     .then((k) => {
       console.log(
