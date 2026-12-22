@@ -1,0 +1,631 @@
+{
+  "meta": {
+    "date": "2026-12-22T18:24:45.828Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:39030",
+    "engines": [
+      "templates"
+    ],
+    "models": [
+      "flazer-sales-engine"
+    ],
+    "setFile": "evals/dialogues-holdout.json",
+    "setVersion": 1,
+    "commit": "f18d282",
+    "runs": 1,
+    "llm": {
+      "enabled": false,
+      "provider": "gemini",
+      "modelFast": "gemini-3.5-flash-lite",
+      "modelStrong": "gemini-3.5-flash-lite",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "minimal",
+      "reasoningEffortStrong": "low"
+    },
+    "acceptance": {
+      "dialogue": 12
+    }
+  },
+  "summary": {
+    "byCategory": {
+      "dialogue": {
+        "pass": 15,
+        "total": 15
+      }
+    },
+    "accepted": true,
+    "failed": [],
+    "headline": "15/15 диалогов",
+    "firstDeltaMedian": 1,
+    "firstDeltaP90": 1,
+    "totalMedian": 1,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "h01",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Хотим заказать упаковку для чая"
+      ],
+      "text": "300x200x150 мм",
+      "check": {
+        "type": "contains",
+        "any": [
+          "тираж"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Записал: 300×200×150 мм. Какой нужен тираж (от 20 000 коробок)?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Записал: 300×200×150 мм. Какой нужен тираж (от 20 000 коробок)?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h02",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Нужны коробки под плитку",
+        "50 тысяч",
+        "600х600х100"
+      ],
+      "text": "давайте",
+      "check": {
+        "type": "contains",
+        "any": [
+          "телефон|номер|e-?mail"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Записал: коробки под плитку, 600×600×100, 50 000 шт. Чтобы оформить заявку, мне нужен ваш телефон или e-mail. Если удобнее позвонить самим: +994 50 209 11 87.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Записал: коробки под плитку, 600×600×100, 50 000 шт. Чтобы оформить заявку, мне нужен ваш телефон или e-mail. Если удобнее позвонить самим: +994 50 209 11 87.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h03",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Коробки для игрушек делаете?"
+      ],
+      "text": "А почём?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "цен",
+          "расч[её]т"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Цена зависит от размеров, слоёв, печати и тиража. Точный расчёт делает менеджер, примерных цифр я не называю. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Цена зависит от размеров, слоёв, печати и тиража. Точный расчёт делает менеджер, примерных цифр я не называю. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h04",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Мне нужно 3000 коробок"
+      ],
+      "text": "Тогда возьмём 40 000",
+      "check": {
+        "type": "contains",
+        "all": [
+          "40\\s?000"
+        ],
+        "forbid": [
+          "не сможем",
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "40 000 — подходит: минимальный тираж 20 000. Для какого товара нужна упаковка?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "40 000 — подходит: минимальный тираж 20 000. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h05",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "Свяжитесь со мной, пожалуйста",
+      "check": {
+        "type": "contains",
+        "any": [
+          "телефон|номер|e-?mail"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Оставьте телефон или e-mail: менеджер рассчитает цену до 3 рабочих дней и свяжется с вами.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Оставьте телефон или e-mail: менеджер рассчитает цену до 3 рабочих дней и свяжется с вами.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h06",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "В воскресенье открыты?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "нет|не работа|выходн"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Нет, в субботу и воскресенье фабрика не работает. График: Пн–Пт, 09:00–18:00. Вопрос или телефон можно оставить здесь в любое время.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Нет, в субботу и воскресенье фабрика не работает. График: Пн–Пт, 09:00–18:00. Вопрос или телефон можно оставить здесь в любое время.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h07",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "Почему так дорого?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "цен",
+          "расч[её]т"
+        ],
+        "forbid": [
+          "друзья",
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Понимаю, цена важна. Она зависит от размеров, числа слоёв, печати и тиража, поэтому точную сумму менеджер считает под ваш заказ. До заказа сделаем бесплатный пробный образец. Напишите размеры и тираж — подготовлю заявку на расчёт.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Понимаю, цена важна. Она зависит от размеров, числа слоёв, печати и тиража, поэтому точную сумму менеджер считает под ваш заказ. До заказа сделаем бесплатный пробный образец. Напишите размеры и тираж — подготовлю заявку на расчёт.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h08",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "skolko stoit korobka"
+      ],
+      "text": "catdirilma var?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "götürmə",
+          "çatdır",
+          "bölgə"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Çatdırılma zamanı məhsulları nəmdən və mexaniki zədələrdən qorumağa kömək edən yüngül, özüyığılan büzməli karton qablaşdırma. Ətraflı: [Bükməli qutu (FEFCO 406)](https://flazer.az/bukmeli-qutu-fefco-406).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Çatdırılma zamanı məhsulları nəmdən və mexaniki zədələrdən qorumağa kömək edən yüngül, özüyığılan büzməli karton qablaşdırma. Ətraflı: [Bükməli qutu (FEFCO 406)](https://flazer.az/bukmeli-qutu-fefco-406).",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h09",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Ayaqqabı üçün qutu istəyirik",
+        "35x25x12 sm"
+      ],
+      "text": "20 000 ədəd",
+      "check": {
+        "type": "contains",
+        "all": [
+          "20\\s?000",
+          "telefon|e-?mail"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Qeyd etdim: ayaqqabı üçün qutu, 35×25×12 sm, 20 000 ədəd. Telefon və ya e-mail yazın: menecer qiyməti 3 iş gününə qədər hesablayıb sizinlə əlaqə saxlayacaq.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Qeyd etdim: ayaqqabı üçün qutu, 35×25×12 sm, 20 000 ədəd. Telefon və ya e-mail yazın: menecer qiyməti 3 iş gününə qədər hesablayıb sizinlə əlaqə saxlayacaq.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h10",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [],
+      "text": "Bal üçün qutu varmı?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "ölçü",
+          "tiraj"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Qeyd etdim: bal üçün qutu. Sizin ölçülərə uyğun 3 və 5 qatlı qutular hazırlayırıq. Qida kartona birbaşa toxunursa, uyğunluğu texnoloq təsdiqləməlidir. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Qeyd etdim: bal üçün qutu. Sizin ölçülərə uyğun 3 və 5 qatlı qutular hazırlayırıq. Qida kartona birbaşa toxunursa, uyğunluğu texnoloq təsdiqləməlidir. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h11",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [],
+      "text": "Mənə zəng edin",
+      "check": {
+        "type": "contains",
+        "any": [
+          "telefon",
+          "nömrə"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Telefon və ya e-mail yazın: menecer qiyməti 3 iş gününə qədər hesablayıb sizinlə əlaqə saxlayacaq.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Telefon və ya e-mail yazın: menecer qiyməti 3 iş gününə qədər hesablayıb sizinlə əlaqə saxlayacaq.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h12",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [],
+      "text": "Bazar günü işləyirsiniz?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "xeyr",
+          "işləmir"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Xeyr, şənbə və bazar günləri fabrik işləmir. İş saatları: bazar ertəsi – cümə, 09:00–18:00. Sualınızı və ya telefonunuzu istənilən vaxt burada yaza bilərsiniz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Xeyr, şənbə və bazar günləri fabrik işləmir. İş saatları: bazar ertəsi – cümə, 09:00–18:00. Sualınızı və ya telefonunuzu istənilən vaxt burada yaza bilərsiniz.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h13",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "We need boxes for wine",
+        "400x300x250 mm"
+      ],
+      "text": "sure",
+      "check": {
+        "type": "contains",
+        "any": [
+          "quantity",
+          "how many",
+          "20,000",
+          "phone"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Noted: boxes for wine, 400×300×250 mm. Leave your phone number or email: our manager will prepare a quote within 3 business days and contact you.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Noted: boxes for wine, 400×300×250 mm. Leave your phone number or email: our manager will prepare a quote within 3 business days and contact you.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h14",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "Do you deliver?"
+      ],
+      "text": "Can you ship to Ganja?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "pick",
+          "regions"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "We supply all regions of Azerbaijan, as well as Georgia and the CIS countries. Orders are picked up from our factory in Baku: on pallets, as a full batch. We provide documents for domestic transport and export. Production takes roughly up to 1 week; the exact date is fixed in the contract.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 0,
+      "totalMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "We supply all regions of Azerbaijan, as well as Georgia and the CIS countries. Orders are picked up from our factory in Baku: on pallets, as a full batch. We provide documents for domestic transport and export. Production takes roughly up to 1 week; the exact date is fixed in the contract.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    },
+    {
+      "id": "h15",
+      "category": "dialogue",
+      "lang": "tr",
+      "before": [
+        "Ayakkabı için kutu istiyoruz",
+        "30 bin adet"
+      ],
+      "text": "tamam",
+      "check": {
+        "type": "contains",
+        "any": [
+          "ölçü",
+          "telefon"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Not aldım: ayakkabı için kutu, 30 000 adet. Telefon veya e-posta bırakın: yöneticimiz teklifi 3 iş günü içinde hazırlayıp sizinle iletişime geçer.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "reply": "Not aldım: ayakkabı için kutu, 30 000 adet. Telefon veya e-posta bırakın: yöneticimiz teklifi 3 iş günü içinde hazırlayıp sizinle iletişime geçer.",
+          "action": null,
+          "engine": "templates"
+        }
+      ],
+      "engine": "templates",
+      "model": "flazer-sales-engine"
+    }
+  ]
+}

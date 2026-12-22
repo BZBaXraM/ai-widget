@@ -90,7 +90,11 @@ npm run eval -- --retrieval                    # без модели: наход
 
 ```bash
 npm run eval -- --set evals/phrases-control.json --label control
+npm run eval -- --set evals/dialogues.json --label dialogues                   # разговоры из нескольких реплик
+npm run eval -- --set evals/dialogues-holdout.json --label dialogues-holdout   # отложенные: по ним ответы не настраивают
 ```
+
+Заказ без модели собирает `order-flow.mjs`: товар → размеры → тираж → телефон, по всем репликам диалога. Согласие, просьба перезвонить и голые числа («А если 20000?») понимаются с учётом предыдущих реплик.
 
 Без модели (`--engine templates`) отвечают шаблоны, а факты, для которых шаблона нет, бот берёт дословными предложениями с сайта и открывает разделы сам (`site-answers.mjs`). Если уверенного совпадения нет, он говорит об этом и даёт контакты менеджера.
 

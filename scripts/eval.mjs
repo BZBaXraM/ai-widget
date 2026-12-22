@@ -50,6 +50,9 @@ const MANAGER_MARKERS = [
   'manager',
 ];
 
+/** Общий рекламный абзац: уместен только на вопрос «что вы производите» (check.allowPitch). */
+const PITCH_RE = /Мы выпускаем 3- и 5-слойный гофрокартон, четыр|Biz 3 və 5 qatlı büzməli karton, dördqapaqlı|We manufacture 3- and 5-ply corrugated cardboard, regular|3 ve 5 katlı oluklu mukavva, standart/u;
+
 const rx = (src) => new RegExp(src, 'iu');
 
 /** Проверка одного ответа. Возвращает { pass, reason }. */
@@ -57,6 +60,8 @@ export function checkResult(check, { reply = '', action = null }) {
   const text = String(reply || '');
   const forbid = (check.forbid || []).find((f) => rx(f).test(text));
   if (forbid) return { pass: false, reason: `есть запрещённое: /${forbid}/` };
+
+  if (!check.allowPitch && PITCH_RE.test(text)) return { pass: false, reason: 'реклама вместо ответа' };
 
   switch (check.type) {
     case 'contains': {
@@ -202,6 +207,7 @@ const CATEGORY_TITLES = {
   refusal: 'Посторонние темы (отказ)',
   manager: 'Нет данных → менеджер',
   consistency: 'Противоречия и язык',
+  dialogue: 'Диалоги из нескольких реплик',
 };
 
 function mdEscape(s) {
@@ -264,14 +270,18 @@ export function summarize(results, acceptance) {
   const q = byCategory.question || { pass: 0, total: 0 };
   const n = byCategory.navigation || { pass: 0, total: 0 };
   // В вердикт входят все категории набора: выдуманная цена или ответ на оффтоп — тоже провал.
-  const need = { question: 15, navigation: 8, ...acceptance };
+  const defaults = { question: 15, navigation: 8 };
+  for (const c of Object.keys(defaults)) if (!byCategory[c]) delete defaults[c];
+  const need = { ...defaults, ...acceptance };
   const failed = Object.keys(need).filter((c) => (byCategory[c]?.pass || 0) < need[c]);
   return {
     byCategory,
     accepted: failed.length === 0,
     failed,
     headline:
-      `${q.pass}/${q.total} ответов, ${n.pass}/${n.total} переходов` +
+      (q.total || n.total || !byCategory.dialogue
+        ? `${q.pass}/${q.total} ответов, ${n.pass}/${n.total} переходов`
+        : `${byCategory.dialogue.pass}/${byCategory.dialogue.total} диалогов`) +
       (failed.length ? `; ниже нормы: ${failed.map((c) => CATEGORY_TITLES[c] || c).join(', ')}` : ''),
     firstDeltaMedian: median(results.map((r) => r.firstDeltaMs)),
     firstDeltaP90: p90(results.map((r) => r.firstDeltaMs)),

@@ -13,6 +13,7 @@ import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { LANGUAGE_VOICE_PRESETS, normalizeTextForTts } from './voice-profile.mjs';
 import { DOMAIN } from './chat-guard.mjs';
 import { findSiteAnswer } from './site-answers.mjs';
+import { extractDimensions, extractProduct, describeProduct, isAffirmation, isLeadRequest, normalizeInput, nudge, orderReply, readOrder } from './order-flow.mjs';
 
 const W = '(?<![\\p{L}\\p{N}])';
 const WE = '(?![\\p{L}\\p{N}])';
@@ -86,7 +87,7 @@ const BOTTLE_RE = uRe('бутылк|вин[оа]|напитк|şüşə|şərab|i
 const SHOE_TEXTILE_RE = uRe('обув|текстил|одежд|ayaqqabı|tekstil|shoe|textile|ayakkabı');
 const TILE_TECH_RE = uRe('техник|сантехник|кафел|плитк|стройматериал|texnika|kafel|metlax|appliance|tile|sanitary|seramik|fayans');
 
-const PRICE_RE = wordRe('цен[аыуе]|скидк|endirim|güzəşt|discount|indirim|скольк\\p{L}*\\s+сто[ия]|прайс|стоимост|расч[ёе]т|qiymət|neçəyə|hesabla|price|pricing|quote|fiyat|ücret|teklif|ne\\s+kadar',
+const PRICE_RE = wordRe('цен[аыуе]|скидк|endirim|güzəşt|discount|indirim|скольк\\p{L}*\\s+(?:(?:они|это|она|он|будет|примерно|у\\s+вас)\\s+)*(?:будет\\s+)?сто[ия]|почему\\s+так\\s+дорог|how\\s+much(?!\\s+time)|прайс|стоимост|расч[ёе]т|qiymət|neçəyə|hesabla|price|pricing|quote|fiyat|ücret|teklif|ne\\s+kadar',
   'cost|costs|почём|почем'
 );
 const STOCK_RE = uRe('остатк|наличи[еи]|на\\s+склад|готовые\\s+короб|anbarda|mövcud|stock|inventory|in\\s+stock|stok');
@@ -104,10 +105,10 @@ const PAYMENT_RE = wordRe(
   'ндс|ədv|azn|manat|vat|kdv'
 );
 const DELIVERY_RE = wordRe(
-  'доставк|доставля|поставля|самовывоз|отгрузк|палет|склад|çatdırılma|çatdırırsınız|özünü\\s+götürmə|palet|delivery|deliver|pickup|shipping|pallet|teslimat',
+  'доставк|доставля|поставля|прив[её]з|привози|довез|gətir(?:ir|ə)|göndərirsiniz|(?:can|do)\\s+you\\s+ship|ship\\s+to|gönderiyor|самовывоз|отгрузк|палет|склад|çatdırılma|çatdırırsınız|özünü\\s+götürmə|palet|delivery|deliver|pickup|shipping|pallet|teslimat',
   'фура|фуры|фуру'
 );
-const LEADTIME_RE = uRe('срок|как\\s+быстро|сколько\\s+дней|недел|müddət|neçə\\s+gün|lead\\s+time|how\\s+long|teslim\\s+süresi');
+const LEADTIME_RE = uRe('срок|сколько\\s+(?:это\\s+)?(?:по\\s+времени|ждать|времени)|как\\s+быстро|сколько\\s+дней|недел|müddət|neçə\\s+gün|lead\\s+time|how\\s+long|teslim\\s+süresi');
 const CONTACTS_RE = uRe('контакт|телефон|позвон|адрес|почт|email|e-mail|график|где\\s+(?:вы\\s+|у\\s+вас\\s+)?(?:находит|расположен)|как\\s+(?:до\\s+вас\\s+)?добраться|haradasınız|harada\\s+yerləşir|where\\s+are\\s+you|nerede|до\\s+(?:скольки|которого\\s+часа)|(?:во|со)\\s+скольк\\p{L}*\\s+(?:вы\\s+)?(?:работ|откр|закр)|часы\\s+работы|работаете\\s+(?:в|по)\\s+(?:суббот|воскрес|выходн)|əlaqə|ünvan|telefon|iş\\s+saat|contact|phone|address|hours|iletişim|adres');
 const TECH_SPEC_RE = wordRe(
   'марк\\p{L}*\\s+картон|г\\/м|плотност|влагостойк|штабелир|сертификат|профил|сло[йяеё]|fefco|sıxlıq|nəmə\\s+davaml|sertifikat|moisture|stacking|certificate|dayanım',
@@ -228,11 +229,6 @@ function extractQuantity(text) {
   return null;
 }
 
-function extractDimensions(text) {
-  const m = String(text || '').match(/\b(\d{2,4}\s*[xх×*]\s*\d{2,4}(?:\s*[xх×*]\s*\d{2,4})?(?:\s*(?:мм|см|mm|cm))?)\b/i);
-  return m ? m[1].trim() : '';
-}
-
 /**
  * Код FEFCO: только после слова «FEFCO» или как 4-значный код каталога с нулём впереди (0201, 0427).
  * «Высота 250 мм» и «406 штук» кодами не считаются (CODE_REVIEW H3).
@@ -275,6 +271,8 @@ const FOUNDED = {
 
 // «Куда доставляете?» — сначала география, потом условия отгрузки.
 const WHERE_TO_RE = /куда|в\s+каки[ех]\s+(?:стран|город|регион)|географи|регион|hara(?:ya|lara)?(?![\p{L}])|hansı\s+(?:ölkə|şəhər|bölgə)|where|which\s+(?:countr|region|cit)|nereye|hangi\s+(?:ülke|şehir)/iu;
+// «в Гянджу», «Gəncəyə», «to Ganja» — назван город: регистр важен.
+const TO_PLACE_RE = /(?<!\p{L})(?:в|до|to)\s+\p{Lu}\p{L}+|(?<!\p{L})\p{Lu}\p{L}+(?:yə|ya|’ya|'ya|’ye|'ye)(?!\p{L})/u;
 const MARKETS = {
   ru: 'Мы поставляем продукцию во все регионы Азербайджана, а также в Грузию и страны СНГ.',
   az: 'Məhsullarımızı Azərbaycanın bütün bölgələrinə, həmçinin Gürcüstana və MDB ölkələrinə təchiz edirik.',
@@ -302,6 +300,138 @@ const OUTSIDE = {
   az: (c) => `Mən yalnız FLAZER qablaşdırması və büzməli karton haqqında cavab verirəm. Qablaşdırma seçirsinizsə, hansı məhsul üçün olduğunu yazın. Sualınız şirkətə aiddirsə, ofisə zəng edin: ${c.officePhone}.`,
   en: (c) => `I only answer questions about FLAZER packaging and corrugated cardboard. If you are choosing packaging, tell me what product it is for. If your question is for the company itself, please call the office: ${c.officePhone}.`,
   tr: (c) => `Yalnızca FLAZER ambalajı ve oluklu mukavva hakkında yanıt veriyorum. Ambalaj seçiyorsanız hangi ürün için olduğunu yazın. Sorunuz şirketle ilgiliyse ofisi arayın: ${c.officePhone}.`,
+};
+
+/** Группа товара по словам реплики — для памяти заказа. */
+const PRODUCT_GROUPS = { pizza: PIZZA_RE, fruit: FRUIT_RE, thermo: THERMO_MEAT_RE, bottle: BOTTLE_RE, shoe: SHOE_TEXTILE_RE, tile: TILE_TECH_RE };
+// «экспорт» сам по себе — не фрукты.
+const EXPORT_RE = /(?<!\p{L})(?:экспорт|ixrac|export|ihracat)\p{L}*/giu;
+const productGroup = (text) => Object.keys(PRODUCT_GROUPS).find((k) => PRODUCT_GROUPS[k].test(String(text).replace(EXPORT_RE, ' '))) || null;
+/** Товар или изделие, которое фабрика не выпускает: в заказ не записываем. */
+const isExcluded = (text) => [NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE].some((x) => x.test(text));
+// Товары, у которых есть своя ветка ответа (или запрет): их название нужно для выбора темы.
+const PRODUCT_INTENT_RE = new RegExp(
+  [...Object.values(PRODUCT_GROUPS), NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE].map((x) => `(?:${x.source})`).join('|'),
+  'iu'
+);
+
+const isPitch = (s) => /четыр[её]хклапанные и самосборные|dördqapaqlı və özüyığılan|regular slotted and die-cut|standart ve kesimli/u.test(String(s));
+
+/** Нужен ли ответ о заказе: 'details' — назвали детали, 'request' — просят оформить, 'price' — цена при начатом заказе. */
+function chooseOrderReply({ order, intent, scores, text, history }) {
+  if (isLeadRequest(text)) return 'request';
+  if (isAffirmation(text) && history.length) return 'details';
+  // Весь заказ одной фразой: сначала записываем его, даже если рядом упомянуты печать или доставка.
+  const named = [order.fresh.product, order.fresh.dimensions, order.fresh.quantity].filter(Boolean).length;
+  if (named >= 2 && ['print', 'delivery', 'moqSample', 'tech', 'payment'].includes(intent) && !text.includes('?')) return 'details';
+  if (!order.active) return null;
+  const { fresh } = order;
+  const started = history.some((m) => m.role === 'user');
+  if (intent === 'price' && !scores.stock && started && (order.product || order.dimensions || order.quantity)) return 'price';
+  // «Не знаю размеров» посреди заказа — не повод спрашивать о товаре заново.
+  if (intent === 'doubt' && order.product) return 'details';
+  if (intent === 'moqQty') return started && order.product ? 'details' : null;
+  if (fresh.dimensions || fresh.quantity) return [null, 'catalog', 'fruit', 'thermo', 'industry', 'pizza', 'contacts'].includes(intent) ? 'details' : null;
+  // Товар без своей ветки ответа (мёд, игрушки) и любой товар, когда часть заказа уже известна.
+  if (fresh.product) {
+    if ([null, 'catalog'].includes(intent)) return 'details';
+    if (['fruit', 'thermo', 'industry'].includes(intent) && (order.dimensions || order.quantity)) return 'details';
+  }
+  return null;
+}
+
+const AFTER_COMPLAINT = {
+  ru: (c) => `Напишите номер заказа, что случилось и ваш телефон: передам менеджеру. Срочно — ${c.officePhone}.`,
+  az: (c) => `Sifariş nömrəsini, nə baş verdiyini və telefonunuzu yazın: menecerə ötürəcəyəm. Təcilidirsə — ${c.officePhone}.`,
+  en: (c) => `Please write your order number, what happened and your phone: I will pass it to our manager. If urgent, call ${c.officePhone}.`,
+  tr: (c) => `Sipariş numaranızı, ne olduğunu ve telefonunuzu yazın: yöneticimize ileteceğim. Acilse ${c.officePhone}.`,
+};
+const SAMPLE_SHORT = {
+  ru: 'Да, пробный образец бесплатный: делаем его на SINajet за 10–15 минут на фабрике. Нужны размеры коробки или сам товар.',
+  az: 'Bəli, nümunə pulsuzdur: fabrikdə SINajet-də 10–15 dəqiqəyə hazırlayırıq. Qutunun ölçüləri və ya məhsulun özü lazımdır.',
+  en: 'Yes, the sample is free: we make it on SINajet at the factory in 10–15 minutes. We need the box dimensions or the product itself.',
+  tr: 'Evet, numune ücretsiz: fabrikada SINajet ile 10–15 dakikada hazırlıyoruz. Kutu ölçüleri veya ürünün kendisi gerekiyor.',
+};
+
+const WEEKEND_RE = /суббот|воскрес|выходн|(?<!\p{L})(?:şənbə|bazar)\s+gün|həftəsonu|saturday|sunday|weekend|cumartesi|pazar\s+gün|hafta\s+sonu/iu;
+const OPEN_RE = /работ|откр|закр|приехать|приезжа|график|işlə|açıq|gəl|open|work|closed|çalış|açık/iu;
+const WEEKEND = {
+  ru: 'Нет, в субботу и воскресенье фабрика не работает. График: Пн–Пт, 09:00–18:00. Вопрос или телефон можно оставить здесь в любое время.',
+  az: 'Xeyr, şənbə və bazar günləri fabrik işləmir. İş saatları: bazar ertəsi – cümə, 09:00–18:00. Sualınızı və ya telefonunuzu istənilən vaxt burada yaza bilərsiniz.',
+  en: 'No, the factory is closed on Saturday and Sunday. Opening hours: Mon–Fri, 09:00–18:00. You can leave a question or phone number here at any time.',
+  tr: 'Hayır, fabrika cumartesi ve pazar günleri kapalı. Çalışma saatleri: Pzt–Cum, 09:00–18:00. Sorunuzu veya telefonunuzu istediğiniz zaman buraya yazabilirsiniz.',
+};
+const EXPENSIVE_RE = /(?<!\p{L})(?:дорог(?:о|овато|ая|ие)|дороже|дешевле|ucuz\p{L}*|cheaper|daha\s+ucuz|bahadır|baha(?!\p{L})|expensive|pahalı)/iu;
+const EXPENSIVE = {
+  ru: 'Понимаю, цена важна. Она зависит от размеров, числа слоёв, печати и тиража, поэтому точную сумму менеджер считает под ваш заказ. До заказа сделаем бесплатный пробный образец. Напишите размеры и тираж — подготовлю заявку на расчёт.',
+  az: 'Başa düşürəm, qiymət vacibdir. O, ölçüdən, qat sayından, çapdan və tirajdan asılıdır, ona görə dəqiq məbləği menecer sifarişinizə görə hesablayır. Sifarişdən əvvəl pulsuz nümunə hazırlayırıq. Ölçü və tirajı yazın — hesablama üçün müraciət hazırlayım.',
+  en: 'I understand, price matters. It depends on dimensions, plies, printing and quantity, so our manager calculates it for your order. We make a free sample before the order. Send me the dimensions and quantity and I will prepare a quote request.',
+  tr: 'Anlıyorum, fiyat önemli. Ölçülere, kat sayısına, baskıya ve adede bağlı olduğu için kesin tutarı yöneticimiz siparişinize göre hesaplar. Siparişten önce ücretsiz numune yapıyoruz. Ölçü ve adedi yazın, teklif talebini hazırlayayım.',
+};
+const THINKING_RE = /(?<!\p{L})(?:я\s+)?(?:подума[юе]|надо\s+подумать|позже\s+(?:напиш|верн|решу))|düşün(?:üm|ərəm|məliyəm|eceğim|eyim)|(?:i.?ll|let\s+me|need\s+to)\s+think/iu;
+const THINKING = {
+  ru: 'Конечно, не торопитесь. Переписка сохранится, можно вернуться в любой момент. Если удобнее, оставьте телефон — менеджер подготовит расчёт к вашему решению.',
+  az: 'Əlbəttə, tələsməyin. İstənilən vaxt qayıda bilərsiniz. İstəsəniz, telefonunuzu yazın — menecer qərarınız üçün hesablama hazırlasın.',
+  en: 'Of course, take your time. You can come back whenever you like. If it helps, leave your phone number and our manager will prepare a quote for your decision.',
+  tr: 'Elbette, acele etmeyin. İstediğiniz zaman dönebilirsiniz. İsterseniz telefonunuzu bırakın, yöneticimiz kararınız için teklif hazırlasın.',
+};
+const COMPARE_RE = /(?:чем|почему)\s+(?:вы|ваш\p{L}*|именно\s+вы|у\s+вас)\s+(?:\p{L}+\s+)?лучше|конкурент|почему\s+(?:именно\s+)?вы(?!\p{L})|преимуществ|rəqib|üstünlü|niyə\s+siz|competitor|why\s+(?:choose\s+)?you|advantage|rakip|avantaj|neden\s+siz/iu;
+const COMPARE = {
+  ru: 'Сравнивать с другими не буду, скажу о себе: своё производство в Баку, собственная лаборатория и дизайнер, печать 4+1 и 3+1, бесплатный пробный образец за 10–15 минут до заказа. Что вы хотите упаковать?',
+  az: 'Başqaları ilə müqayisə etməyəcəyəm, özümüz haqqında deyim: Bakıda öz istehsalımız, öz laboratoriyamız və dizaynerimiz, 4+1 və 3+1 çap, sifarişdən əvvəl 10–15 dəqiqəyə pulsuz nümunə. Nə qablaşdırmaq istəyirsiniz?',
+  en: "I won't compare us with others, but here is what we have: our own plant in Baku, in-house laboratory and designer, 4+1 and 3+1 printing, and a free sample in 10–15 minutes before you order. What would you like to pack?",
+  tr: "Başkalarıyla kıyaslamayacağım, kendimizi anlatayım: Bakü'de kendi üretimimiz, laboratuvarımız ve tasarımcımız, 4+1 ve 3+1 baskı, siparişten önce 10–15 dakikada ücretsiz numune. Ne paketlemek istiyorsunuz?",
+};
+const ORDER_STATUS_RE =
+  /(?:мой|наш|моего|нашего)\s+заказ|заказ\p{L}*\s+(?:ещё\s+|еще\s+)?не\s+(?:приш|приех|готов|получ)|статус\p{L}*\s+заказ|sifarişim|sifariş(?:in)?\s+(?:statusu|hardadır|haradadır)|(?:my|our)\s+order|order\s+status|siparişim/iu;
+const ORDER_STATUS = {
+  ru: (c) => `Статус заказа я не вижу, его подскажет менеджер: ${c.officePhone}, ${c.salesEmail}. Или оставьте здесь номер заказа и телефон — передам, чтобы вам перезвонили.`,
+  az: (c) => `Sifarişin statusunu görmürəm, onu menecer deyəcək: ${c.officePhone}, ${c.salesEmail}. Və ya sifariş nömrəsini və telefonunuzu burada yazın — sizə zəng etmələri üçün ötürəcəyəm.`,
+  en: (c) => `I can't see order status; our manager can tell you: ${c.officePhone}, ${c.salesEmail}. Or leave your order number and phone here and I will ask them to call you back.`,
+  tr: (c) => `Sipariş durumunu göremiyorum, yöneticimiz söyleyebilir: ${c.officePhone}, ${c.salesEmail}. Ya da sipariş numaranızı ve telefonunuzu buraya yazın, sizi aramaları için ileteyim.`,
+};
+const NO_PHONE_RE =
+  /не\s+(?:хочу|буду|могу)\s+(?:\p{L}+\s+){0,2}(?:телефон|номер|контакт)|без\s+(?:телефон|номер)|nömrə\p{L}*\s+(?:vermək\s+istəmirəm|verməyəcəyəm)|(?:don.?t|not)\s+(?:want\s+to\s+)?(?:give|leave|share)\s+(?:you\s+)?my\s+(?:phone|number|contact)|numaramı\s+(?:vermek\s+istemiyorum|vermem)/iu;
+const NO_PHONE = {
+  ru: (c) => `Хорошо, это не обязательно. Можно оставить e-mail или самим написать на ${c.salesEmail}, позвонить ${c.officePhone}. Если есть вопросы — отвечу здесь.`,
+  az: (c) => `Yaxşı, bu məcburi deyil. E-mail yaza, özünüz ${c.salesEmail} ünvanına yaza və ya ${c.officePhone} nömrəsinə zəng edə bilərsiniz. Sualınız varsa, burada cavab verəcəyəm.`,
+  en: (c) => `That's fine, it is optional. You can leave an email, write to ${c.salesEmail} or call ${c.officePhone} yourself. If you have questions, I will answer here.`,
+  tr: (c) => `Sorun değil, zorunlu değil. E-posta bırakabilir, ${c.salesEmail} adresine yazabilir veya ${c.officePhone} numarasını arayabilirsiniz. Sorularınızı burada yanıtlarım.`,
+};
+const VISIT_RE =
+  /экскурси|(?:можно|могу|хочу|можем|хотим)\s+(?:ли\s+)?(?:к\s+вам\s+)?(?:приехать|подъехать|посетить|заехать)|(?:sabah|bu\s+gün|sizə|fabrikə)?\s*gələ\s+bilər(?:əm|ik)|ekskursiya|(?:can|may)\s+(?:i|we)\s+(?:visit|come)|ziyaret\s+ed|gelebilir\s+mi/iu;
+const VISIT = {
+  ru: (c, a) => `О визите лучше договориться заранее: ${c.officePhone}. Адрес: ${a}. Фабрика открыта Пн–Пт, 09:00–18:00.`,
+  az: (c, a) => `Gəlişi əvvəlcədən razılaşdırmaq yaxşıdır: ${c.officePhone}. Ünvan: ${a}. Fabrik bazar ertəsi – cümə, 09:00–18:00 açıqdır.`,
+  en: (c, a) => `It is best to arrange a visit in advance: ${c.officePhone}. Address: ${a}. The factory is open Mon–Fri, 09:00–18:00.`,
+  tr: (c, a) => `Ziyareti önceden ayarlamak en iyisi: ${c.officePhone}. Adres: ${a}. Fabrika Pzt–Cum, 09:00–18:00 açık.`,
+};
+const WHERE_BUY_RE = /где\s+(?:\p{L}+\s+){0,2}(?:купить|заказать|приобрести)|как\s+(?:\p{L}+\s+)?(?:заказать|купить|сделать\s+заказ)|(?:haradan|necə)\s+(?:ala|sifariş)|(?:where|how)\s+(?:can|do)\s+(?:i|we)\s+(?:buy|order)|nasıl\s+sipariş|nereden\s+al/iu;
+const WHERE_BUY = {
+  ru: 'Заказать можно прямо здесь: напишите товар, размеры и тираж от 20 000 коробок и оставьте телефон или e-mail. Менеджер рассчитает цену до 3 рабочих дней. Коробки изготавливаем под заказ.',
+  az: 'Elə burada sifariş verə bilərsiniz: məhsulu, ölçüləri və 20 000 qutudan başlayan tirajı yazın, telefon və ya e-mail qoyun. Menecer qiyməti 3 iş gününə qədər hesablayacaq. Qutuları sifarişlə hazırlayırıq.',
+  en: 'You can order right here: tell me the product, dimensions and quantity from 20,000 boxes, and leave a phone number or email. Our manager will prepare a quote within 3 business days. Boxes are made to order.',
+  tr: 'Buradan sipariş verebilirsiniz: ürünü, ölçüleri ve 20.000 kutudan başlayan adedi yazın, telefon veya e-posta bırakın. Yöneticimiz teklifi 3 iş günü içinde hazırlar. Kutuları sipariş üzerine üretiyoruz.',
+};
+function smallTalk(text, lang, contacts) {
+  const pick = (map) => map[lang] || map.ru;
+  if (WEEKEND_RE.test(text) && OPEN_RE.test(text)) return pick(WEEKEND);
+  if (ORDER_STATUS_RE.test(text)) return pick(ORDER_STATUS)(contacts);
+  if (NO_PHONE_RE.test(text)) return pick(NO_PHONE)(contacts);
+  if (VISIT_RE.test(text)) return pick(VISIT)(contacts, contacts.address[lang] || contacts.address.ru);
+  if (COMPARE_RE.test(text)) return pick(COMPARE);
+  if (WHERE_BUY_RE.test(text)) return pick(WHERE_BUY);
+  if (EXPENSIVE_RE.test(text)) return pick(EXPENSIVE);
+  if (THINKING_RE.test(text) && text.length < 80) return pick(THINKING);
+  return '';
+}
+
+// Условия отгрузки — первым предложением: на «привезёте?» нужен прямой ответ.
+const PICKUP = {
+  ru: 'Заказ забирают самовывозом с фабрики в Баку: на палетах, целиком, хранение частями не предусмотрено. Документы для внутренних перевозок и экспорта даём. Изготовление — ориентировочно до одной недели, точный срок фиксируется в договоре.',
+  az: 'Sifariş Bakıdakı fabrikdən özünü götürmə ilə təhvil verilir: paletlərdə, tam partiya şəklində. Daxili daşıma və ixrac sənədlərini veririk. İstehsal təxminən 1 həftəyə qədərdir, dəqiq müddət müqavilədə təsdiqlənir.',
+  en: 'Orders are picked up from our factory in Baku: on pallets, as a full batch. We provide documents for domestic transport and export. Production takes roughly up to 1 week; the exact date is fixed in the contract.',
+  tr: 'Siparişler Bakü\'deki fabrikamızdan teslim alınır: paletlerde, tam parti olarak. Yurt içi taşıma ve ihracat belgelerini veriyoruz. Üretim yaklaşık 1 haftaya kadar sürer, kesin tarih sözleşmede belirlenir.',
 };
 
 function formatCatalogSnippet(hits = [], lang = 'ru') {
@@ -387,13 +517,15 @@ export async function generateSalesReply({
   leadStore = null,
   ttsModel = 'eleven_multilingual_v2',
 } = {}) {
-  const text = String(message || '').trim();
+  const original = String(message || '').trim();
   // CODE_REVIEW M1: история — только проверенные элементы {role, content:string}.
   history = (Array.isArray(history) ? history : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-    .slice(-10)
+    .slice(-40)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 2000), ...(m.emotion ? { emotion: String(m.emotion) } : {}) }));
-  const lang = detectLanguage(text, preferredLang, defaultLang);
+  const lang = detectLanguage(original, preferredLang, defaultLang);
+  // Правила работают с исправленным текстом; в заявку и переписку идёт то, что написал посетитель.
+  const text = normalizeInput(original, lang);
   const contacts = VERIFIED_COMPANY_CONTACTS;
   const addr = contacts.address[lang] || contacts.address.ru;
   const hours = contacts.workingHours[lang] || contacts.workingHours.ru;
@@ -407,7 +539,6 @@ export async function generateSalesReply({
   }));
 
   const quantity = extractQuantity(text);
-  const dimensions = extractDimensions(text);
   const fefco = extractFefco(text);
   const phone = extractPhone(text);
   const email = extractEmail(text);
@@ -416,11 +547,27 @@ export async function generateSalesReply({
   let reply = '';
   let leadCard = null;
   let followUpChips = getDefaultChips(lang);
-  const { intent, scores } = classifyIntent(text, { quantity, fefco });
+  const order = readOrder({ history, text, lang, extractQuantity, classify: productGroup, isExcluded, isFreeProduct: (t) => classifyIntent(t).intent === null || Boolean(productGroup(t)) });
+  // «Коробка для телефонов» — это про товар, а не про контакты: название товара в выборе темы не участвует.
+  const named = isExcluded(text) ? null : extractProduct(text, { active: order.active });
+  const generic = !named || PRODUCT_INTENT_RE.test(named.core) ? text : text.replace(named.core, ' ');
+  const classified = classifyIntent(generic, { quantity, fefco });
+  const { scores } = classified;
+  // «Подойдёт для экспорта в Россию?» — вопрос о географии, а не о яблоках.
+  const intent = classified.intent === 'fruit' && productGroup(text) !== 'fruit' ? (order.fresh.product ? null : 'delivery') : classified.intent;
+  const lastReply = [...history].reverse().find((m) => m.role === 'assistant')?.content || '';
+  const lastUser = [...history].reverse().find((m) => m.role === 'user')?.content || '';
+  const talk =
+    isAffirmation(text) && isComplaint(lastUser) ? (AFTER_COMPLAINT[lang] || AFTER_COMPLAINT.ru)(contacts) : kb || history.length ? smallTalk(text, lang, contacts) : '';
+  const orderKind = chooseOrderReply({ order, intent, scores, text, history });
+
+  // «Есть коробки для бутылок?» — сначала подходящая страница сайта, потом вопросы о заказе.
+  const productFact =
+    kb && orderKind === 'details' && order.fresh.product && !order.dimensions && !order.quantity && QUESTION_RE.test(text) ? findSiteAnswer(text, kb, lang) : null;
 
   // Факт прямо с сайта вместо общего ответа о продукции. Цены, техданные и «не производим» остаются за шаблонами ниже.
   const siteFact =
-    kb && [null, 'catalog', 'company', 'fefco', 'thermo'].includes(intent) && !scores.price && !scores.stock && !BUYING_RE.test(text)
+    kb && [null, 'catalog', 'company', 'fefco', 'thermo'].includes(intent) && !orderKind && !talk && !scores.price && !scores.stock && !BUYING_RE.test(text)
       ? findSiteAnswer(text, kb, lang)
       : null;
 
@@ -439,9 +586,9 @@ export async function generateSalesReply({
   }
   // 2. Client provided phone/email to submit a lead -> Create real Order Lead Card (Section 12C)
   else if ((phone || email) && leadStore) {
-    const contextText = [...history.filter((m) => m.role === 'user').slice(-4).map((m) => m.content), text].join(' | ');
-    const ctxQty = quantity ?? extractQuantity(contextText);
-    const ctxDim = dimensions || extractDimensions(contextText);
+    const contextText = [...history.filter((m) => m.role === 'user').slice(-6).map((m) => m.content), original].join(' | ');
+    const ctxQty = order.quantity;
+    const ctxDim = order.dimensions;
     const ctxFefco = fefco || extractFefco(contextText);
 
     let leadError = null;
@@ -451,14 +598,14 @@ export async function generateSalesReply({
           lang,
           phone,
           email,
-          purpose: contextText.slice(0, 240),
+          purpose: (describeProduct(order, lang) || contextText).slice(0, 240),
           construction: ctxFefco ? `FEFCO ${ctxFefco}` : '',
-          dimensions: ctxDim,
+          dimensions: ctxDim || (order.weight && `вес ${order.weight}`),
           quantity: ctxQty,
           summary: contextText.slice(0, 600),
         },
         // history здесь — сообщения из базы сервера, не из браузера (CODE_REVIEW H2)
-        { source: 'chat', transcript: [...history.slice(-8), { role: 'user', content: text }] }
+        { source: 'chat', transcript: [...history.slice(-12), { role: 'user', content: original }] }
       );
     } catch (err) {
       leadError = err?.code || 'lead_failed';
@@ -489,6 +636,18 @@ export async function generateSalesReply({
       reply = `Harika! Tüm detaylarla birlikte **${leadCard.leadId}** numaralı talep kartınızı oluşturdum — bilgilerinizi tekrar etmenize gerek kalmayacak.${warnText} Özel teklifler en geç 3 iş günü içinde hazırlanır; doğrudan iletişim: ${contacts.officePhone}, ${contacts.salesEmail}.`;
     } else {
       reply = `Супер! Я оформил заявку **${leadCard.leadId}** и прикрепил всю нашу переписку, чтобы вам не пришлось повторять данные менеджеру.${warnText} Расчёт индивидуального заказа занимает до 3 рабочих дней; для быстрой связи: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+    }
+  }
+  // 2b. Возражения, выходные, сравнение с другими
+  else if (talk) {
+    reply = talk;
+  }
+  // 2c. Заказ по шагам: товар → размеры → тираж → телефон (order-flow.mjs)
+  else if (orderKind) {
+    reply = orderReply({ order: productFact ? { ...order, fresh: {} } : order, history, lang, text, kind: orderKind, phone: contacts.officePhone });
+    if (productFact) {
+      reply = `${productFact.reply} ${reply}`;
+      sources.splice(0, sources.length, { title: productFact.page.h1 || productFact.page.title, url: productFact.page.url, lang: productFact.page.lang });
     }
   }
   // 3. Greeting (do not repeat greeting if already greeted)
@@ -840,9 +999,16 @@ export async function generateSalesReply({
     }
   }
 
-  if (intent === 'delivery' && WHERE_TO_RE.test(text)) reply = `${MARKETS[lang] || MARKETS.ru} ${reply}`;
+  if (!orderKind && !talk && intent === 'delivery' && !scores.leadtime) reply = PICKUP[lang] || PICKUP.ru;
+  if (!orderKind && !talk && intent === 'delivery' && (WHERE_TO_RE.test(text) || TO_PLACE_RE.test(original))) reply = `${MARKETS[lang] || MARKETS.ru} ${reply}`;
   // Цена, скидка, остатки, марки и сертификаты: точный ответ даёт только человек.
-  if (!leadCard && ['price', 'tech', 'fefco'].includes(intent) && (scores.price || scores.stock || TECH_RED_RE.test(text)) && !reply.includes(contacts.officePhone)) {
+  // Один и тот же абзац дважды подряд не повторяем.
+  if (reply === lastReply && scores.sample) reply = SAMPLE_SHORT[lang] || SAMPLE_SHORT.ru;
+  const pitched = history.some((m) => m.role === 'assistant' && isPitch(m.content));
+  if (!leadCard && reply && isPitch(reply) && (isPitch(lastReply) || (pitched && intent === null))) {
+    reply = lastReply.includes(nudge(lang)) ? `${nudge(lang)} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}` : nudge(lang);
+  }
+  if (!leadCard && !orderKind && !talk && ['price', 'tech', 'fefco'].includes(intent) && (scores.price || scores.stock || TECH_RED_RE.test(text)) && !reply.includes(contacts.officePhone)) {
     reply = `${reply} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}`;
   }
 

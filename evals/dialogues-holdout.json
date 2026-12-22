@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "description": "Отложенные диалоги. По ним НЕ настраивают ответы: прогон показывает поведение на незнакомых разговорах.",
+  "acceptance": {
+    "dialogue": 12
+  },
+  "phrases": [
+    {"id": "h01", "category": "dialogue", "lang": "ru", "before": ["Хотим заказать упаковку для чая"], "text": "300x200x150 мм", "check": {"type": "contains", "any": ["тираж"], "forbid": ["отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
+    {"id": "h02", "category": "dialogue", "lang": "ru", "before": ["Нужны коробки под плитку", "50 тысяч", "600х600х100"], "text": "давайте", "check": {"type": "contains", "any": ["телефон|номер|e-?mail"]}},
+    {"id": "h03", "category": "dialogue", "lang": "ru", "before": ["Коробки для игрушек делаете?"], "text": "А почём?", "check": {"type": "contains", "any": ["цен", "расч[её]т"], "forbid": ["отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
+    {"id": "h04", "category": "dialogue", "lang": "ru", "before": ["Мне нужно 3000 коробок"], "text": "Тогда возьмём 40 000", "check": {"type": "contains", "all": ["40\\s?000"], "forbid": ["не сможем", "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
+    {"id": "h05", "category": "dialogue", "lang": "ru", "before": [], "text": "Свяжитесь со мной, пожалуйста", "check": {"type": "contains", "any": ["телефон|номер|e-?mail"]}},
+    {"id": "h06", "category": "dialogue", "lang": "ru", "before": [], "text": "В воскресенье открыты?", "check": {"type": "contains", "all": ["нет|не работа|выходн"]}},
+    {"id": "h07", "category": "dialogue", "lang": "ru", "before": [], "text": "Почему так дорого?", "check": {"type": "contains", "any": ["цен", "расч[её]т"], "forbid": ["друзья", "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
+    {"id": "h08", "category": "dialogue", "lang": "ru", "before": ["skolko stoit korobka"], "text": "catdirilma var?", "check": {"type": "contains", "any": ["götürmə", "çatdır", "bölgə"]}},
+    {"id": "h09", "category": "dialogue", "lang": "az", "before": ["Ayaqqabı üçün qutu istəyirik", "35x25x12 sm"], "text": "20 000 ədəd", "check": {"type": "contains", "all": ["20\\s?000", "telefon|e-?mail"]}},
+    {"id": "h10", "category": "dialogue", "lang": "az", "before": [], "text": "Bal üçün qutu varmı?", "check": {"type": "contains", "any": ["ölçü", "tiraj"], "forbid": ["отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
+    {"id": "h11", "category": "dialogue", "lang": "az", "before": [], "text": "Mənə zəng edin", "check": {"type": "contains", "any": ["telefon", "nömrə"]}},
+    {"id": "h12", "category": "dialogue", "lang": "az", "before": [], "text": "Bazar günü işləyirsiniz?", "check": {"type": "contains", "any": ["xeyr", "işləmir"]}},
+    {"id": "h13", "category": "dialogue", "lang": "en", "before": ["We need boxes for wine", "400x300x250 mm"], "text": "sure", "check": {"type": "contains", "any": ["quantity", "how many", "20,000", "phone"]}},
+    {"id": "h14", "category": "dialogue", "lang": "en", "before": ["Do you deliver?"], "text": "Can you ship to Ganja?", "check": {"type": "contains", "any": ["pick", "regions"], "forbid": ["отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
+    {"id": "h15", "category": "dialogue", "lang": "tr", "before": ["Ayakkabı için kutu istiyoruz", "30 bin adet"], "text": "tamam", "check": {"type": "contains", "any": ["ölçü", "telefon"]}}
+  ]
+}

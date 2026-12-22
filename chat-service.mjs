@@ -12,11 +12,12 @@
  *
  * События для потоковой выдачи: meta, delta, action, done, error.
  */
-import { detectLanguage } from './rag.mjs';
+import { detectLanguage, turkicByWords } from './rag.mjs';
 import { buildAssistantSystemPrompt, buildChatMessages, OPEN_PAGE_TOOL } from './prompt.mjs';
 import { estimateMessagesTokens } from './llm.mjs';
 import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
 import { UsageLimits, ModelBudget } from './usage-limits.mjs';
+import { isTranslitRussian } from './order-flow.mjs';
 import { findNavigationPage } from './site-answers.mjs';
 import { generateSalesReply, isComplaint, hasContactDetails } from './sales-dialogue.mjs';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
@@ -49,9 +50,19 @@ export function resolveLang(text, preferred, fallback = 'ru') {
   const s = String(text || '');
   if (/[а-яё]/i.test(s)) return 'ru';
   if (/[əƏ]/.test(s)) return 'az';
+  // Набрано латиницей: «qiymet necedi» и «how much do you…» на русской странице — это не русский.
+  if (isTranslitRussian(s)) return 'ru';
+  if (!['az', 'tr'].includes(preferred)) {
+    const turkic = turkicByWords(s);
+    if (turkic) return turkic;
+  }
+  if (preferred !== 'en' && (s.match(/(?<![\p{L}])(?:the|how|much|many|what|do|does|you|need|we|is|are|can|for|boxes|price|where|your|have|deliver|want)(?![\p{L}])/giu) || []).length >= 2) return 'en';
   if (['ru', 'az', 'en', 'tr'].includes(preferred)) return preferred;
   return detectLanguage(s, 'auto', fallback);
 }
+
+/** Сколько последних сообщений читают шаблоны, чтобы помнить заказ. */
+const ORDER_HISTORY = 40;
 
 const contactVars = () => ({ phone: VERIFIED_COMPANY_CONTACTS.officePhone, email: VERIFIED_COMPANY_CONTACTS.salesEmail });
 
@@ -181,7 +192,10 @@ export class ChatService {
     }
     emit('meta', { conversationId: convId, lang });
 
-    const history = await this.store.getMessages(convId, { limit: this.cfg.historyMaxMessages || 10 });
+    // Шаблонам нужна вся переписка: по ней собирается заказ. Модели — только последние сообщения (это деньги).
+    const modelLimit = this.cfg.historyMaxMessages || 10;
+    const fullHistory = await this.store.getMessages(convId, { limit: Math.max(ORDER_HISTORY, modelLimit) });
+    const history = fullHistory.slice(-modelLimit);
     const userMessageId = await this.store.addMessage(convId, { role: 'user', content: text, meta: { lang } });
 
     const kb = this.getKb();
@@ -199,7 +213,7 @@ export class ChatService {
       else result = r;
     }
     if (!result) {
-      result = await this._runTemplates({ text, lang, history, kb, emit, engine: fallbackEngine, convId, clientHash });
+      result = await this._runTemplates({ text, lang, history: fullHistory, kb, emit, engine: fallbackEngine, convId, clientHash });
     }
 
     const meta = {

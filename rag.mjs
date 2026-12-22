@@ -73,6 +73,25 @@ const DEFAULT_INTENT_RULES = [
   },
 ];
 
+/** Азербайджанский или турецкий по характерным словам (в том числе без диакритики); null — не узнан. */
+export function turkicByWords(text) {
+  // CODE_REVIEW H3: азербайджанский без «ə» не должен уходить в турецкий. Считаем признаки обоих языков:
+  // буквы q и x есть в азербайджанском и отсутствуют в турецком алфавите; плюс характерные слова
+  // (в том числе набранные без диакритики: «isteyirem», «melumat», «qiymet»).
+  const lower = String(text || '').replace(/İ/g, 'i').toLowerCase();
+  const AZ_WORDS =
+    /(?<![\p{L}])(salam|qutu\p{L}*|məhsul\p{L}*|mehsul\p{L}*|əlaqə|elaqe|ünvan\p{L}*|unvan\p{L}*|şirkət|sirket|xidmət\p{L}*|qiymət\p{L}*|qiymet\p{L}*|necə|nece|neced[iı]\p{L}*|laz[ıi]md[ıi]\p{L}*|harada\p{L}*|neçə|bəli|xeyr|istehsal\p{L}*|sifariş\p{L}*|sifaris\p{L}*|haqqında|haqqinda|açın|göstərin|keçin|səhifə\p{L}*|bölmə\p{L}*|edirsiniz|istəyirəm|isteyirem|yoxdur|üçün|ucun|və|ilə|deyil|lazımdır|məlumat|melumat|ətraflı|etrafli|verin|zəhmət|zehmet|xahiş|xahis|almaq|olar|varmı|nədir|nedir\s+bu|çox|cox|yaxşı|yaxsi|sağ\s+ol|təşəkkür|çatdırılma\p{L}*|catdirilma\p{L}*|çatdırır\p{L}*|göndərin|gonderin|ölçü\p{L}*|olcu\p{L}*)(?![\p{L}])/giu;
+  const TR_WORDS =
+    /(?<![\p{L}])(merhaba|kutu\p{L}*|ürün\p{L}*|iletişim|adres\p{L}*|hizmet\p{L}*|fiyat\p{L}*|nasıl|nerede|evet|hayır|üretim\p{L}*|sipariş\p{L}*|hakkında|ambalaj\p{L}*|mukavva|oluklu|teslimat|kargo|bilgi\p{L}*|lütfen|teşekkür\p{L}*|çalışma|saatleri|numara\p{L}*|nedir|nelerdir|istiyorum|istiyoruz|almak|için|ile|değil|gerekiyor|mısınız|misiniz|yapıyor\p{L}*|var\s+mı|ne\s+kadar|çok|iyi)(?![\p{L}])/giu;
+  const azWords = (lower.match(AZ_WORDS) || []).length;
+  const trScore = (lower.match(TR_WORDS) || []).length * 2;
+  // Буквы q/x учитываем только в тюркском тексте: в английском «boxes», «quote» они обычны.
+  const turkic = azWords > 0 || trScore > 0 || /[çğışöüə]/.test(lower);
+  const azScore = azWords * 2 + (turkic ? (lower.match(/[qx]/g) || []).length * 0.5 : 0);
+  if (azScore > 0 || trScore > 0) return azScore >= trScore ? 'az' : 'tr';
+  return null;
+}
+
 export function detectLanguage(text, preferredLang = 'auto', defaultLang = 'ru') {
   if (preferredLang && SUPPORTED_LANGS.includes(preferredLang)) {
     return preferredLang;
@@ -83,24 +102,8 @@ export function detectLanguage(text, preferredLang = 'auto', defaultLang = 'ru')
   if (/[а-яёА-ЯЁ]/.test(sample)) return 'ru';
   if (/[əƏ]/.test(sample)) return 'az';
 
-  // CODE_REVIEW H3: азербайджанский без «ə» не должен уходить в турецкий. Считаем признаки обоих языков:
-  // буквы q и x есть в азербайджанском и отсутствуют в турецком алфавите; плюс характерные слова
-  // (в том числе набранные без диакритики: «isteyirem», «melumat», «qiymet»).
-  const lower = sample.toLowerCase();
-  const AZ_WORDS =
-    /(?<![\p{L}])(salam|qutu\p{L}*|məhsul\p{L}*|mehsul\p{L}*|əlaqə|elaqe|ünvan\p{L}*|unvan\p{L}*|şirkət|sirket|xidmət\p{L}*|qiymət\p{L}*|qiymet\p{L}*|necə|nece|neçə|harada|bəli|xeyr|istehsal\p{L}*|sifariş\p{L}*|sifaris\p{L}*|haqqında|haqqinda|açın|göstərin|keçin|səhifə\p{L}*|bölmə\p{L}*|edirsiniz|istəyirəm|isteyirem|yoxdur|üçün|ucun|və|ilə|deyil|lazımdır|lazimdir|məlumat|melumat|ətraflı|etrafli|verin|zəhmət|zehmet|xahiş|xahis|almaq|olar|varmı|nədir|nedir\s+bu|çox|cox|yaxşı|yaxsi|sağ\s+ol|təşəkkür|çatdırılma\p{L}*|catdirilma\p{L}*|çatdırır\p{L}*|göndərin|gonderin|ölçü\p{L}*|olcu\p{L}*)(?![\p{L}])/giu;
-  const TR_WORDS =
-    /(?<![\p{L}])(merhaba|kutu\p{L}*|ürün\p{L}*|iletişim|adres\p{L}*|hizmet\p{L}*|fiyat\p{L}*|nasıl|nerede|evet|hayır|üretim\p{L}*|sipariş\p{L}*|hakkında|ambalaj\p{L}*|mukavva|oluklu|teslimat|kargo|bilgi\p{L}*|lütfen|teşekkür\p{L}*|çalışma|saatleri|numara\p{L}*|nedir|nelerdir|istiyorum|istiyoruz|almak|için|ile|değil|gerekiyor|mısınız|misiniz|yapıyor\p{L}*|var\s+mı|ne\s+kadar|çok|iyi)(?![\p{L}])/giu;
-  const azWords = (lower.match(AZ_WORDS) || []).length;
-  const trScore = (lower.match(TR_WORDS) || []).length * 2;
-  // Буквы q/x учитываем только в тюркском тексте: в английском «boxes», «quote» они обычны.
-  const turkic = azWords > 0 || trScore > 0 || /[çğışöüə]/.test(lower);
-  const azScore = azWords * 2 + (turkic ? (lower.match(/[qx]/g) || []).length * 0.5 : 0);
-  if (azScore > 0 || trScore > 0) {
-    if (azScore >= trScore) return 'az';
-    return 'tr';
-  }
-
+  const turkic = turkicByWords(sample);
+  if (turkic) return turkic;
   if (/[ğşçıöüĞŞÇİÖÜ]/.test(sample)) return SUPPORTED_LANGS.includes(defaultLang) && defaultLang === 'az' ? 'az' : 'tr';
   if (/[a-zA-Z]/.test(sample)) return 'en';
 

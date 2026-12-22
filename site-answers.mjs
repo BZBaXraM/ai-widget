@@ -149,7 +149,7 @@ const WHO_RE = /(?<!\p{L})(?:кто|kim|kimdir|who)(?!\p{L})/iu;
 export function findSiteAnswer(text, kb, lang) {
   if (!kb) return null;
   const query = contentWords(text).filter((w) => !GENERIC_RE.test(w));
-  if (!query.length) return null;
+  if (!query.length || (query.length === 1 && text.trim().split(/\s+/).length === 1)) return null;
   const { units, df } = indexOf(kb);
   const local = units.filter((u) => u.page.lang === lang);
   const product = describeProduct(query, kb, lang, local);

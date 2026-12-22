@@ -16,7 +16,7 @@
     { "id": "q11", "category": "question", "lang": "ru", "text": "Как у вас происходит оплата заказа?", "check": { "type": "contains", "any": ["сч[её]т", "перевод", "AZN", "предоплат"] } },
     { "id": "q12", "category": "question", "lang": "ru", "text": "Есть ли у вас коробки для перевозки бутылок?", "check": { "type": "contains", "any": ["427", "471"] } },
     { "id": "q13", "category": "question", "lang": "az", "text": "Ofisin telefon nömrəsi nədir?", "check": { "type": "contains", "any": ["209\\s?11\\s?87"] } },
-    { "id": "q14", "category": "question", "lang": "az", "text": "Hansı növ büzməli karton istehsal edirsiniz?", "check": { "type": "contains", "all": ["(üç|3)", "(beş|5)"] } },
+    { "id": "q14", "category": "question", "lang": "az", "text": "Hansı növ büzməli karton istehsal edirsiniz?", "check": { "allowPitch": true, "type": "contains", "all": ["(üç|3)", "(beş|5)"] } },
     { "id": "q15", "category": "question", "lang": "az", "text": "Quş əti üçün qabın xüsusiyyətləri nədir?", "check": { "type": "contains", "any": ["hidrofob", "havalandırma"] } },
     { "id": "q16", "category": "question", "lang": "az", "text": "Pizza qutusu hansı FEFCO koduna uyğundur?", "check": { "type": "contains", "any": ["426"] } },
     { "id": "q17", "category": "question", "lang": "az", "text": "Şirkətin baş direktoru kimdir?", "check": { "type": "contains", "any": ["Quliyev", "Kuliyev"] } },
