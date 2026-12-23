@@ -29,6 +29,8 @@ CI also runs `node --check` on `public/*.js` and `integrations/php/ai-widget.js`
 
 ### Eval (answer quality)
 
+**LLM runs spend the owner's OpenAI balance (about $15 on 23.12.2026, mostly the judge): name the expected cost and get consent first.** `--retrieval` and `--engine templates` do not call the model.
+
 Runs against a running server, except `--retrieval`. Reports go to `evals/reports/`.
 
 ```sh
@@ -56,7 +58,9 @@ npm run eval -- --retrieval                     # offline: does retrieval find t
    - **No LLM** (no key, failure before any text, budget exhausted): `site-answers.mjs#findNavigationPage` opens pages; `sales-dialogue.mjs#generateSalesReply` gives rule-based replies, using `order-flow.mjs` (order memory: product → dimensions → quantity → phone) and verbatim site sentences from `site-answers.mjs#findSiteAnswer`. The live service may run without an LLM key, so this path is not just a fallback: keep it good.
 4. **Output.** SSE events `meta`/`delta`/`action`/`done`/`error`, or a single JSON without `stream`.
 
-The LLM gets the order state and the next question to ask as `<order_state>` (`sales-dialogue.mjs#getOrderState`), so both engines run the same order flow.
+The LLM gets the order state and the next question to ask as `<order_state>` (`sales-dialogue.mjs#getOrderState`), so both engines run the same order flow. For questions about terms (payment, delivery, defects, contacts) `aside` tells it to answer without a follow-up question.
+
+Page buttons under a reply come from `rag.mjs#sourcesFor`, separately from the fragments given to the model.
 
 Order state is not stored: `readOrder` rebuilds it from the visitor's messages every turn.
 
@@ -71,7 +75,7 @@ Off by default (`VOICE_ENABLED=false`): stage 1 is text only. The server returns
 - `sales-knowledge.mjs` holds the verified facts and contacts and wins over the crawled site when they disagree. Text and voice prompts are both built in `prompt.mjs` from it.
 - Visitor-facing system messages live in `messages.mjs` in all four languages. SDK and provider error text must not reach the browser.
 - `/api/tts` speaks only text signed by the server (`ttsToken`, `greetingTtsToken`; `tts-guard.mjs`). Any new place that speaks text needs a token from the server. Likewise `POST /api/leads` needs a server-issued `leadToken` (`lead-guard.mjs`).
-- Leads are stored in `data/leads.json`, not PostgreSQL. Lead writes, lead limits and budget reservations are coordinated in memory: run a **single process**.
+- Leads are stored in `data/leads.json`, not PostgreSQL. `leads.mjs` delivers them to a webhook and to Telegram (`telegram.mjs`) with shared retries; both are off until configured. Lead writes, lead limits and budget reservations are coordinated in memory: run a **single process**.
 - With `APP_ENV=production` the server refuses to start on unsafe config (missing or weak secrets, no database, no daily spend cap): see `configProblems` in `config.mjs`. New settings go into `config.mjs` and `.env.example`, plus `render.yaml` and the `.env.*.example` files where relevant. Keep secrets out of `getPublicConfig()`.
 - A crawl that finds no pages, or less than half the previous count, does not replace the knowledge base (`/api/crawl?force=1` overrides).
 
@@ -84,6 +88,7 @@ Off by default (`VOICE_ENABLED=false`): stage 1 is text only. The server returns
 ## Docs
 
 - `README.md`: setup, limits table, HTTP API, updating site content.
+- `DEMO.md`: stage 1 demo script: questions with expected answers, lead scenario, temporary Render limits.
 - `STAGE1.md`: stage 1 status, eval results, known misses. `TZ_STATUS.md`: status against the full spec.
 - `DEPLOY_RENDER.md`: Render, client IP handling, CI/CD. `CONNECT_LIVE_SITE.md`: embedding on flazer.az and on the test copy https://flazer-site.onrender.com (repo `BZBaXraM/frazer`).
 - `CUSTOMER_QUESTIONS.md`: open contradictions in the customer's materials; check it before changing a business fact.
