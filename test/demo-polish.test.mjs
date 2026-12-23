@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { SiteKnowledgeBase } from '../rag.mjs';
 import { generateSalesReply, getOrderState } from '../sales-dialogue.mjs';
+import { orderStateBlock, verifiedFactsBlock } from '../prompt.mjs';
 import { LeadStore, generateLeadId } from '../leads.mjs';
 
 const page = (path, h1, text) => ({ url: `https://flazer.az${path}`, path, lang: 'ru', title: h1, h1, text, breadcrumbs: [], description: '' });
@@ -36,6 +37,21 @@ describe('Мелочи, найденные на репетиции показа'
     const later = getOrderState({ message: 'Можно оплатить в долларах и без предоплаты?', history, lang: 'ru' });
     assert.equal(Boolean(later?.low), false);
     assert.equal(getOrderState({ message: 'А 1000 штук?', history, lang: 'ru' }).low, true);
+  });
+
+  it('после ответа об оплате, браке и доставке о тираже не спрашиваем, а о цене — можно', () => {
+    const history = [{ role: 'user', content: 'Нужны коробки 40×30×20' }, { role: 'assistant', content: 'Какой нужен тираж?' }];
+    const block = (message) => orderStateBlock(getOrderState({ message, history, lang: 'ru' }));
+    for (const q of ['Можно оплатить в долларах и без предоплаты?', 'Если коробки придут с браком, вернёте деньги?', 'Привезёте заказ в Гянджу?', 'Какой срок изготовления?']) {
+      assert.match(block(q), /Только ответь на вопрос/, q);
+      assert.doesNotMatch(block(q), /можно уточнить/, q);
+    }
+    assert.match(block('Сколько стоит одна коробка?'), /можно уточнить/);
+    assert.doesNotMatch(block('30 000 штук, доставка нужна'), /Только ответь/);
+  });
+
+  it('текстовый чат знает, из какого сырья делают картон', () => {
+    assert.match(verifiedFactsBlock(), /Сырьё: первичная целлюлоза[^\n]*Kraftliner/);
   });
 
   it('под карточкой заявки нет кнопок страниц', async () => {

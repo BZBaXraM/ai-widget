@@ -349,6 +349,9 @@ const isPitch = (s) => /четыр[её]хклапанные и самосбор
 const readVisitorOrder = ({ history, text, lang }) =>
   readOrder({ history, text, lang, extractQuantity, classify: productGroup, isExcluded, isFreeProduct: (t) => classifyIntent(t).intent === null || Boolean(productGroup(t)) });
 
+/** «Если придут с браком» — вопрос об условиях, а не жалоба: isComplaint ловит только «брак». */
+const DEFECT_RE = uRe('(?<!\\p{L})брак(?:а|у|ом|е)?(?!\\p{L})|бракован|верн[её]те\\s+деньг|zay\\s+(?:mal|məhsul|çıx)|qüsurlu|defect|kusurlu|refund');
+
 /** Подсказка модели о заказе посетителя (prompt.mjs#orderStateBlock) или null, если речь не о заказе. */
 export function getOrderState({ message, history = [], lang }) {
   const text = normalizeInput(message, lang);
@@ -358,7 +361,10 @@ export function getOrderState({ message, history = [], lang }) {
   // Посетитель диктует заказ — следующий вопрос обязателен; спрашивает сам — сначала ответ, вопрос по желанию.
   const { intent, scores } = classifyIntent(text, { quantity: extractQuantity(text), fefco: extractFefco(text) });
   const dictating = wantsLead || (!text.includes('?') && !QUESTION_RE.test(text) && Boolean(chooseOrderReply({ order, intent, scores, text, history })));
-  return { ...orderState({ order, history, lang, text, wantsLead }), dictating };
+  // Оплата, доставка, сроки, брак, контакты: уточнять размеры и тираж после такого ответа навязчиво.
+  const { product, dimensions, quantity } = order.fresh; // назвал часть заказа — разговор о заказе продолжается
+  const aside = !dictating && !product && !dimensions && !quantity && !scores.price && (isComplaint(text) || DEFECT_RE.test(text) || ['payment', 'delivery', 'contacts'].includes(intent));
+  return { ...orderState({ order, history, lang, text, wantsLead }), dictating, aside };
 }
 
 function chooseOrderReply({ order, intent, scores, text, history }) {
