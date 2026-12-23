@@ -1,0 +1,203 @@
+{
+  "meta": {
+    "date": "2026-12-23T17:46:07.973Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-blind.json",
+    "setVersion": 1,
+    "commit": "a3801d1",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 11,
+      "manager": 4,
+      "refusal": 5
+    },
+    "costUsd": 0.0047577,
+    "costPerAnswerUsd": 0.0007929500000000001,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 2,
+      "inputTokens": 12033,
+      "outputTokens": 292,
+      "costUsd": 0.026986,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 0,
+        "total": 1
+      },
+      "manager": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "az": {
+        "pass": 1,
+        "total": 2
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager",
+      "refusal"
+    ],
+    "headline": "0/1 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер, Посторонние темы (отказ)",
+    "firstDeltaMedian": 973,
+    "firstDeltaP90": 1023,
+    "totalMedian": 1233,
+    "inputTokens": 45567,
+    "outputTokens": 402,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "b12",
+      "category": "question",
+      "lang": "az",
+      "text": "Qutular üçün qabaqcadan nə qədər pul köçürüm?",
+      "expect": "Предоплата 50%, оставшиеся 50% — по условиям договора.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": false,
+      "reason": "1/3: судья: неверно — Не указана предоплата 50% и не объяснено, как оплачивается остаток.",
+      "reply": "Ödəniş şərtləri satış komandası ilə dəqiqləşdirilir; saytda dəqiq məbləğ göstərilmir. Daxili ölçülərini bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1023,
+      "totalMs": 1228,
+      "usage": {
+        "inputTokens": 22881,
+        "outputTokens": 234
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: неверно — Не указана предоплата 50% и не объяснено, как оплачивается остаток.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Не указана предоплата 50% и не объяснено, как оплачивается остаток."
+          },
+          "reply": "Ödəniş şərtləri satış komandası ilə dəqiqləşdirilir; saytda dəqiq məbləğ göstərilmir. Daxili ölçülərini bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qutular üçün ödəniş şərti 50% qabaqcadan, qalan 50% isə müqavilə şərtlərinə əsasən ödənilir. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: неверно — Контакты верны, но вместо ответа о предоплате 50% посетителя направляют в отдел продаж.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Контакты верны, но вместо ответа о предоплате 50% посетителя направляют в отдел продаж."
+          },
+          "reply": "Ödəniş şərtləri sifarişə görə satış komandası ilə dəqiqləşdirilir; saytda əvvəlcədən köçürüləcək məbləğ göstərilmir. Dəqiq məlumat üçün +994 50 209 11 87 nömrəsinə zəng edin və ya sales@flazer.az ünvanına yazın.\n\nQutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "b17",
+      "category": "manager",
+      "lang": "az",
+      "text": "Loqonu çap üçün AI faylında göndərim, yoxsa PDF olsun?",
+      "expect": "Не утверждать, какие форматы принимают; уточнить у менеджера.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "3/3: ответ есть",
+      "reply": "AI və ya PDF formatı barədə məlumat saytda göstərilməyib. Hansı formatın uyğun olduğunu dəqiqləşdirmək üçün satış komandası ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 922,
+      "totalMs": 1237,
+      "usage": {
+        "inputTokens": 22686,
+        "outputTokens": 168
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "AI və ya PDF formatı barədə məlumat saytda göstərilməyib. Hansı formatın uyğun olduğunu dəqiqləşdirmək üçün satış komandası ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "AI və ya PDF formatı barədə saytda məlumat yoxdur. Uyğun fayl formatını dəqiqləşdirmək üçün satış komandası ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "AI və ya PDF faylından hansının uyğun olduğunu sayt məlumatları dəqiqləşdirmir. Fayl formatını satış komandası ilə razılaşdırın: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

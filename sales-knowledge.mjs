@@ -22,12 +22,42 @@ export const VERIFIED_COMPANY_CONTACTS = Object.freeze({
     en: 'Mon–Fri, 09:00–18:00',
     tr: 'Pzt–Cum, 09:00–18:00',
   },
-  team: Object.freeze([
-    { name: 'Эльдар Пашаев', role: 'Финансовый директор', phone: '+994 50 334 33 87' },
-    { name: 'Роман Елтышев', role: 'Руководитель ВЭД / экспорт', phone: '+7 982 239 13 39' },
-    { name: 'Джамиля Михайлова', role: 'Секретарь', phone: '+994 50 437 45 50' },
-  ]),
 });
+
+/**
+ * Руководство — по опроснику руководства (FLAZER_AI_Sales_Manager_RU.pdf, п. 16–25), он важнее сайта:
+ * на сайте указан прежний состав. Фамилия директора в опроснике не названа («уточнить»), имена остальных
+ * не подтверждены, поэтому помощник называет только директора, а по другим должностям даёт контакты офиса.
+ */
+export const MANAGEMENT = Object.freeze({
+  generalDirector: Object.freeze({ ru: 'Тарлан', az: 'Tərlan', en: 'Tarlan', tr: 'Tarlan' }),
+});
+
+const STAFF_ROLE =
+  /директор|руководител|представител|секретар|direkt[oö]r|rəhbər|nümayəndə|katib|director|head\s+of|representative|manager|secretary|müdür|temsilci|sekreter/iu;
+const PATRONYMIC =
+  /(?<!\p{L})(?:оглы|кызы|o[ğg]lu|q[ıi]z[ıi])(?!\p{L})|\p{L}{3,}(?:ович|евич|овна|евна|ovich|evich|oviç|eviç|ovna|evna)(?!\p{L})/iu;
+const PHONE_LINE = /^\+?[\d\s()-]{9,20}$/;
+
+/** Убирает из текста страницы строки «должность — ФИО» и личный телефон под ними: этих данных опросник не подтвердил. */
+export function stripUnconfirmedStaff(text) {
+  const out = [];
+  let removed = false;
+  for (const line of String(text || '').split('\n')) {
+    const s = line.trim();
+    if (s.length <= 160 && STAFF_ROLE.test(s) && PATRONYMIC.test(s)) {
+      removed = true;
+      continue;
+    }
+    if (removed && PHONE_LINE.test(s)) {
+      removed = false;
+      continue;
+    }
+    removed = false;
+    out.push(line);
+  }
+  return out.join('\n');
+}
 
 export const SALES_FACTS = Object.freeze({
   minOrderQuantity: 20000,

@@ -66,6 +66,7 @@ async function startApp({ env = {}, reply = 'Октобин — прочная �
       RATE_LIMIT_LEADS_RPM: '600',
       ADMIN_TOKEN: 'admin',
       TRUST_PROXY: 'true',
+      VOICE_ENABLED: 'true',
       ...env,
     },
   });
@@ -282,7 +283,7 @@ describe('Поиск и промпт (M3, M4, L2, L3)', () => {
 
 describe('Слой модели (H1, L1, M8, M10)', () => {
   const client = (fetchImpl, cfg = {}) =>
-    new LlmClient({ provider: 'gemini', baseUrl: 'https://llm.test/v1', apiKey: 'k-123456789', modelFast: 'gemini-3.5-flash-lite', ...cfg }, { fetchImpl });
+    new LlmClient({ provider: 'gemini', baseUrl: 'https://llm.test/v1', apiKey: 'k-123456789', modelFast: 'gemini-3.5-flash-lite', modelStrong: 'gemini-3.5-flash-lite', ...cfg }, { fetchImpl });
   const messages = [{ role: 'user', content: 'вопрос'.repeat(20) }];
 
   it('уровень рассуждений — по модели; отвергнутый параметр убирается и запоминается', async () => {
@@ -570,7 +571,8 @@ describe('Эксплуатация (H2, M2, M5)', () => {
     assert.match(problems({ ...good, CLIENT_HASH_SALT: '' }), /CLIENT_HASH_SALT/);
     assert.match(problems({ ...good, DATABASE_URL: '' }), /DATABASE_URL/);
     assert.match(problems({ ...good, LLM_API_KEY: 'k' }), /unlimited/);
-    assert.match(problems({ ...good, LLM_API_KEY: 'k', DAILY_BUDGET_USD: '3' }), /LLM_PRICE/);
+    assert.match(problems({ ...good, LLM_API_KEY: 'k', LLM_MODEL_FAST: 'unknown-model', DAILY_BUDGET_USD: '3' }), /LLM_PRICE/);
+    assert.equal(problems({ ...good, LLM_API_KEY: 'k', LLM_MODEL_FAST: 'gpt-6-luna', DAILY_BUDGET_USD: '2' }), ''); // цена известна
     assert.equal(problems({ ...good, LLM_API_KEY: 'k', DAILY_BUDGET_USD: '3', LLM_PRICE_INPUT_PER_M: '0.3', LLM_PRICE_OUTPUT_PER_M: '2.5' }), '');
   });
 

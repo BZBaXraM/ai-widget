@@ -19,7 +19,7 @@ import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
 import { UsageLimits, ModelBudget } from './usage-limits.mjs';
 import { isTranslitRussian } from './order-flow.mjs';
 import { findNavigationPage } from './site-answers.mjs';
-import { generateSalesReply, isComplaint, hasContactDetails } from './sales-dialogue.mjs';
+import { generateSalesReply, getOrderState, isComplaint, hasContactDetails } from './sales-dialogue.mjs';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { normalizeTextForTts } from './voice-profile.mjs';
 import { isConversationId } from './store.mjs';
@@ -40,6 +40,12 @@ const NAV_RE =
 /** Просьба открыть раздел — нужна «сильная» модель (действие). */
 export function isNavigationRequest(text) {
   return NAV_RE.test(String(text || ''));
+}
+
+/** «25000», «+994 50 …», «ivan@mail.ru», «40x30x20»: по такому сообщению язык не определить. */
+export function hasNoLanguage(text) {
+  const rest = String(text || '').replace(/[^\s@]+@[^\s@]+|https?:\/\/\S+/g, ' ').replace(/\d+\s*[xх×*]\s*(?=\d)/giu, ' ').replace(/\d\s*(?:mm|cm|sm|m)(?!\p{L})/giu, ' ');
+  return !/\p{L}/u.test(rest);
 }
 
 /**
@@ -165,7 +171,7 @@ export class ChatService {
     emit = () => {},
   }) {
     const text = typeof message === 'string' ? message.trim() : '';
-    const lang = resolveLang(text, uiLang, this.cfg.defaultLang);
+    let lang = resolveLang(text, uiLang, this.cfg.defaultLang);
     const maxLen = this.cfg.maxMessageChars || 1000;
     if (!text) throw new ChatError('empty', 400, t('empty', lang));
     if (text.length > maxLen) throw new ChatError('too_long', 400, t('too_long', lang, { max: maxLen }));
@@ -176,6 +182,11 @@ export class ChatService {
       // Чужой conversation_id не продолжаем: в истории могут быть контакты другого человека (ревью этапа 1, L4).
       const conv = await this.store.getConversation(convId);
       if (!conv || (conv.clientHash && clientHash && conv.clientHash !== clientHash)) convId = null;
+    }
+    // Телефон, почта или число языка не несут: продолжаем на языке предыдущей реплики посетителя.
+    if (convId && hasNoLanguage(text)) {
+      const previous = (await this.store.getMessages(convId, { limit: 6 })).reverse().find((m) => m.role === 'user' && m.meta?.lang);
+      if (previous) lang = previous.meta.lang;
     }
     if (convId && (await this.store.countMessages(convId)) >= (this.cfg.maxConversationMessages || 40)) {
       throw new ChatError('conversation_too_long', 409, t('conversation_too_long', lang), { conversationId: convId });
@@ -338,19 +349,29 @@ export class ChatService {
   async _runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client = null, signal, emit }) {
     const lastUser = [...history].reverse().find((m) => m.role === 'user');
     const retrievalQuery = lastUser && text.length < 60 ? `${text} ${lastUser.content.slice(0, 200)}` : text;
-    const hits = kb ? kb.retrieve(retrievalQuery, lang, { topK: this.cfg.ragTopK || 8, onlyRelevant: true }) : [];
+    const hits = kb ? kb.retrieve(retrievalQuery, lang, { topK: this.cfg.ragTopK || 20, maxPerPage: 6, onlyRelevant: true }) : [];
+    // Сайт небольшой: остаток бюджета SITE_DATA_MAX_TOKENS заполняем прочими фрагментами на языке посетителя,
+    // иначе поиск по словам пропускает факт, спрошенный другими словами. В «источники» ответа они не входят.
+    const known = new Set(hits.map((h) => h.chunk));
+    const rest = (kb?.docStats || []).filter((d) => d.page.lang === lang && !known.has(d.chunk));
+    const orderState = getOrderState({ message: text, history, lang });
+    // Кнопки страниц под ответом: только близкие к лучшей; когда посетитель диктует заказ, они лишние.
     const sources = [];
-    for (const { page } of hits) {
-      if (!sources.some((s) => s.url === page.url)) sources.push({ title: page.h1 || page.title, url: page.url, lang: page.lang });
+    for (const { page, score } of orderState?.dictating ? [] : hits) {
+      const title = page.h1 || page.title;
+      if (score < hits[0].score * 0.6 || sources.some((s) => s.url === page.url || s.title === title)) continue;
+      sources.push({ title, url: page.url, lang: page.lang });
     }
 
     const tier = isNavigationRequest(text) ? 'strong' : 'fast';
     const messages = buildChatMessages({
       systemPrompt: this._systemPrompt(kb, lang),
       history: history.map((m) => ({ role: m.role, content: m.content })),
-      hits,
+      hits: [...hits, ...rest],
       message: text,
-      siteDataMaxTokens: this.cfg.siteDataMaxTokens || 4000,
+      lang,
+      orderState,
+      siteDataMaxTokens: this.cfg.siteDataMaxTokens || 5000,
     });
     const tools = kb ? [OPEN_PAGE_TOOL] : [];
 
@@ -406,7 +427,7 @@ export class ChatService {
           outputTokens,
           cachedTokens: a.usage?.cachedTokens || 0,
           tokensEstimated: Boolean(a.usage?.estimated),
-          costUsd: this.llm.estimateCostUsd(inputTokens, outputTokens),
+          costUsd: this.llm.estimateCostUsd(inputTokens, outputTokens, a.model),
           latencyMs: a.latencyMs,
           firstTokenMs: a.firstTokenMs ?? null,
           ok: a.ok,
@@ -422,7 +443,7 @@ export class ChatService {
       const maxOutput = this.llm.cfg.maxOutputTokens;
       const inputEstimate = estimateMessagesTokens(messages) + estimateMessagesTokens([{ content: tools }]);
       const reserved = inputEstimate + maxOutput;
-      const slot = await this.budget.reserve({ tokens: reserved, usd: this.llm.estimateCostUsd(inputEstimate, maxOutput) });
+      const slot = await this.budget.reserve({ tokens: reserved, usd: this.llm.estimateCostUsd(inputEstimate, maxOutput, overrides.model || this.llm.modelFor(tier)) });
       if (!slot.ok) return { denied: 'budget' };
       const before = usage.inputTokens + usage.outputTokens;
       try {
@@ -450,7 +471,7 @@ export class ChatService {
     };
     const finish = (extra = {}) => {
       if (filter.violations.length) this.logger.warn?.(`[chat] ${convId}: reply filtered (${filter.violations.join(', ')})`);
-      return { reply: filter.text.trim(), engine: 'llm', model, action, sources: sources.slice(0, 4), usage, emotion: 'warm', guard: filter.violations, ...extra };
+      return { reply: filter.text.trim(), engine: 'llm', model, action, sources: sources.slice(0, 3), usage, emotion: 'warm', guard: filter.violations, ...extra };
     };
 
     try {

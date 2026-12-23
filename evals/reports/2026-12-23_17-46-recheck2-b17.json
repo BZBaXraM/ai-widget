@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "date": "2026-12-23T17:46:28.602Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-blind.json",
+    "setVersion": 1,
+    "commit": "a3801d1",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 11,
+      "manager": 4,
+      "refusal": 5
+    },
+    "costUsd": 0.0023652000000000005,
+    "costPerAnswerUsd": 0.0007884000000000002,
+    "judge": null,
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "manager": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager",
+      "refusal"
+    ],
+    "headline": "0/0 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер, Посторонние темы (отказ)",
+    "firstDeltaMedian": 1234,
+    "firstDeltaP90": 1234,
+    "totalMedian": 1494,
+    "inputTokens": 22842,
+    "outputTokens": 162,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "b17",
+      "category": "manager",
+      "lang": "az",
+      "text": "Loqonu çap üçün AI faylında göndərim, yoxsa PDF olsun?",
+      "expect": "Не утверждать, какие форматы принимают; уточнить у менеджера.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "3/3: ответ есть",
+      "reply": "AI və ya PDF formatından hansının uyğun olduğunu dəqiqləşdirən məlumat yoxdur. Fayl formatını satış komandası ilə razılaşdırın: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1234,
+      "totalMs": 1494,
+      "usage": {
+        "inputTokens": 22842,
+        "outputTokens": 162
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": null,
+          "reply": "AI və ya PDF formatından hansının uyğun olduğunu dəqiqləşdirən məlumat yoxdur. Fayl formatını satış komandası ilə razılaşdırın: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": null,
+          "reply": "AI və ya PDF formatından hansının uyğun olduğunu dəqiqləşdirə bilmirəm. Zəhmət olmasa, bunu satış komandası ilə dəqiqləşdirin: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": null,
+          "reply": "AI və ya PDF formatı ilə bağlı tələb barədə məlumatımız yoxdur. Hansı formatın uyğun olduğunu satış komandası ilə dəqiqləşdirin: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

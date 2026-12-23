@@ -252,6 +252,7 @@ const T = {
     product: 'Для какого товара нужна упаковка?',
     dimensions: 'Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.',
     quantity: 'Какой нужен тираж (от 20 000 коробок)?',
+    callback: 'Оставьте телефон или e-mail: менеджер свяжется с вами.',
     phone: 'Оставьте телефон или e-mail: менеджер рассчитает цену до 3 рабочих дней и свяжется с вами.',
     phoneAgain: (c) => `Чтобы оформить заявку, мне нужен ваш телефон или e-mail. Если удобнее позвонить самим: ${c}.`,
     price: 'Цена зависит от размеров, слоёв, печати и тиража. Точный расчёт делает менеджер, примерных цифр я не называю.',
@@ -269,6 +270,7 @@ const T = {
     product: 'Qablaşdırma hansı məhsul üçündür?',
     dimensions: 'Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.',
     quantity: 'Hansı tiraj lazımdır (20 000 qutudan)?',
+    callback: 'Telefon və ya e-mail yazın: menecer sizinlə əlaqə saxlayacaq.',
     phone: 'Telefon və ya e-mail yazın: menecer qiyməti 3 iş gününə qədər hesablayıb sizinlə əlaqə saxlayacaq.',
     phoneAgain: (c) => `Müraciəti qeydə almaq üçün telefon nömrəniz və ya e-mail lazımdır. Özünüz zəng etmək istəsəniz: ${c}.`,
     price: 'Qiymət ölçüdən, qat sayından, çapdan və tirajdan asılıdır. Dəqiq hesablamanı menecer edir, təxmini rəqəm demirəm.',
@@ -286,6 +288,7 @@ const T = {
     product: 'What product is the packaging for?',
     dimensions: "What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
     quantity: 'What quantity do you need (from 20,000 boxes)?',
+    callback: 'Leave your phone number or email and our manager will contact you.',
     phone: 'Leave your phone number or email: our manager will prepare a quote within 3 business days and contact you.',
     phoneAgain: (c) => `To register the request I need your phone number or email. If you prefer to call us: ${c}.`,
     price: 'The price depends on dimensions, plies, printing and quantity. Our manager prepares the exact quote; I do not give rough figures.',
@@ -303,6 +306,7 @@ const T = {
     product: 'Ambalaj hangi ürün için?',
     dimensions: 'Kutunun iç ölçüleri nedir? Bilmiyorsanız ürünün ölçüsünü ve ağırlığını yazın.',
     quantity: 'Kaç adet gerekiyor (20.000 kutudan itibaren)?',
+    callback: 'Telefon veya e-posta bırakın: yöneticimiz sizinle iletişime geçer.',
     phone: 'Telefon veya e-posta bırakın: yöneticimiz teklifi 3 iş günü içinde hazırlayıp sizinle iletişime geçer.',
     phoneAgain: (c) => `Talebi kaydetmek için telefon numaranız veya e-postanız gerekiyor. Siz aramak isterseniz: ${c}.`,
     price: 'Fiyat ölçülere, kat sayısına, baskıya ve adede bağlıdır. Kesin teklifi yöneticimiz hazırlar, tahmini rakam vermiyorum.',
@@ -373,6 +377,14 @@ export function orderReply({ order, history, lang, text, kind, phone, intro = tr
   if (low) parts.push(t.moqLow);
   parts.push(next.slot === 'phone' && askedPhone ? t.phoneAgain(phone) : next.text);
   return parts.join(' ');
+}
+
+/** Состояние заказа для модели: что уже известно и какой вопрос задать следующим. */
+export function orderState({ order, history, lang, text, wantsLead = false }) {
+  const t = T[lang] || T.ru;
+  if (order.leadDone) return { known: summary(order, lang), next: '', leadDone: true, low: false };
+  const next = wantsLead ? { slot: 'phone', text: order.product || order.dimensions || order.weight || order.quantity !== null ? t.phone : t.callback } : nextQuestion(order, history, lang, text);
+  return { known: summary(order, lang), next: next.text, leadDone: false, low: order.quantity !== null && !enough(order) };
 }
 
 export const nudge = (lang) => (T[lang] || T.ru).nudge;

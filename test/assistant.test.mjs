@@ -80,6 +80,7 @@ describe('config.mjs', () => {
         LEAD_WEBHOOK_URL: 'https://internal.secret/hook',
         WIDGET_BRAND_NAME: 'Flazer AI',
         WIDGET_ACCENT_COLOR: '#FFDD00',
+        VOICE_ENABLED: 'true',
       },
     });
     assert.equal(cfg.brandName, 'Flazer AI');
@@ -175,16 +176,10 @@ describe('sales-knowledge.mjs & sales-dialogue.mjs', () => {
     assert.ok(lowMoq.reply.includes('20 000'));
     assert.ok(lowMoq.reply.includes('SINajet'));
 
-    // Joke -> playful max once
+    // Шутка — короткий отказ, без «ха-ха»
     const joke1 = await generateSalesReply({ message: 'Ха-ха, а кот влезет в вашу коробку?', kb, leadStore });
-    assert.equal(joke1.emotion, 'playful');
-    const joke2 = await generateSalesReply({
-      message: 'Ха-ха, ещё одна шутка про коробку!',
-      history: [{ role: 'assistant', content: joke1.reply, emotion: 'playful' }],
-      kb,
-      leadStore,
-    });
-    assert.equal(joke2.emotion, 'warm');
+    assert.match(joke1.reply, /только с упаковкой/);
+    assert.doesNotMatch(joke1.reply, /ха-ха/i);
 
     // Cake boxes -> not produced now
     const cake = await generateSalesReply({ message: 'Нужны коробки для тортов', kb, leadStore });
@@ -261,6 +256,7 @@ describe('server.mjs HTTP API (ElevenLabs mocked)', () => {
         COMPANY_NAME: 'FLAZER',
         RATE_LIMIT_CHAT_RPM: '20',
         RATE_LIMIT_STT_RPM: '20',
+        VOICE_ENABLED: 'true',
       },
     });
 

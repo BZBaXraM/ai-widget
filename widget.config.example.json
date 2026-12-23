@@ -13,7 +13,7 @@
     "ru": {
       "subtitle": "Онлайн-консультант",
       "welcomeTitle": "Здравствуйте! Чем помочь?",
-      "welcomeText": "Задайте вопрос текстом или голосом — я найду информацию по страницам сайта.",
+      "welcomeText": "Напишите вопрос — я найду информацию по страницам сайта.",
       "chips": [
         { "label": "Каталог и продукция", "q": "Какую продукцию вы предлагаете?" },
         { "label": "Услуги", "q": "Какие услуги доступны на сайте?" },
@@ -24,7 +24,7 @@
     "en": {
       "subtitle": "Online assistant",
       "welcomeTitle": "Hello! How can I help?",
-      "welcomeText": "Ask by text or voice — I will find the answer directly from our website.",
+      "welcomeText": "Type your question — I will find the answer directly from our website.",
       "chips": [
         { "label": "Products", "q": "What products do you offer?" },
         { "label": "Services", "q": "What services are available?" },

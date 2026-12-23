@@ -103,6 +103,7 @@ describe('POST /api/leads и заявки из чата', () => {
         RATE_LIMIT_CHAT_RPM: '100',
         LEADS_PER_CONVERSATION: '3',
         LEADS_PER_CLIENT_DAY: '50',
+        VOICE_ENABLED: 'true',
       },
     });
     app = createAssistantApp({

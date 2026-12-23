@@ -2,7 +2,7 @@
 
 Разворачивается только помощник (`assistant/`): веб-сервис из `Dockerfile` и база PostgreSQL. Всё описано в `render.yaml` (Render Blueprint). Сайт фабрики не меняется: помощник индексирует https://flazer.az и даёт ссылки на его страницы.
 
-Тестовая страница для заказчика — сама https://ai.bahram.site/: чат, голос, переходы на страницы flazer.az (открываются в новой вкладке).
+Тестовая страница для заказчика — сама https://ai.bahram.site/: чат и переходы на страницы flazer.az (открываются в новой вкладке).
 
 ## Что получится
 
@@ -23,8 +23,8 @@
 1. https://dashboard.render.com → **New → Blueprint**.
 2. Подключите GitHub и выберите репозиторий `ai-widget`, ветку `dev`.
 3. Render прочитает `render.yaml` и попросит значения с `sync: false`:
-   - `ELEVENLABS_API_KEY` — ключ ElevenLabs (обязательно, для голоса);
-   - `LLM_API_KEY` — ключ Gemini; можно оставить пустым, тогда отвечают шаблоны;
+   - `ELEVENLABS_API_KEY` — ключ ElevenLabs (нужен только для голоса, этап 2);
+   - `LLM_API_KEY` — ключ OpenAI; без него и при пустом балансе отвечают шаблоны. Месячный потолок задаётся в кабинете OpenAI;
    - `LEAD_WEBHOOK_URL` — необязательно: адрес, куда отправлять заявки.
 4. **Apply**. Render создаст базу, соберёт образ и запустит сервис. Миграции базы применяются при старте, первая индексация flazer.az идёт в фоне около 15 секунд (в логах: `Initial crawl complete: 92 pages`).
 
@@ -58,7 +58,9 @@
 curl https://ai.bahram.site/api/health                 # {"ok":true,...}
 ```
 
-Откройте https://ai.bahram.site/ и проверьте: вопрос по-азербайджански и по-русски, «откройте контакты», голосовой режим (кнопка «Начать голосовой диалог»), заявку с телефоном.
+**При обновлении работающего сервиса** значения из `render.yaml` применяются, только если сервис связан с Blueprint. Проверьте в Environment: `LLM_PROVIDER=openai`, `LLM_MODEL_FAST` и `LLM_MODEL_STRONG` = `gpt-6-luna`, `LLM_PRICE_INPUT_PER_M=0.10`, `LLM_PRICE_OUTPUT_PER_M=0.50`, `DAILY_BUDGET_USD=2`, `VOICE_ENABLED=false`, `ALLOWED_ORIGINS`, `ADMIN_TOKEN`, `TTS_TOKEN_SECRET`. После выкладки `/api/config` должен показать `"llm":true` и `"voice":false`.
+
+Откройте https://ai.bahram.site/ и проверьте: вопрос по-азербайджански и по-русски, «откройте контакты», отказ на посторонний вопрос, заявку с телефоном.
 
 ## 5. Админ-маршруты
 

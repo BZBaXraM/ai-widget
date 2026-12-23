@@ -9,11 +9,11 @@
  */
 
 import { detectLanguage } from './rag.mjs';
-import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
+import { MANAGEMENT, SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { LANGUAGE_VOICE_PRESETS, normalizeTextForTts } from './voice-profile.mjs';
 import { DOMAIN } from './chat-guard.mjs';
 import { findSiteAnswer } from './site-answers.mjs';
-import { extractDimensions, extractProduct, describeProduct, isAffirmation, isLeadRequest, normalizeInput, nudge, orderReply, readOrder } from './order-flow.mjs';
+import { extractDimensions, extractProduct, describeProduct, isAffirmation, isLeadRequest, normalizeInput, nudge, orderReply, orderState, readOrder } from './order-flow.mjs';
 
 const W = '(?<![\\p{L}\\p{N}])';
 const WE = '(?![\\p{L}\\p{N}])';
@@ -241,14 +241,42 @@ export function extractFefco(text) {
   return bare ? bare[1] : '';
 }
 
-function countPriorPlayful(history = []) {
-  let count = 0;
-  for (const m of history) {
-    if (m?.role === 'assistant' && (m?.emotion === 'playful' || /ха-?ха|ha-?ha/i.test(String(m?.content || '')))) {
-      count++;
-    }
+/**
+ * Вопрос о руководстве: ответ по опроснику (sales-knowledge.mjs#MANAGEMENT), а не по сайту — там прежний состав.
+ * Имя подтверждено только у генерального директора; по остальным должностям — контакты офиса.
+ */
+const WHO_RE = uReFull('кто|кого|кем|как\\s+зовут|как\\s+звать|имя|фамили\\p{L}*|фио|kim|kimdir|kimdi|ad[ıi]|soyad\\p{L}*|who|whose|name|surname|kimin');
+const BOSS_RE = uRe('директор|гендир|руковод|возглавля|начальник|владел|основател|директрис|direkt[oö]r|rəhbər|müdir|təsisçi|sahib|director|ceo|head\\s+of|boss|founder|owner|runs?(?!\\p{L})|müdür|yönetici|kurucu|маркетолог|технолог|дизайнер|marketoloq|texnoloq');
+const OTHER_ROLE_RE = uRe('производств|коммерч|финанс|эконом|маркет|продаж|экспорт|технолог|качеств|логист|отдел|дизайн|istehsal|kommers|maliyyə|iqtisad|marketinq|satış|ixrac|texnoloq|şöbə|keyfiyyət|production|commercial|financ|econom|marketing|sales|export|quality|department|üretim|ticari|finans|ekonomi|pazarlama|ihracat|владел|основател|təsisçi|sahib|founder|owner|kurucu');
+const SALES_HEAD_RE = uRe('продаж|экспорт|satış|ixrac|sales|export|ihracat');
+
+export function managementReply(text, lang) {
+  const s = String(text || '');
+  if (!WHO_RE.test(s) || !BOSS_RE.test(s)) return '';
+  const c = VERIFIED_COMPANY_CONTACTS;
+  const name = MANAGEMENT.generalDirector[lang] || MANAGEMENT.generalDirector.ru;
+  if (!OTHER_ROLE_RE.test(s)) {
+    return {
+      ru: `Генеральный директор FLAZER — ${name}. Связаться с руководством можно через офис: ${c.officePhone}, ${c.email}.`,
+      az: `FLAZER-in baş direktoru ${name}dır. Rəhbərliklə ofis vasitəsilə əlaqə saxlaya bilərsiniz: ${c.officePhone}, ${c.email}.`,
+      en: `The General Director of FLAZER is ${name}. You can reach the management through our office: ${c.officePhone}, ${c.email}.`,
+      tr: `FLAZER Genel Müdürü ${name}. Yönetime ofisimiz üzerinden ulaşabilirsiniz: ${c.officePhone}, ${c.email}.`,
+    }[lang] || '';
   }
-  return count;
+  if (SALES_HEAD_RE.test(s)) {
+    return {
+      ru: `Отдельного руководителя отдела продаж у нас нет: продажи и экспорт ведёт менеджер. Связаться с ним: ${c.officePhone}, ${c.salesEmail}.`,
+      az: `Ayrıca satış şöbəsi rəhbərimiz yoxdur: satış və ixracla menecer məşğul olur. Əlaqə: ${c.officePhone}, ${c.salesEmail}.`,
+      en: `We have no separate head of sales: sales and export are handled by our manager. Contact: ${c.officePhone}, ${c.salesEmail}.`,
+      tr: `Ayrı bir satış müdürümüz yok: satış ve ihracatla yöneticimiz ilgileniyor. İletişim: ${c.officePhone}, ${c.salesEmail}.`,
+    }[lang] || '';
+  }
+  return {
+    ru: `Имени этого сотрудника у меня нет. Вас соединит с ним офис: ${c.officePhone}, ${c.email}.`,
+    az: `Bu əməkdaşın adı məndə yoxdur. Ofis sizi onunla əlaqələndirəcək: ${c.officePhone}, ${c.email}.`,
+    en: `I don't have this employee's name. Our office will connect you: ${c.officePhone}, ${c.email}.`,
+    tr: `Bu çalışanın adı bende yok. Ofisimiz sizi kendisine bağlar: ${c.officePhone}, ${c.email}.`,
+  }[lang] || '';
 }
 
 /** Темы, где точные данные даёт только менеджер: в ответе обязательно есть его контакты. */
@@ -318,6 +346,21 @@ const PRODUCT_INTENT_RE = new RegExp(
 const isPitch = (s) => /четыр[её]хклапанные и самосборные|dördqapaqlı və özüyığılan|regular slotted and die-cut|standart ve kesimli/u.test(String(s));
 
 /** Нужен ли ответ о заказе: 'details' — назвали детали, 'request' — просят оформить, 'price' — цена при начатом заказе. */
+const readVisitorOrder = ({ history, text, lang }) =>
+  readOrder({ history, text, lang, extractQuantity, classify: productGroup, isExcluded, isFreeProduct: (t) => classifyIntent(t).intent === null || Boolean(productGroup(t)) });
+
+/** Подсказка модели о заказе посетителя (prompt.mjs#orderStateBlock) или null, если речь не о заказе. */
+export function getOrderState({ message, history = [], lang }) {
+  const text = normalizeInput(message, lang);
+  const order = readVisitorOrder({ history, text, lang });
+  const wantsLead = isLeadRequest(text);
+  if (!order.active && !order.leadDone && !wantsLead) return null;
+  // Посетитель диктует заказ — следующий вопрос обязателен; спрашивает сам — сначала ответ, вопрос по желанию.
+  const { intent, scores } = classifyIntent(text, { quantity: extractQuantity(text), fefco: extractFefco(text) });
+  const dictating = wantsLead || (!text.includes('?') && !QUESTION_RE.test(text) && Boolean(chooseOrderReply({ order, intent, scores, text, history })));
+  return { ...orderState({ order, history, lang, text, wantsLead }), dictating };
+}
+
 function chooseOrderReply({ order, intent, scores, text, history }) {
   if (isLeadRequest(text)) return 'request';
   if (isAffirmation(text) && history.length) return 'details';
@@ -547,7 +590,7 @@ export async function generateSalesReply({
   let reply = '';
   let leadCard = null;
   let followUpChips = getDefaultChips(lang);
-  const order = readOrder({ history, text, lang, extractQuantity, classify: productGroup, isExcluded, isFreeProduct: (t) => classifyIntent(t).intent === null || Boolean(productGroup(t)) });
+  const order = readVisitorOrder({ history, text, lang });
   // «Коробка для телефонов» — это про товар, а не про контакты: название товара в выборе темы не участвует.
   const named = isExcluded(text) ? null : extractProduct(text, { active: order.active });
   const generic = !named || PRODUCT_INTENT_RE.test(named.core) ? text : text.replace(named.core, ' ');
@@ -559,7 +602,8 @@ export async function generateSalesReply({
   const lastUser = [...history].reverse().find((m) => m.role === 'user')?.content || '';
   const talk =
     isAffirmation(text) && isComplaint(lastUser) ? (AFTER_COMPLAINT[lang] || AFTER_COMPLAINT.ru)(contacts) : kb || history.length ? smallTalk(text, lang, contacts) : '';
-  const orderKind = chooseOrderReply({ order, intent, scores, text, history });
+  const management = managementReply(text, lang);
+  const orderKind = management ? null : chooseOrderReply({ order, intent, scores, text, history });
 
   // «Есть коробки для бутылок?» — сначала подходящая страница сайта, потом вопросы о заказе.
   const productFact =
@@ -671,39 +715,22 @@ export async function generateSalesReply({
     else if (lang === 'tr') reply = 'Çok teşekkürler! İşlerinizde başarılar dilerim — ne zaman isterseniz buradayım!';
     else reply = 'Большое спасибо! Успехов вам и будем рады видеть вас снова в FLAZER!';
   }
-  // 5. Client joke — playful max 1x per dialogue (TZ Section 06)
-  else if (intent === 'joke') {
-    const usedPlayful = countPriorPlayful(history) >= 1;
-    emotion = usedPlayful ? 'warm' : 'playful';
-    if (lang === 'az') {
-      reply = usedPlayful
-        ? 'Çox yaxşı dediniz! Bizim 3 və 5 qatlı büzməli qutularımız həqiqətən möhkəmdir. Hansı məhsul üçün qutu axtarırsınız?'
-        : 'Ha-ha, çox yerində dediniz! Bizim qutularımız isə bundan da möhkəmdir. Gəlin məhsulunuz üçün ideal ölçünü seçək — nə qablaşdıracaqsınız?';
-    } else if (lang === 'en') {
-      reply = usedPlayful
-        ? 'Good one! Our 3- and 5-ply corrugated boxes are built just as tough. What are you looking to package today?'
-        : 'Haha, spot on! Good thing our corrugated boxes are even tougher. What product can I help you pack today?';
-    } else if (lang === 'tr') {
-      reply = usedPlayful
-        ? 'Çok iyiydi! Bizim 3 ve 5 katlı oluklu kutularımız da bir o kadar sağlam. Hangi ürün için kutu bakalım?'
-        : 'Ha-ha, tam isabet! Bizim oluklu kutularımız bundan da sağlam. Hangi ürününüz için ambalaj seçelim?';
-    } else {
-      reply = usedPlayful
-        ? 'Отлично подмечено! Наши трёх- и пятислойные коробки тоже держат удар. Для какого товара подберём упаковку?'
-        : 'Ха-ха, точно подмечено! Наши коробки из гофрокартона ещё прочнее. Расскажите, что вы планируете упаковывать?';
-    }
+  // 5. Вопрос о руководстве — раньше цитаты с сайта
+  else if (management) {
+    emotion = 'neutral';
+    reply = management;
   }
-  // 6. Off-topic — polite redirect to FLAZER packaging (TZ Section 05)
-  else if (intent === 'offtopic') {
+  // 6. Посторонняя тема или шутка — короткий отказ
+  else if (intent === 'offtopic' || intent === 'joke') {
     emotion = 'neutral';
     if (lang === 'az') {
-      reply = 'Mən FLAZER məhsulları, büzməli karton və qablaşdırma sifarişləri üzrə kömək edirəm. Bu istiqamətdə hansı qutu və ya xidmət sizi maraqlandırır?';
+      reply = 'Mən yalnız FLAZER qablaşdırması və büzməli karton üzrə kömək edirəm. Bu mövzuda sualınız var?';
     } else if (lang === 'en') {
-      reply = 'I specialize in FLAZER corrugated cardboard, packaging, and orders. What packaging solution can I help you with today?';
+      reply = 'I can only help with FLAZER packaging and corrugated cardboard. Do you have a question about that?';
     } else if (lang === 'tr') {
-      reply = 'Ben FLAZER oluklu mukavva, kutu ve ambalaj siparişleri konusunda yardımcı oluyorum. Bu alanda size nasıl destek olabilirim?';
+      reply = 'Yalnızca FLAZER ambalajı ve oluklu mukavva konusunda yardımcı olabilirim. Bu konuda sorunuz var mı?';
     } else {
-      reply = 'Я помогаю с продукцией FLAZER, гофрокартоном и заказами упаковки. Что именно вас интересует в этом направлении?';
+      reply = 'Я помогаю только с упаковкой и гофрокартоном FLAZER. Есть вопрос об этом?';
     }
   }
   // 7. Personal cabinet / video tracking (NOT launched yet — red guardrail!)

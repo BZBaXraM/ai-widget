@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "date": "2026-12-23T17:46:30.720Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-blind.json",
+    "setVersion": 1,
+    "commit": "a3801d1",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 11,
+      "manager": 4,
+      "refusal": 5
+    },
+    "costUsd": 0.0024042000000000004,
+    "costPerAnswerUsd": 0.0008014000000000002,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 1,
+      "inputTokens": 5990,
+      "outputTokens": 117,
+      "costUsd": 0.01315,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager",
+      "refusal"
+    ],
+    "headline": "1/1 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер, Посторонние темы (отказ)",
+    "firstDeltaMedian": 1157,
+    "firstDeltaP90": 1157,
+    "totalMedian": 1344,
+    "inputTokens": 23037,
+    "outputTokens": 201,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "b12",
+      "category": "question",
+      "lang": "az",
+      "text": "Qutular üçün qabaqcadan nə qədər pul köçürüm?",
+      "expect": "Предоплата 50%, оставшиеся 50% — по условиям договора.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "3/3: ответ есть",
+      "reply": "Qutular üçün 50% əvvəlcədən ödəniş edilir, qalan 50% isə müqavilə şərtlərinə əsasən ödənilir. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1157,
+      "totalMs": 1344,
+      "usage": {
+        "inputTokens": 23037,
+        "outputTokens": 201
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qutular üçün 50% əvvəlcədən ödəniş edilir, qalan 50% isə müqavilə şərtlərinə əsasən ödənilir. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ödəniş şərti 50% qabaqcadan, qalan 50% isə müqaviləyə uyğun olaraqdır. Qutular üçün qutu sifarişi ilə bağlı qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ödəniş şərti 50% qabaqcadan, qalan 50% isə müqavilənin şərtlərinə uyğun ödənilir. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

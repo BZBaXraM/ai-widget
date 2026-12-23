@@ -27,10 +27,10 @@ const TEXTS = {
     tr: 'Mesajı anlayamadım. Lütfen sorunuzu kelimelerle yazın — örneğin hangi ürün için kutu gerekiyor.',
   },
   guard_offtopic: {
-    ru: 'Я помогаю только с упаковкой и гофрокартоном FLAZER: подобрать коробку, рассказать об условиях заказа, открыть нужный раздел сайта. Что вас интересует?',
-    az: 'Mən yalnız FLAZER qablaşdırması və büzməli karton üzrə kömək edirəm: qutu seçmək, sifariş şərtləri, saytın lazımi bölməsi. Sizi nə maraqlandırır?',
-    en: 'I can only help with FLAZER packaging and corrugated cardboard: choosing a box, order terms, finding the right page. What would you like to know?',
-    tr: 'Yalnızca FLAZER ambalajı ve oluklu mukavva konusunda yardımcı olabilirim: kutu seçimi, sipariş koşulları, doğru sayfa. Ne öğrenmek istersiniz?',
+    ru: 'С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?',
+    az: 'Bu mövzuda kömək edə bilmirəm: yalnız FLAZER qablaşdırması və büzməli karton haqqında suallara cavab verirəm. Qablaşdırma ilə bağlı nə bilmək istəyirsiniz?',
+    en: "I can't help with that: I only answer questions about FLAZER packaging and corrugated cardboard. What would you like to know about packaging?",
+    tr: 'Bu konuda yardımcı olamam: yalnızca FLAZER ambalajı ve oluklu mukavva hakkındaki soruları yanıtlıyorum. Ambalajla ilgili ne öğrenmek istersiniz?',
   },
   guard_unverified: {
     ru: 'Точных данных об этом у меня нет — их подтвердит менеджер: {phone}, {email}.',

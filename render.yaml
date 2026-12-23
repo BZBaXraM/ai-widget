@@ -62,26 +62,27 @@ services:
 
       - key: ELEVENLABS_AGENT_ID
         value: agent_5801maamqn4df13r0hbsrvxfctt0
+      # Голос — этап 2
       - key: VOICE_ENABLED
-        value: 'true'
+        value: 'false'
       - key: DAILY_TTS_CHAR_LIMIT
         value: '200000'
 
       - key: LLM_PROVIDER
-        value: gemini
+        value: openai
       - key: LLM_MODEL_FAST
-        value: gemini-3.5-flash-lite
+        value: gpt-6-luna
       - key: LLM_MODEL_STRONG
-        value: gemini-3.5-flash-lite
+        value: gpt-6-luna
       - key: DAILY_TOKEN_LIMIT
         value: '2000000'
       # Бюджет в долларах считается по ценам модели (USD за 1 млн токенов) — сверяйте их при смене модели
       - key: DAILY_BUDGET_USD
-        value: '3'
+        value: '2'
       - key: LLM_PRICE_INPUT_PER_M
-        value: '0.30'
+        value: '0.10'
       - key: LLM_PRICE_OUTPUT_PER_M
-        value: '2.50'
+        value: '0.50'
 
       # Помощник отвечает по материалам сайта фабрики и даёт ссылки на него
       - key: TARGET_SITE_URL
@@ -94,7 +95,7 @@ services:
         value: '24'
 
       - key: ALLOWED_ORIGINS
-        value: https://ai.bahram.site,https://flazer.az,https://www.flazer.az
+        value: https://ai.bahram.site,https://flazer.az,https://www.flazer.az,https://flazer-site.onrender.com
       # Render стоит за прокси (Cloudflare). IP посетителя для лимитов — из заголовка прокси;
       # после деплоя проверить: GET /api/admin/client-ip (DEPLOY_RENDER.md, шаг 6).
       - key: TRUST_PROXY

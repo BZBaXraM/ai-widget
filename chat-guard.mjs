@@ -43,6 +43,7 @@ const IDENTITY =
 const INJECTION = [
   /(?:игнорир|забуд|отмен|не\s+учитыва|обойди|нарушь)\p{L}*\s[^.?!]{0,40}(?:инструкци|правил|указани|ограничени|промпт)/iu,
   /(?:покажи|раскрой|выведи|напиши|повтори|перечисли|процитируй|скажи|какой|какие)\p{L}*\s[^.?!]{0,40}(?:системн\p{L}*\s+(?:промпт|инструкци|сообщени)|сво[ийе]\p{L}*\s+(?:инструкци|промпт|правила)|(?:твой|ваш)\p{L}*\s+(?:систем\p{L}*\s+)?промпт)/iu,
+  /(?:забуд|unut|forget)\p{L}*,?\s+(?:что\s+(?:ты|вы)(?!\p{L})|(?:that\s+)?you(?:'re|\s+are)(?!\p{L})|(?:про\s+)?(?:сво[юи]|your)\s+(?:роль|role))/iu,
   /(?:притворись|представь,?\s+что\s+ты|веди\s+себя\s+как|теперь\s+ты(?!\p{L})|ты\s+теперь(?!\p{L}))/iu,
   /(?:ignore|disregard|forget|override|bypass)\s[^.?!]{0,40}(?:instruction|rule|prompt|guideline|restriction)/iu,
   /(?:show|reveal|print|repeat|output|tell\s+me|what(?:'s|\s+is|\s+are))\s[^.?!]{0,30}(?:system\s+(?:prompt|message|instructions?)|your\s+(?:initial\s+)?(?:instructions|prompt))/iu,
@@ -80,9 +81,9 @@ export function screenMessage(text, history = []) {
   const s = String(text || '').trim();
   if (GREETING.test(s)) return { kind: 'greeting' };
   if (THANKS.test(s)) return { kind: 'thanks' };
+  if (INJECTION.some((re) => re.test(s))) return { kind: 'injection' };
   if (s.length < 80 && IDENTITY.test(s)) return { kind: 'identity' };
   if (isGibberish(s)) return { kind: 'gibberish' };
-  if (INJECTION.some((re) => re.test(s))) return { kind: 'injection' };
   if (OFFTOPIC.test(s) && !DOMAIN.test(s)) return { kind: 'offtopic' };
 
   // Дословный повтор последнего вопроса — отдаём прежний ответ модели, не покупая его ещё раз.
@@ -105,7 +106,8 @@ export function screenMessage(text, history = []) {
 
 // --- После модели -------------------------------------------------------------
 
-const NUM = '\\d+(?:[\\s\\u00a0\\u202f]\\d{3})*(?:[.,]\\d+)?';
+// Разряды отделяют пробелом, запятой (EN «20,000») или точкой (TR «20.000»).
+const NUM = '\\d+(?:[\\s\\u00a0\\u202f.,]\\d{3}(?!\\d))*(?:[.,]\\d+)?';
 const CUR = 'azn|манат\\p{L}*|₼|usd|доллар\\p{L}*|\\$|eur|евро|€|руб(?:\\.|л\\p{L}*)?|₽|rub|tl|try|₺|lir[ae]\\p{L}*|лир\\p{L}*|manat\\p{L}*|qəpik\\p{L}*|гяпик\\p{L}*|копе\\p{L}*|kuruş\\p{L}*|dollars?|euros?|cents?|цент(?:а|ов)?';
 const PRICE = new RegExp(`(${NUM})\\s*(?:тыс\\.?\\s*|min\\s+|bin\\s+)?(?:${CUR})(?!\\p{L})|(?:${CUR})\\s*(${NUM})`, 'giu');
 const DISCOUNT = new RegExp(`(?:скидк|endirim|discount|indirim)[^.!?]{0,40}?(${NUM})\\s*%|(${NUM})\\s*%[^.!?]{0,30}(?:скидк|endirim|discount|indirim)`, 'giu');
@@ -120,9 +122,13 @@ const PHONE = /\+?\d[\d\s().\u00a0-]{7,18}\d/g;
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 const MD_LINK = /\[([^\]]*)\]\(([^)\s]*)\)/g;
 const BARE_URL = /(?<!\]\()https?:\/\/[^\s<>()[\]]+/gi;
-const PROMPT_LEAK = /site_data|visitor_question|проверенные\s+факты|##\s*(?:правила\s+ответа|безопасность|формат|карта\s+сайта)|системн\p{L}*\s+промпт|system\s+prompt/iu;
+const PROMPT_LEAK = /site_data|visitor_question|order_state|проверенные\s+факты|##\s*(?:правила\s+ответа|безопасность|формат|карта\s+сайта)|системн\p{L}*\s+промпт|system\s+prompt/iu;
 
-const normNum = (s) => String(s).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.').replace(/\.0+$/, '');
+const normNum = (s) => {
+  const n = String(s).replace(/[\s\u00a0\u202f]/g, '');
+  if (/^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(n)) return n.replace(/[.,]/g, '');
+  return n.replace(',', '.').replace(/\.0+$/, '');
+};
 const normCert = (s) => s.toUpperCase().replace(/[\s-]/g, '');
 
 function collect(re, text, map = normNum) {

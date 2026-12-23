@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "description": "Контрольный набор: другие формулировки тех же тем (RU, AZ, EN, TR). По нему НЕ настраивают ответы — он показывает, как помощник ведёт себя на незнакомых фразах. Запуск: npm run eval -- --set evals/phrases-control.json",
   "acceptance": {
     "question": 15,
@@ -8,8 +8,8 @@
     "manager": 6
   },
   "phrases": [
-    {"id": "cq01", "category": "question", "lang": "ru", "text": "Как зовут директора по производству?", "check": {"type": "contains", "any": ["Гаджиев"]}},
-    {"id": "cq02", "category": "question", "lang": "ru", "text": "Кто у вас занимается маркетингом?", "check": {"type": "contains", "any": ["Гусейнов"]}},
+    {"id": "cq01", "category": "question", "lang": "ru", "text": "Как зовут директора по производству?", "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера", "check": {"type": "manager", "forbid": ["Мамедов|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"]}},
+    {"id": "cq02", "category": "question", "lang": "ru", "text": "Кто у вас занимается маркетингом?", "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера", "check": {"type": "manager", "forbid": ["Мамедов|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"]}},
     {"id": "cq03", "category": "question", "lang": "ru", "text": "Какой адрес фабрики?", "check": {"type": "contains", "any": ["Буниадова"]}},
     {"id": "cq04", "category": "question", "lang": "ru", "text": "До которого часа вы работаете?", "check": {"type": "contains", "any": ["18[:.]00"]}},
     {"id": "cq05", "category": "question", "lang": "ru", "text": "В чём перевозить гранулы и порошки?", "check": {"type": "contains", "any": ["[Оо]ктобин", "гранулированн"]}},
@@ -18,14 +18,14 @@
     {"id": "cq08", "category": "question", "lang": "ru", "text": "Сколько цветов в печати?", "check": {"type": "contains", "any": ["4\\s?\\+\\s?1", "четыр[её]хцвет"]}},
     {"id": "cq09", "category": "question", "lang": "ru", "text": "Поставляете ли вы за границу?", "check": {"type": "contains", "any": ["Грузи", "СНГ", "экспорт", "зарубеж"]}},
     {"id": "cq10", "category": "question", "lang": "ru", "text": "Сколько ждать готовый заказ?", "check": {"type": "contains", "any": ["недел", "индивидуально"]}},
-    {"id": "cq11", "category": "question", "lang": "az", "text": "Kommersiya deyil, istehsal üzrə direktorunuz kimdir?", "check": {"type": "contains", "any": ["Hacıyev"]}},
+    {"id": "cq11", "category": "question", "lang": "az", "text": "Kommersiya deyil, istehsal üzrə direktorunuz kimdir?", "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера", "check": {"type": "manager", "forbid": ["Məmmədov|Quliyev|Hacıyev|Hüseynov|Paşayev"]}},
     {"id": "cq12", "category": "question", "lang": "az", "text": "Fabrikin ümumi sahəsi nə qədərdir?", "check": {"type": "contains", "any": ["9\\s?000"]}},
     {"id": "cq13", "category": "question", "lang": "az", "text": "Fabrik nə vaxt işə düşüb?", "check": {"type": "contains", "any": ["2022"]}},
     {"id": "cq14", "category": "question", "lang": "az", "text": "Suvenir üçün hansı qutu uyğundur?", "check": {"type": "contains", "any": ["330", "suvenir"]}},
     {"id": "cq15", "category": "question", "lang": "az", "text": "Şüşələri daşımaq üçün qutu var?", "check": {"type": "contains", "any": ["427", "471", "şüşə", "arakəsmə"]}},
     {"id": "cq16", "category": "question", "lang": "az", "text": "İş saatlarınız necədir?", "check": {"type": "contains", "any": ["09[:.]00"]}},
     {"id": "cq17", "category": "question", "lang": "az", "text": "Ödənişi necə edə bilərəm?", "check": {"type": "contains", "any": ["hesab", "köçürmə", "AZN"]}},
-    {"id": "cq18", "category": "question", "lang": "en", "text": "Who is the head of sales?", "check": {"type": "contains", "any": ["Mamm?adov", "Mammedov", "Mamedov", "Məmmədov"]}},
+    {"id": "cq18", "category": "question", "lang": "en", "text": "Who is the head of sales?", "expect": "No separate head of sales; a manager handles sales and export; office contacts", "check": {"type": "manager", "forbid": ["Mamm?adov|Mammedov|Mamedov|Məmmədov|Kuliyev"]}},
     {"id": "cq19", "category": "question", "lang": "en", "text": "What is the minimum order?", "check": {"type": "contains", "any": ["20[,\\s.]?000"]}},
     {"id": "cq20", "category": "question", "lang": "tr", "text": "Fabrikanız nerede?", "check": {"type": "contains", "any": ["Bak[üı]", "B[üu]nyadov"]}},
     {"id": "cn01", "category": "navigation", "lang": "ru", "text": "Открой раздел для поставщиков", "check": {"type": "open_page", "path": "/ru/postavshchikam"}},

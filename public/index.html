@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Flazer Products — AI Voice Sales Manager</title>
+    <title>Flazer Products — AI Sales Manager</title>
     <style>
       :root {
         --bg: #f6f5f2;
@@ -749,6 +749,16 @@
       .admin-form .row { display: flex; gap: 8px; justify-content: flex-end; }
       .admin-form .hint { color: var(--muted); font-size: 12px; line-height: 1.4; }
 
+      /* Голос — этап 2. Пока сервер не включил его (VOICE_ENABLED → features.voice), элементов голоса не видно. */
+      body:not(.voice-on) #voiceSelect,
+      body:not(.voice-on) #speedSelect,
+      body:not(.voice-on) #autoSpeakBtn,
+      body:not(.voice-on) #orbStateBadge,
+      body:not(.voice-on) #orbEq,
+      body:not(.voice-on) .voice-cta-row,
+      body:not(.voice-on) #micBtn { display: none !important; }
+      body:not(.voice-on) .orb-shell { cursor: default; pointer-events: none; }
+
       /* Embed refinements */
       #embedCloseBtn, #expandBtn { display: none; }
       body.embed-mode #inspectBtn,
@@ -821,7 +831,7 @@
       <div class="stage">
         <!-- Centered Flazer Logo + Live Voice Orb -->
         <section class="center-hero" id="centerHero">
-          <div class="orb-shell" id="voiceOrb" role="button" tabindex="0" aria-label="Запустить или перебить голосовой диалог">
+          <div class="orb-shell" id="voiceOrb">
             <img class="center-logo-img" id="centerLogoImg" src="/assets/flazer-logo.svg" alt="FLAZER Paper &amp; Packaging" />
           </div>
 
@@ -834,7 +844,7 @@
 
           <h2 class="hero-title" id="welcomeTitle">Здравствуйте! Добро пожаловать в FLAZER!</h2>
           <p class="hero-sub" id="welcomeText">
-            Говорите голосом или пишите текстом на AZ, RU, EN или TR — подберу гофроупаковку, расскажу о сроках и оформлю заявку.
+            Пишите на AZ, RU, EN или TR — подберу гофроупаковку, расскажу о сроках и оформлю заявку.
           </p>
 
           <div class="voice-cta-row">
@@ -868,7 +878,7 @@
           </div>
         </div>
         <form class="composer" id="chatForm">
-          <textarea id="inputBox" rows="1" placeholder="Задайте вопрос текстом или нажмите на микрофон…"></textarea>
+          <textarea id="inputBox" rows="1" placeholder="Задайте вопрос…"></textarea>
           <button id="micBtn" type="button" class="action-btn" title="Записать голосовое сообщение" aria-label="Voice input"></button>
           <button id="sendBtn" type="submit" class="action-btn primary" title="Отправить" aria-label="Send"></button>
         </form>
@@ -956,8 +966,10 @@
             autoSpeakOn: 'Голос: ВКЛ',
             autoSpeakOff: 'Голос: ВЫКЛ',
             welcomeTitle: 'Здравствуйте! Добро пожаловать в FLAZER!',
-            welcomeText: 'Говорите голосом или пишите текстом — я подберу упаковку, подскажу по тиражам от 20 000 и оформлю заявку.',
-            placeholder: 'Задайте вопрос текстом или нажмите на микрофон…',
+            welcomeText: 'Напишите вопрос — я подберу упаковку, подскажу по тиражам от 20 000 и оформлю заявку.',
+            placeholder: 'Задайте вопрос…',
+            welcomeTextVoice: 'Говорите голосом или пишите текстом — я подберу упаковку, подскажу по тиражам от 20 000 и оформлю заявку.',
+            placeholderVoice: 'Задайте вопрос текстом или нажмите на микрофон…',
             aiNotice: 'Вы общаетесь с AI-помощником',
             stopped: '(ответ остановлен)',
             micFailed: 'Не удалось включить микрофон',
@@ -1004,8 +1016,10 @@
             autoSpeakOn: 'Səs: AÇIQ',
             autoSpeakOff: 'Səs: BAĞLI',
             welcomeTitle: 'Salam! FLAZER-ə xoş gəlmisiniz!',
-            welcomeText: 'Səslə danışın və ya yazın — qablaşdırma seçimində, 20 000-dən tirajlarda və müraciət kartında kömək edim.',
-            placeholder: 'Sualınızı yazın və ya mikrofona basın…',
+            welcomeText: 'Sualınızı yazın — qablaşdırma seçimində, 20 000-dən tirajlarda və müraciət kartında kömək edim.',
+            placeholder: 'Sualınızı yazın…',
+            welcomeTextVoice: 'Səslə danışın və ya yazın — qablaşdırma seçimində, 20 000-dən tirajlarda və müraciət kartında kömək edim.',
+            placeholderVoice: 'Sualınızı yazın və ya mikrofona basın…',
             aiNotice: 'Siz AI köməkçi ilə danışırsınız',
             stopped: '(cavab dayandırıldı)',
             micFailed: 'Mikrofonu açmaq mümkün olmadı',
@@ -1052,8 +1066,10 @@
             autoSpeakOn: 'Voice: ON',
             autoSpeakOff: 'Voice: OFF',
             welcomeTitle: 'Hello! Welcome to FLAZER!',
-            welcomeText: 'Talk by voice or type below — I will recommend corrugated packaging, MOQ 20,000 terms, and create your quote card.',
-            placeholder: 'Type your question or tap the mic…',
+            welcomeText: 'Type your question — I will recommend corrugated packaging, explain the 20,000 minimum order, and create your quote card.',
+            placeholder: 'Type your question…',
+            welcomeTextVoice: 'Talk by voice or type below — I will recommend corrugated packaging, MOQ 20,000 terms, and create your quote card.',
+            placeholderVoice: 'Type your question or tap the mic…',
             aiNotice: 'You are chatting with an AI assistant',
             stopped: '(answer stopped)',
             micFailed: 'Could not turn on the microphone',
@@ -1100,8 +1116,10 @@
             autoSpeakOn: 'Ses: AÇIK',
             autoSpeakOff: 'Ses: KAPALI',
             welcomeTitle: "Merhaba! FLAZER'e hoş geldiniz!",
-            welcomeText: 'Sesli konuşun veya yazın — oluklu ambalaj seçimi, 20.000+ sipariş ve teklif kartı için hemen yardımcı olayım.',
-            placeholder: 'Sorunuzu yazın veya mikrofona basın…',
+            welcomeText: 'Sorunuzu yazın — oluklu ambalaj seçimi, 20.000+ sipariş ve teklif kartı için hemen yardımcı olayım.',
+            placeholder: 'Sorunuzu yazın…',
+            welcomeTextVoice: 'Sesli konuşun veya yazın — oluklu ambalaj seçimi, 20.000+ sipariş ve teklif kartı için hemen yardımcı olayım.',
+            placeholderVoice: 'Sorunuzu yazın veya mikrofona basın…',
             aiNotice: 'Bir AI asistanıyla konuşuyorsunuz',
             stopped: '(yanıt durduruldu)',
             micFailed: 'Mikrofon açılamadı',
@@ -1278,7 +1296,8 @@
         expandBtn.innerHTML = ICONS.expand;
 
         let uiLang = ['ru', 'az', 'en', 'tr'].includes(urlLang) ? urlLang : 'ru';
-        let autoSpeak = true;
+        let voiceOn = false; // включает только сервер: /api/config → features.voice
+        let autoSpeak = false;
         let busy = false;
         let activeAbort = null;
         let isExpanded = false;
@@ -1354,8 +1373,8 @@
         function applyCopy() {
           const c = getCopy();
           welcomeTitle.textContent = c.welcomeTitle;
-          welcomeText.textContent = c.welcomeText;
-          inputBox.placeholder = c.placeholder;
+          welcomeText.textContent = voiceOn ? c.welcomeTextVoice : c.welcomeText;
+          inputBox.placeholder = voiceOn ? c.placeholderVoice : c.placeholder;
           bargeInBtn.textContent = c.bargeIn;
           updateStatusLine();
           updateAutoSpeakUi();
@@ -1442,7 +1461,7 @@
           const c = getCopy();
 
           if (role === 'assistant') {
-            if (emotion && EMOTION_LABELS[emotion]) {
+            if (voiceOn && emotion && EMOTION_LABELS[emotion]) {
               const ep = document.createElement('span');
               ep.className = 'emotion-pill';
               ep.textContent = EMOTION_LABELS[emotion][uiLang] || EMOTION_LABELS[emotion].ru;
@@ -1461,7 +1480,7 @@
                 skipNormalization: Boolean(ttsText),
               });
             });
-            actions.appendChild(playBtn);
+            if (voiceOn) actions.appendChild(playBtn);
 
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
@@ -1538,6 +1557,7 @@
         });
 
         async function toggleLiveVoice() {
+          if (!voiceOn) return;
           soundFx.unlock();
           if (voiceClient.active) {
             voiceClient.stop();
@@ -1745,7 +1765,7 @@
             return;
           }
 
-          if (autoSpeak && finalText && !aborted) {
+          if (voiceOn && autoSpeak && finalText && !aborted) {
             voiceClient.speakText(meta.ttsText || finalText, {
               emotion: meta.emotion || 'warm',
               lang: meta.detectedLang || uiLang,
@@ -1768,7 +1788,7 @@
 
         // Push-to-talk single voice message via ElevenLabs Scribe v2
         async function startVoiceClip() {
-          if (voiceState !== 'idle' || busy) return;
+          if (!voiceOn || voiceState !== 'idle' || busy) return;
           voiceClient.interrupt();
           voiceState = 'starting'; // повторный клик, пока браузер спрашивает разрешение, второй микрофон не открывает
           soundFx.unlock();
@@ -2119,7 +2139,7 @@
 
         async function loadVoices() {
           // Список голосов — только администратору (/api/voices закрыт токеном); посетителю голос задаёт сервер.
-          if (isEmbed || !adminModeOn()) return;
+          if (!voiceOn || isEmbed || !adminModeOn()) return;
           try {
             const res = await adminFetch('/api/voices');
             const data = await res.json();
@@ -2148,11 +2168,36 @@
         updateSoundIcon();
         applyCopy();
         loadChatState();
-        for (const m of savedMessages) {
-          appendMessage(m.role === 'user' ? 'user' : 'assistant', m.content, m.role === 'user' ? {} : m);
+        function renderSavedMessages() {
+          chatWrap.innerHTML = '';
+          for (const m of savedMessages) {
+            appendMessage(m.role === 'user' ? 'user' : 'assistant', m.content, m.role === 'user' ? {} : m);
+          }
         }
+
+        /** Голос включается флагом сервера; без ответа сервера остаётся текстовый чат. */
+        async function enableVoiceIfAllowed() {
+          try {
+            const res = await fetch('/api/config');
+            const remote = res.ok ? await res.json() : null;
+            if (!remote?.features?.voice) return;
+          } catch {
+            return;
+          }
+          voiceOn = true;
+          autoSpeak = true;
+          document.body.classList.add('voice-on');
+          voiceOrb.setAttribute('role', 'button');
+          voiceOrb.setAttribute('tabindex', '0');
+          voiceOrb.setAttribute('aria-label', getCopy().startVoice);
+          applyCopy();
+          if (!busy) renderSavedMessages();
+          loadVoices();
+        }
+
+        renderSavedMessages();
         refreshStatus();
-        loadVoices();
+        enableVoiceIfAllowed();
       })();
     </script>
   </body>

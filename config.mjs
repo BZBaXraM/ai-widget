@@ -16,8 +16,8 @@ export const DEFAULT_UI_COPY = {
   ru: {
     subtitle: 'Онлайн-консультант',
     welcomeTitle: 'Здравствуйте! Чем помочь?',
-    welcomeText: 'Задайте вопрос текстом или голосом — я найду точный ответ по материалам сайта.',
-    placeholder: 'Задайте вопрос или нажмите на микрофон…',
+    welcomeText: 'Задайте вопрос — я найду точный ответ по материалам сайта.',
+    placeholder: 'Задайте вопрос…',
     sendLabel: 'Отправить',
     stopLabel: 'Остановить',
     clearLabel: 'Новый чат',
@@ -50,8 +50,8 @@ export const DEFAULT_UI_COPY = {
   az: {
     subtitle: 'Onlayn məsləhətçi',
     welcomeTitle: 'Salam! Necə kömək edə bilərəm?',
-    welcomeText: 'Sualınızı yazın və ya səslə soruşun — saytın məlumatları əsasında dəqiq cavab tapım.',
-    placeholder: 'Sualınızı yazın və ya mikrofona basın…',
+    welcomeText: 'Sualınızı yazın — saytın məlumatları əsasında dəqiq cavab tapım.',
+    placeholder: 'Sualınızı yazın…',
     sendLabel: 'Göndər',
     stopLabel: 'Dayandır',
     clearLabel: 'Yeni söhbət',
@@ -84,8 +84,8 @@ export const DEFAULT_UI_COPY = {
   en: {
     subtitle: 'Online assistant',
     welcomeTitle: 'Hello! How can I help?',
-    welcomeText: 'Ask by text or voice — I will find accurate answers directly from this website.',
-    placeholder: 'Type your question or tap the mic…',
+    welcomeText: 'Ask a question — I will find accurate answers directly from this website.',
+    placeholder: 'Type your question…',
     sendLabel: 'Send',
     stopLabel: 'Stop',
     clearLabel: 'New chat',
@@ -118,8 +118,8 @@ export const DEFAULT_UI_COPY = {
   tr: {
     subtitle: 'Çevrimiçi asistan',
     welcomeTitle: 'Merhaba! Nasıl yardımcı olabilirim?',
-    welcomeText: 'Sorunuzu yazın veya sesli sorun — web sitesindeki bilgilere göre net yanıt vereyim.',
-    placeholder: 'Sorunuzu yazın veya mikrofona basın…',
+    welcomeText: 'Sorunuzu yazın — web sitesindeki bilgilere göre net yanıt vereyim.',
+    placeholder: 'Sorunuzu yazın…',
     sendLabel: 'Gönder',
     stopLabel: 'Durdur',
     clearLabel: 'Yeni sohbet',
@@ -309,15 +309,15 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     historyMaxMessages: parsePositiveInt(env.HISTORY_MAX_MESSAGES, 10, { min: 0, max: 50 }),
     maxConversationMessages: parsePositiveInt(env.MAX_CONVERSATION_MESSAGES, 40, { min: 4, max: 5000 }),
     maxMessageChars: parsePositiveInt(env.MAX_MESSAGE_CHARS, 1000, { min: 50, max: 10000 }),
-    ragTopK: parsePositiveInt(env.RAG_TOP_K, 8, { min: 1, max: 20 }),
-    siteDataMaxTokens: parsePositiveInt(env.SITE_DATA_MAX_TOKENS, 4000, { min: 500, max: 20_000 }),
+    ragTopK: parsePositiveInt(env.RAG_TOP_K, 20, { min: 1, max: 40 }),
+    siteDataMaxTokens: parsePositiveInt(env.SITE_DATA_MAX_TOKENS, 5000, { min: 500, max: 20_000 }),
     clientHashSalt: (env.CLIENT_HASH_SALT || 'flazer').trim(),
 
     // Дневные лимиты посетителя и подсети и общий потолок запросов к модели (usage-limits.mjs). 0 — без лимита.
     chatMaxConcurrent: parsePositiveInt(env.CHAT_MAX_CONCURRENT, 1, { min: 0, max: 100 }),
     chatMessagesPerDay: parsePositiveInt(env.CHAT_MESSAGES_PER_DAY, 60, { min: 0, max: 1_000_000 }),
     chatMessagesPerDaySubnet: parsePositiveInt(env.CHAT_MESSAGES_PER_DAY_SUBNET, 600, { min: 0, max: 10_000_000 }),
-    chatTokensPerDay: parsePositiveInt(env.CHAT_TOKENS_PER_DAY, 150_000, { min: 0, max: 1_000_000_000 }),
+    chatTokensPerDay: parsePositiveInt(env.CHAT_TOKENS_PER_DAY, 400_000, { min: 0, max: 1_000_000_000 }),
     conversationsPerDay: parsePositiveInt(env.CONVERSATIONS_PER_DAY, 15, { min: 0, max: 1_000_000 }),
     conversationsPerDaySubnet: parsePositiveInt(env.CONVERSATIONS_PER_DAY_SUBNET, 150, { min: 0, max: 10_000_000 }),
     llmRequestsPerMinute: parsePositiveInt(env.LLM_REQUESTS_PER_MINUTE, 60, { min: 0, max: 100_000 }),
@@ -382,7 +382,8 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     supportedLangs,
     defaultLang,
 
-    voiceEnabled: parseBool(env.VOICE_ENABLED, true),
+    // Голос (разговор, озвучка, распознавание) — этап 2. Выключен, пока VOICE_ENABLED=true не задан явно.
+    voiceEnabled: parseBool(env.VOICE_ENABLED, false),
     soundEnabled: parseBool(env.SOUND_ENABLED, true),
     voiceMaxSeconds: parsePositiveInt(env.VOICE_MAX_SECONDS, 60, { min: 5, max: 180 }),
     // Предел длительности одного голосового разговора ConvAI (минуты тарифицируются)

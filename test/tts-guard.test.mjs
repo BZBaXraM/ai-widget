@@ -57,6 +57,7 @@ describe('POST /api/tts', () => {
         TTS_ALLOWED_VOICE_IDS: 'voice-second',
         DAILY_TTS_CHAR_LIMIT: '3000',
         TTS_TOKEN_SECRET: 'test-tts-secret',
+        VOICE_ENABLED: 'true',
         RATE_LIMIT_TTS_RPM: '100',
         RATE_LIMIT_CHAT_RPM: '100',
       },

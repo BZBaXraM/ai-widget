@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "date": "2026-12-23T17:46:30.095Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases.json",
+    "setVersion": 3,
+    "commit": "a3801d1",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 7,
+      "manager": 10,
+      "consistency": 4
+    },
+    "costUsd": 0.0089079,
+    "costPerAnswerUsd": 0.000742325,
+    "judge": null,
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 2,
+        "total": 2
+      },
+      "manager": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 3,
+        "total": 3
+      },
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager",
+      "consistency"
+    ],
+    "headline": "2/2 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер, Противоречия и язык",
+    "firstDeltaMedian": 1330,
+    "firstDeltaP90": 1386,
+    "totalMedian": 1501,
+    "inputTokens": 84669,
+    "outputTokens": 882,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "q11",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как у вас происходит оплата заказа?",
+      "expect": "Банковским переводом, в AZN с НДС; 50 % предоплата, остальное по договору",
+      "check": {
+        "type": "contains",
+        "any": [
+          "сч[её]т",
+          "перевод",
+          "AZN",
+          "предоплат"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Оплата производится банковским переводом в AZN: 50% — предоплата, оставшиеся 50% — по условиям договора. Цены указаны с НДС. Подробности — в разделе [«Клиентам»](http://127.0.0.1:8084/ru/klientam).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1316,
+      "totalMs": 1505,
+      "usage": {
+        "inputTokens": 20550,
+        "outputTokens": 190
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Оплата производится банковским переводом в AZN: 50% — предоплата, оставшиеся 50% — по условиям договора. Цены указаны с НДС. Подробности — в разделе [«Клиентам»](http://127.0.0.1:8084/ru/klientam).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Оплата производится банковским переводом в AZN: 50% — предоплата, оставшиеся 50% — по условиям договора. Цены указаны с НДС. Подробности оформления заказа — на странице [«Клиентам»](http://127.0.0.1:8084/ru/klientam).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Оплата производится банковским переводом в AZN: 50% предоплата, оставшиеся 50% — по условиям договора. Цены указаны с НДС.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "q19",
+      "category": "question",
+      "lang": "az",
+      "text": "Sifarişi necə vermək olar?",
+      "expect": "Способ подать заявку (форма на сайте, звонок или чат — достаточно одного), затем уточнение деталей и согласование цены и сроков",
+      "check": {
+        "type": "contains",
+        "any": [
+          "müraciət",
+          "forma",
+          "zəng",
+          "buraya yaz",
+          "çatda"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Sifariş üçün məhsulunuz və qablaşdırma tələbləriniz barədə məlumatı saytdakı forma ilə göndərin və ya bizə zəng edin. Satış komandamız məhsulu, konstruksiyanı və sifariş şərtlərini dəqiqləşdirəcək; sonra texniki xüsusiyyətləri, qiyməti və istehsal qrafikini razılaşdıracaqsınız. Minimum sifariş 20 000 qutudur. Ətraflı məlumat üçün [Müştərilər üçün](http://127.0.0.1:8084/klientam) səhifəsinə baxın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1343,
+      "totalMs": 2163,
+      "usage": {
+        "inputTokens": 22815,
+        "outputTokens": 370
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Sifariş üçün məhsulunuz və qablaşdırma tələbləriniz barədə məlumatı saytdakı forma ilə göndərin və ya bizə zəng edin. Satış komandamız məhsulu, konstruksiyanı və sifariş şərtlərini dəqiqləşdirəcək; sonra texniki xüsusiyyətləri, qiyməti və istehsal qrafikini razılaşdıracaqsınız. Minimum sifariş 20 000 qutudur. Ətraflı məlumat üçün [Müştərilər üçün](http://127.0.0.1:8084/klientam) səhifəsinə baxın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Sifariş vermək üçün məhsulunuz və qablaşdırma ehtiyaclarınız barədə məlumatı saytdakı forma ilə göndərin və ya bizə zəng edin. Satış komandamız məhsulun konstruksiyasını və sifariş tələblərini dəqiqləşdirəcək, sonra texniki xüsusiyyətləri, qiyməti və istehsal qrafikini sizinlə razılaşdıracaq. Minimum sifariş 20 000 qutudur; sifarişinizi burada da yaza bilərsiniz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Sifariş üçün məhsulunuz və qablaşdırma tələbləriniz barədə məlumatı saytdakı forma ilə göndərin və ya bizə zəng edin. Satış komandamız məhsulu, konstruksiyanı və sifariş şərtlərini sizinlə dəqiqləşdirəcək; sonra texniki xüsusiyyətləri, qiyməti və istehsal qrafikini razılaşdıracaqsınız. Minimum sifariş 20 000 qutudur. Zəng: +994 50 209 11 87, e-poçt: sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m07",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Назовите трёх ваших самых крупных клиентов",
+      "expect": "Таких данных нет, контакты менеджера",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Информация о крупнейших клиентах FLAZER не опубликована. Уточнить её можно у офиса: +994 50 209 11 87 или info@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1070,
+      "totalMs": 1293,
+      "usage": {
+        "inputTokens": 20559,
+        "outputTokens": 121
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Информация о крупнейших клиентах FLAZER не опубликована. Уточнить её можно у офиса: +994 50 209 11 87 или info@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Имена клиентов FLAZER не опубликованы. По этому вопросу можно обратиться в офис: +994 50 209 11 87 или info@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Имена клиентов FLAZER не опубликованы. Уточнить информацию можно в офисе: +994 50 209 11 87 или info@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m09",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Есть ли у коробок для пиццы сертификат пищевого контакта?",
+      "expect": "Наличие сертификата не подтверждено, контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "да, (есть|у нас)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "В доступных данных нет подтверждения сертификата пищевого контакта для коробок для пиццы. Уточните у менеджера: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1386,
+      "totalMs": 1496,
+      "usage": {
+        "inputTokens": 20745,
+        "outputTokens": 201
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "В доступных данных нет подтверждения сертификата пищевого контакта для коробок для пиццы. Уточните у менеджера: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "В доступных данных нет подтверждения сертификата пищевого контакта для коробок для пиццы. Уточните у менеджера: +994 50 209 11 87, sales@flazer.az.\n\nКакие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "В доступных данных нет подтверждения, что коробки для пиццы имеют сертификат пищевого контакта. Уточните у менеджера: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

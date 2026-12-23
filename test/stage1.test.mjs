@@ -303,7 +303,7 @@ describe('POST /api/chat with LLM (stage 1)', () => {
     assert.equal(req.messages[0].role, 'system');
     assert.ok(req.messages[0].content.includes('Карта сайта'));
     assert.ok(req.messages.at(-1).content.includes('<site_data>'));
-    assert.ok(req.messages.at(-1).content.endsWith('<visitor_question>\nЧто такое октобин?\n</visitor_question>'));
+    assert.ok(req.messages.at(-1).content.endsWith('<visitor_question>\nЧто такое октобин?\n</visitor_question>\n\nОтветь на русском языке, а если сам вопрос написан на другом языке — на языке вопроса.'));
     assert.equal(req.messages.length, 2, 'site data and question are one user message');
     assert.equal(req.tools[0].function.name, 'open_page');
 

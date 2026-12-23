@@ -443,7 +443,7 @@ export function createAssistantApp({
     };
   }
 
-  async function serveStatic(req, res, filePath, contentType) {
+  async function serveStatic(req, res, filePath, contentType, extraHeaders = {}) {
     try {
       const data = await fs.readFile(filePath);
       setCorsHeaders(req, res);
@@ -451,6 +451,7 @@ export function createAssistantApp({
         'Content-Type': contentType,
         'Content-Length': data.length,
         'Cache-Control': 'no-cache',
+        ...extraHeaders,
       });
       res.end(data);
     } catch {
@@ -585,7 +586,11 @@ export function createAssistantApp({
     }
 
     if (req.method === 'GET' && url.pathname === '/') {
-      return serveStatic(req, res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8');
+      // CORS не мешает показать чат в iframe на чужом сайте за наш счёт — это делает frame-ancestors.
+      const frame = cfg.allowedOrigins.includes('*')
+        ? {}
+        : { 'Content-Security-Policy': `frame-ancestors 'self' ${cfg.allowedOrigins.join(' ')}` };
+      return serveStatic(req, res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8', frame);
     }
 
     if (req.method === 'GET' && url.pathname === '/widget.js') {
@@ -710,6 +715,9 @@ export function createAssistantApp({
     }
 
     if (req.method === 'POST' && url.pathname === '/api/session') {
+      if (!cfg.voiceEnabled) {
+        return sendVisitorError(req, res, 403, 'voice_disabled', visitorLang(req, url));
+      }
       const who = visitor(req);
       const rl = limiter.check(`session:${who.key}`, cfg.rateLimitChatRpm);
       if (!rl.allowed) {

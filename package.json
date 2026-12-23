@@ -14,6 +14,7 @@
     "sync-agent": "node scripts/sync-agent.mjs",
     "qa:voices": "node scripts/voice-ab-test.mjs",
     "eval": "node scripts/eval.mjs",
+    "eval:blind-set": "node scripts/gen-blind.mjs",
     "migrate": "node scripts/migrate.mjs",
     "usage": "node scripts/usage.mjs",
     "deploy:test": "ENV_FILE=.env.test docker compose -p flazer-ai-test --env-file .env.test up -d --build",

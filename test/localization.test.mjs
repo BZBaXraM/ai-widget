@@ -32,7 +32,7 @@ describe('Маршруты голоса и заявок отвечают на я
     const cfg = loadConfig({
       baseDir: null,
       skipDotEnv: true,
-      env: { PUBLIC_SITE_URL: 'https://flazer.az', TARGET_SITE_URL: 'https://flazer.az', DEFAULT_LANG: 'ru', RATE_LIMIT_CHAT_RPM: '100', RATE_LIMIT_LEADS_RPM: '100' },
+      env: { PUBLIC_SITE_URL: 'https://flazer.az', TARGET_SITE_URL: 'https://flazer.az', DEFAULT_LANG: 'ru', RATE_LIMIT_CHAT_RPM: '100', RATE_LIMIT_LEADS_RPM: '100', VOICE_ENABLED: 'true' },
     });
     app = createAssistantApp({
       config: cfg,

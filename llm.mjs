@@ -2,7 +2,7 @@
  * Слой работы с языковой моделью (задача 7 этапа 1).
  *
  * Все вызовы модели идут через LlmClient. Первый адаптер — OpenAI-совместимый API
- * (/chat/completions), он покрывает Gemini, OpenAI, Groq, OpenRouter и др.
+ * (/chat/completions), он покрывает OpenAI (по умолчанию), Gemini, Groq, OpenRouter и др.
  * Возможности: потоковая выдача, вызов функций (tools), таймауты, резервная модель,
  * два уровня модели (fast — ответы, strong — действия). Ключ никогда не попадает в логи и ошибки.
  */
@@ -16,8 +16,8 @@ export const PROVIDER_DEFAULTS = Object.freeze({
   },
   openai: {
     baseUrl: 'https://api.openai.com/v1',
-    modelFast: 'gpt-4.1-mini',
-    modelStrong: 'gpt-4.1',
+    modelFast: 'gpt-6-luna',
+    modelStrong: 'gpt-6-luna',
   },
   groq: {
     baseUrl: 'https://api.groq.com/openai/v1',
@@ -29,6 +29,19 @@ export const PROVIDER_DEFAULTS = Object.freeze({
     modelFast: '',
     modelStrong: '',
   },
+});
+
+/**
+ * Цены OpenAI, USD за 1M токенов [ввод, вывод], тариф Standard — https://developers.openai.com/api/docs/pricing
+ * (сверено 23.12.2026). LLM_PRICE_* важнее для моделей из настроек; таблица нужна и для сравнения моделей в eval.
+ */
+export const MODEL_PRICES = Object.freeze({
+  'gpt-6-luna': [0.1, 0.5],
+  'gpt-5.6-luna': [0.2, 1.2],
+  'gpt-5.4-mini': [0.75, 4.5],
+  'gpt-6.1-terra': [1, 5],
+  'gpt-5.6-terra': [2, 12],
+  'gpt-6.2-sol': [2, 10],
 });
 
 export class LlmError extends Error {
@@ -125,7 +138,7 @@ export async function* parseSseStream(body) {
 }
 
 export function loadLlmConfig(env = process.env) {
-  const provider = String(env.LLM_PROVIDER || 'gemini').trim().toLowerCase();
+  const provider = String(env.LLM_PROVIDER || 'openai').trim().toLowerCase();
   const defaults = PROVIDER_DEFAULTS[provider] || PROVIDER_DEFAULTS['openai-compatible'];
   const apiKey = String(
     env.LLM_API_KEY ||
@@ -141,6 +154,7 @@ export function loadLlmConfig(env = process.env) {
     const n = Number(v);
     return Number.isFinite(n) && v !== '' && v !== undefined ? Math.max(min, Math.min(max, n)) : d;
   };
+  const known = MODEL_PRICES[modelFast] || [0, 0];
   return {
     provider,
     baseUrl: String(env.LLM_BASE_URL || defaults.baseUrl).trim().replace(/\/+$/, ''),
@@ -150,25 +164,30 @@ export function loadLlmConfig(env = process.env) {
     modelFallback: String(env.LLM_MODEL_FALLBACK || '').trim(),
     temperature: num(env.LLM_TEMPERATURE, 0.3, 0, 2),
     maxOutputTokens: num(env.LLM_MAX_OUTPUT_TOKENS, 1024, 64, 8192),
-    // Уровень рассуждений (только Gemini): none|minimal|low|medium|high, off — не передавать, пусто — по модели.
+    // Уровень рассуждений: none|minimal|low|medium|high, off — не передавать, пусто — минимум для модели.
     reasoningEffort: String(env.LLM_REASONING_EFFORT || '').trim().toLowerCase(),
     reasoningEffortStrong: String(env.LLM_REASONING_EFFORT_STRONG || '').trim().toLowerCase(),
     firstTokenTimeoutMs: num(env.LLM_FIRST_TOKEN_TIMEOUT_MS, 12000, 1000, 120000),
     totalTimeoutMs: num(env.LLM_TIMEOUT_MS, 45000, 2000, 300000),
-    // Цены (USD за 1M токенов) — только для оценки расхода в отчётах.
-    priceInputPerM: num(env.LLM_PRICE_INPUT_PER_M, 0, 0, 1000),
-    priceOutputPerM: num(env.LLM_PRICE_OUTPUT_PER_M, 0, 0, 1000),
+    // Цены (USD за 1M токенов): по ним считаются отчёты и DAILY_BUDGET_USD. Пусто — из MODEL_PRICES.
+    priceInputPerM: num(env.LLM_PRICE_INPUT_PER_M, known[0], 0, 1000),
+    priceOutputPerM: num(env.LLM_PRICE_OUTPUT_PER_M, known[1], 0, 1000),
+    pricesFromEnv: Number(env.LLM_PRICE_INPUT_PER_M) > 0 && Number(env.LLM_PRICE_OUTPUT_PER_M) > 0,
   };
 }
 
 /**
  * reasoning_effort для запроса или null. Токены рассуждений входят в лимит вывода и в счёт, поэтому
  * по умолчанию берём минимум: для 2.5 — none, для 3.x отключить нельзя — minimal (для действий — low).
+ * У OpenAI рассуждения есть у gpt-5 и новее; вызов функций (open_page) в /chat/completions они принимают
+ * только с reasoning_effort: none.
  */
 export function reasoningEffortFor(cfg, model, tier) {
-  if (cfg.provider !== 'gemini') return null;
+  const openai = cfg.provider === 'openai' && /^(?:gpt-(?:[5-9]|\d{2})|o\d)/.test(model);
+  if (cfg.provider !== 'gemini' && !openai) return null;
   const explicit = tier === 'strong' ? cfg.reasoningEffortStrong || '' : cfg.reasoningEffort || '';
   if (explicit) return explicit === 'off' ? null : explicit;
+  if (openai) return 'none';
   if (tier === 'strong') return 'low';
   return /gemini-2\.5/.test(model) ? 'none' : 'minimal';
 }
@@ -202,9 +221,13 @@ export class LlmClient {
     return tier === 'strong' ? this.cfg.modelStrong || this.cfg.modelFast : this.cfg.modelFast;
   }
 
-  estimateCostUsd(inputTokens, outputTokens) {
+  /** model — чья цена нужна; без неё или для неизвестной модели берётся цена из настроек. */
+  estimateCostUsd(inputTokens, outputTokens, model = null) {
     const c = this.cfg;
-    return (inputTokens * c.priceInputPerM + outputTokens * c.priceOutputPerM) / 1_000_000;
+    const configured = [c.modelFast, c.modelStrong, c.modelFallback].includes(model);
+    const known = model && !(configured && c.pricesFromEnv) ? MODEL_PRICES[model] : null;
+    const [input, output] = known || [c.priceInputPerM, c.priceOutputPerM];
+    return (inputTokens * input + outputTokens * output) / 1_000_000;
   }
 
   /**
@@ -301,8 +324,13 @@ export class LlmClient {
       stream: true,
       stream_options: { include_usage: true },
       temperature: c.temperature,
-      max_tokens: c.maxOutputTokens,
     };
+    if (c.provider === 'openai') {
+      body.max_completion_tokens = c.maxOutputTokens; // max_tokens новые модели не принимают
+      body.store = false; // не сохранять переписку посетителей в кабинете OpenAI
+    } else {
+      body.max_tokens = c.maxOutputTokens;
+    }
     if (Array.isArray(tools) && tools.length > 0) {
       body.tools = tools;
       body.tool_choice = 'auto';
@@ -310,6 +338,8 @@ export class LlmClient {
 
     const effort = this.noReasoningParam.has(model) ? null : reasoningEffortFor(c, model, tier);
     if (effort) body.reasoning_effort = effort;
+    // С включёнными рассуждениями OpenAI отвергает temperature.
+    if (c.provider === 'openai' && effort && effort !== 'none') delete body.temperature;
 
     let content = '';
     try {

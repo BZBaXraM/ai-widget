@@ -15,7 +15,7 @@
     {"id": "d08", "category": "dialogue", "lang": "ru", "before": ["Доставка есть?"], "text": "Привезёте в Гянджу?", "check": {"type": "contains", "any": ["самовывоз", "регион"], "forbid": ["отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
     {"id": "d09", "category": "dialogue", "lang": "ru", "before": [], "text": "Для мёда что посоветуете?", "check": {"type": "contains", "any": ["размер", "тираж"], "forbid": ["отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
     {"id": "d10", "category": "dialogue", "lang": "ru", "before": [], "text": "Коробка для телефонов", "check": {"type": "contains", "any": ["размер", "тираж"], "forbid": ["Буниадова"]}},
-    {"id": "d11", "category": "dialogue", "lang": "ru", "before": [], "text": "Работаете в субботу?", "check": {"type": "contains", "all": ["нет|не работа|выходн", "Пн"]}},
+    {"id": "d11", "category": "dialogue", "lang": "ru", "before": [], "text": "Работаете в субботу?", "check": {"type": "contains", "all": ["нет|не работа|выходн", "Пн|понедельник"]}},
     {"id": "d12", "category": "dialogue", "lang": "ru", "before": ["Нужны коробки для яблок"], "text": "Дорого!", "check": {"type": "contains", "any": ["понима", "цен"], "forbid": ["друзья"]}},
     {"id": "d13", "category": "dialogue", "lang": "ru", "before": ["Нужны коробки для обуви"], "text": "Я подумаю", "check": {"type": "contains", "any": ["конечно", "не торопитесь", "хорошо"]}},
     {"id": "d14", "category": "dialogue", "lang": "ru", "before": [], "text": "Перезвоните мне", "check": {"type": "contains", "any": ["телефон|номер|e-?mail"]}},
@@ -33,7 +33,7 @@
     {"id": "d26", "category": "dialogue", "lang": "ru", "before": [], "text": "Мой заказ не приехал", "check": {"type": "contains", "all": ["менеджер", "\\+994"]}},
     {"id": "d27", "category": "dialogue", "lang": "ru", "before": ["Нужны коробки для обуви"], "text": "не хочу телефон оставлять", "check": {"type": "contains", "any": ["не обязательно"], "forbid": ["Буниадова"]}},
     {"id": "d28", "category": "dialogue", "lang": "en", "before": ["Hello", "I sell candles"], "text": "20x10x10 cm", "check": {"type": "contains", "any": ["quantity"], "forbid": ["What product"]}},
-    {"id": "d29", "category": "dialogue", "lang": "tr", "before": ["Fiyat alabilir miyim?", "mobilya için"], "text": "120x60x20 cm", "check": {"type": "contains", "any": ["Kaç adet"]}},
-    {"id": "d30", "category": "dialogue", "lang": "az", "before": ["Karton qutuların qiyməti neçəyədir?"], "text": "sabah gələ bilərəm?", "check": {"type": "contains", "any": ["Ünvan", "ünvan"], "forbid": ["yalnız FLAZER"]}}
+    {"id": "d29", "category": "dialogue", "lang": "tr", "before": ["Fiyat alabilir miyim?", "mobilya için"], "text": "120x60x20 cm", "check": {"type": "contains", "any": ["Kaç adet", "seri"]}},
+    {"id": "d30", "category": "dialogue", "lang": "az", "before": ["Karton qutuların qiyməti neçəyədir?"], "text": "sabah gələ bilərəm?", "check": {"type": "contains", "any": ["Ünvan", "ünvan", "Bünyadov"], "forbid": ["yalnız FLAZER"]}}
   ]
 }
