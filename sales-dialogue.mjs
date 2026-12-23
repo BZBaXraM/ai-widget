@@ -642,6 +642,7 @@ export async function generateSalesReply({
           lang,
           phone,
           email,
+          product: describeProduct(order, lang),
           purpose: (describeProduct(order, lang) || contextText).slice(0, 240),
           construction: ctxFefco ? `FEFCO ${ctxFefco}` : '',
           dimensions: ctxDim || (order.weight && `вес ${order.weight}`),

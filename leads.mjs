@@ -1,7 +1,7 @@
 /**
  * FLAZER AI — Структурированные карточки заявок (Order Lead Card, раздел 12C ТЗ Sales Manager).
  * Сохраняет заявки в data/leads.json с уникальным номером FLZ-YYYYMMDD-XXXX
- * и опционально отправляет уведомление на LEAD_WEBHOOK_URL.
+ * и опционально отправляет уведомление на LEAD_WEBHOOK_URL и в Telegram.
  */
 
 import fs from 'node:fs/promises';
@@ -9,6 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { normalizePhone, normalizeEmail } from './lead-guard.mjs';
+import { formatLeadMessage, telegramRequest } from './telegram.mjs';
 
 function leadError(message, statusCode, code) {
   const err = new Error(message);
@@ -76,6 +77,7 @@ export function normalizeLeadPayload(raw = {}, trusted = {}) {
     source: cleanStr(trusted.source, 20) || 'api',
     conversationId: cleanStr(trusted.conversationId, 64) || null,
     specification: {
+      product: cleanStr(raw.product, 160),
       purpose: cleanStr(raw.purpose || raw.product, 300),
       construction: cleanStr(raw.construction || raw.boxType || raw.fefcoCode, 200),
       dimensions: cleanStr(raw.dimensions, 160),
@@ -132,6 +134,8 @@ export class LeadStore {
     webhookSecret = '',
     webhookRetryDelaysMs = [2_000, 15_000, 60_000],
     webhookTimeoutMs = 8_000,
+    telegramBotToken = '',
+    telegramChatId = '',
     fetchImpl = fetch,
     fileLimit = LEADS_FILE_LIMIT,
     dedupHours = 24,
@@ -144,6 +148,8 @@ export class LeadStore {
     this.webhookSecret = String(webhookSecret || '');
     this.webhookRetryDelaysMs = webhookRetryDelaysMs;
     this.webhookTimeoutMs = webhookTimeoutMs;
+    this.telegramBotToken = String(telegramBotToken || '').trim();
+    this.telegramChatId = String(telegramChatId || '').trim();
     this.inFlight = new Set();
     this.fetchImpl = fetchImpl;
     this.fileLimit = fileLimit;
@@ -152,6 +158,11 @@ export class LeadStore {
 
   get archivePath() {
     return this.filePath ? this.filePath.replace(/\.json$/i, '') + '-archive.jsonl' : null;
+  }
+
+  /** Настроенные каналы доставки. Имя канала — поле заявки, где хранится статус. */
+  get channels() {
+    return [this.webhookUrl && 'webhook', this.telegramBotToken && this.telegramChatId && 'telegram'].filter(Boolean);
   }
 
   /** Список заявок. Если файл повреждён — ошибка, а не пустой список. */
@@ -189,7 +200,7 @@ export class LeadStore {
       throw leadError('Укажите телефон или email для связи', 400, 'lead_contact_required');
     }
     const lead = normalizeLeadPayload(rawPayload, trusted);
-    if (this.webhookUrl) lead.webhook = { status: 'pending', attempts: 0 };
+    for (const channel of this.channels) lead[channel] = { status: 'pending', attempts: 0 };
     if (!lead.contact.phone && !lead.contact.email) {
       throw leadError(
         'Телефон или email указан в неверном формате (пример: +994 50 123 45 67 или name@company.az)',
@@ -203,7 +214,7 @@ export class LeadStore {
     const saved = await run;
     if (saved.duplicate) return saved;
 
-    if (this.webhookUrl) this.deliverWebhook(lead);
+    for (const channel of this.channels) this.#deliver(channel, lead);
 
     return lead;
   }
@@ -265,18 +276,18 @@ export class LeadStore {
     }
   }
 
-  /** Обновляет статус доставки вебхука у заявки (через ту же очередь записи). */
-  #setWebhookStatus(leadId, webhook) {
+  /** Обновляет статус доставки у заявки (через ту же очередь записи). */
+  #setStatus(leadId, channel, status) {
     const run = this.#queue.then(async () => {
       if (!this.filePath) {
         const l = this.memory.find((x) => x.leadId === leadId);
-        if (l) l.webhook = webhook;
+        if (l) l[channel] = status;
         return;
       }
       const current = await this.#read();
       const l = current.find((x) => x?.leadId === leadId);
       if (!l) return; // уже в архиве — статус не обновляем
-      l.webhook = webhook;
+      l[channel] = status;
       await this.#write(current);
     });
     this.#queue = run.catch(() => {});
@@ -284,26 +295,31 @@ export class LeadStore {
   }
 
   /**
-   * Доставка заявки на LEAD_WEBHOOK_URL (CODE_REVIEW M7).
+   * Доставка заявки на LEAD_WEBHOOK_URL или в Telegram (CODE_REVIEW M7).
    * Успех — только HTTP 2xx. Сбой сети, таймаут, 408/429/5xx — повтор через webhookRetryDelaysMs;
-   * прочие 4xx — без повторов (адрес или формат не принимает заявку). Итог пишется в lead.webhook
+   * прочие 4xx — без повторов (адрес или формат не принимает заявку). Итог пишется в lead.webhook / lead.telegram
    * (pending → delivered / failed) и виден в GET /api/leads; провал — в лог сервера как ошибка.
    * Тело подписывается: X-Flazer-Signature: sha256=HMAC(LEAD_WEBHOOK_SECRET, "<timestamp>.<body>").
    * @returns {Promise<object>} итоговый статус
    */
-  async deliverWebhook(lead) {
-    if (!this.webhookUrl || this.inFlight.has(lead.leadId)) return lead.webhook || null;
-    this.inFlight.add(lead.leadId);
-    const { webhook: _omit, ...payload } = lead;
+  deliverWebhook(lead) {
+    return this.#deliver('webhook', lead);
+  }
+
+  async #deliver(channel, lead) {
+    const flight = `${channel}:${lead.leadId}`;
+    if (!this.channels.includes(channel) || this.inFlight.has(flight)) return lead[channel] || null;
+    this.inFlight.add(flight);
+    const { webhook: _webhook, telegram: _telegram, ...payload } = lead;
     const body = JSON.stringify(payload);
     const maxAttempts = this.webhookRetryDelaysMs.length + 1;
-    let attempts = Number(lead.webhook?.attempts) || 0;
+    let attempts = Number(lead[channel]?.attempts) || 0;
     let status;
     try {
       for (let i = 0; i < maxAttempts; i += 1) {
         if (i > 0) await new Promise((r) => setTimeout(r, this.webhookRetryDelaysMs[i - 1]).unref?.());
         attempts += 1;
-        const result = await this.#postWebhook(lead.leadId, body, attempts);
+        const result = channel === 'telegram' ? await this.#postTelegram(payload) : await this.#postWebhook(lead.leadId, body, attempts);
         const at = new Date().toISOString();
         if (result.ok) {
           status = { status: 'delivered', attempts, deliveredAt: at };
@@ -311,18 +327,18 @@ export class LeadStore {
         }
         status = { status: 'failed', attempts, lastAttemptAt: at, lastError: result.error, retryable: result.retryable };
         if (!result.retryable) break;
-        if (i < maxAttempts - 1) await this.#setWebhookStatus(lead.leadId, { ...status, status: 'pending' }).catch(() => {});
+        if (i < maxAttempts - 1) await this.#setStatus(lead.leadId, channel, { ...status, status: 'pending' }).catch(() => {});
       }
       if (status.status === 'failed') {
-        this.logger.error(`Lead webhook delivery failed (${lead.leadId}) after ${status.attempts} attempt(s): ${status.lastError}`);
+        this.logger.error(`Lead ${channel} delivery failed (${lead.leadId}) after ${status.attempts} attempt(s): ${status.lastError}`);
       }
-      lead.webhook = status;
-      await this.#setWebhookStatus(lead.leadId, status).catch((err) => {
-        this.logger.error(`leads: could not save webhook status for ${lead.leadId}: ${err.message}`);
+      lead[channel] = status;
+      await this.#setStatus(lead.leadId, channel, status).catch((err) => {
+        this.logger.error(`leads: could not save ${channel} status for ${lead.leadId}: ${err.message}`);
       });
       return status;
     } finally {
-      this.inFlight.delete(lead.leadId);
+      this.inFlight.delete(flight);
     }
   }
 
@@ -337,10 +353,21 @@ export class LeadStore {
     if (this.webhookSecret) {
       headers['X-Flazer-Signature'] = `sha256=${crypto.createHmac('sha256', this.webhookSecret).update(`${ts}.${body}`).digest('hex')}`;
     }
+    return this.#post(this.webhookUrl, { method: 'POST', headers, body });
+  }
+
+  async #postTelegram(lead) {
+    const { url, init } = telegramRequest({ token: this.telegramBotToken, chatId: this.telegramChatId, text: formatLeadMessage(lead) });
+    const result = await this.#post(url, init);
+    // Токен — часть адреса: в лог и в заявку он попасть не должен.
+    return result.error ? { ...result, error: result.error.replaceAll(this.telegramBotToken, '***') } : result;
+  }
+
+  async #post(url, init) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.webhookTimeoutMs);
     try {
-      const res = await this.fetchImpl(this.webhookUrl, { method: 'POST', signal: ctrl.signal, headers, body });
+      const res = await this.fetchImpl(url, { ...init, signal: ctrl.signal });
       if (res.ok) return { ok: true };
       return { ok: false, error: `HTTP ${res.status}`, retryable: res.status === 408 || res.status === 429 || res.status >= 500 };
     } catch (err) {
@@ -355,16 +382,19 @@ export class LeadStore {
    * @returns {Promise<number>} сколько заявок поставлено в доставку
    */
   async retryPendingWebhooks({ maxAgeHours = 72 } = {}) {
-    if (!this.webhookUrl) return 0;
+    if (!this.channels.length) return 0;
     const since = Date.now() - maxAgeHours * 3600_000;
     const leads = await this.list();
-    const todo = leads.filter(
-      (l) =>
-        l?.webhook &&
-        Date.parse(l.createdAt) >= since &&
-        (l.webhook.status === 'pending' || (l.webhook.status === 'failed' && l.webhook.retryable))
-    );
-    for (const l of todo) this.deliverWebhook(l);
-    return todo.length;
+    let count = 0;
+    for (const l of leads) {
+      if (!l || Date.parse(l.createdAt) < since) continue;
+      for (const channel of this.channels) {
+        const s = l[channel];
+        if (s?.status !== 'pending' && !(s?.status === 'failed' && s.retryable)) continue;
+        this.#deliver(channel, l);
+        count += 1;
+      }
+    }
+    return count;
   }
 }

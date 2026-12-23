@@ -299,6 +299,8 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     leadWebhookUrl: (env.LEAD_WEBHOOK_URL || '').trim(),
     // Подпись тела вебхука: X-Flazer-Signature: sha256=HMAC(секрет, "<X-Flazer-Timestamp>.<тело>")
     leadWebhookSecret: (env.LEAD_WEBHOOK_SECRET || '').trim(),
+    telegramBotToken: (env.TELEGRAM_BOT_TOKEN || '').trim(),
+    telegramChatId: (env.TELEGRAM_CHAT_ID || '').trim(),
 
     appEnv: String(env.APP_ENV || (env.NODE_ENV === 'production' ? 'production' : 'development')).trim().toLowerCase(),
     databaseUrl: (env.DATABASE_URL || '').trim(),

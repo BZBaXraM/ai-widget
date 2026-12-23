@@ -57,6 +57,10 @@ services:
         sync: false
       - key: LLM_API_KEY # можно оставить пустым: тогда отвечают шаблоны
         sync: false
+      - key: TELEGRAM_BOT_TOKEN # необязательно: заявки в Telegram (DEPLOY_RENDER.md)
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
       - key: LEAD_WEBHOOK_URL # необязательно: куда отправлять заявки (CRM, Make, n8n …)
         sync: false
 

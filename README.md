@@ -333,6 +333,7 @@ curl -s http://127.0.0.1:3030/api/status
 | `ELEVENLABS_STABILITY` | `0.40` | Базовая стабильность голоса (`0.30–0.55`) |
 | `ELEVENLABS_SIMILARITY_BOOST` | `0.80` | Сходство с исходным голосом (`0.70–0.85`) |
 | `ELEVENLABS_STYLE` | `0.30` | Выразительность стиля (`0.15–0.45`) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | — | Уведомления о заявках в Telegram; нужны оба. Номер чата покажет `npm run telegram`, пробное сообщение — `npm run telegram -- --test`. Повторы как у вебхука, статус — `lead.telegram` |
 | `LEAD_WEBHOOK_URL` | — | Опциональный URL вебхука для отправки новых карточек заявок (`FLZ-...`) |
 | `TARGET_SITE_URL` | `http://127.0.0.1:8084` | URL, с которого краулер забирает HTML |
 | `PUBLIC_SITE_URL` | `= TARGET_SITE_URL` | Домен, который подставляется в ссылки ответов |

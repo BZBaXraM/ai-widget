@@ -199,14 +199,17 @@ export function createAssistantApp({
       filePath: leadsPath,
       webhookUrl: cfg.leadWebhookUrl,
       webhookSecret: cfg.leadWebhookSecret,
+      telegramBotToken: cfg.telegramBotToken,
+      telegramChatId: cfg.telegramChatId,
       dedupHours: cfg.leadDedupHours ?? 24,
     });
+  if (Boolean(cfg.telegramBotToken) !== Boolean(cfg.telegramChatId)) console.warn('Telegram is off: set both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID');
   // CODE_REVIEW M7: заявки, доставка которых прервалась перезапуском или временной ошибкой, досылаются.
   Promise.resolve(leads.retryPendingWebhooks?.())
     .then((n) => {
-      if (n) console.log(`Lead webhook: retrying delivery of ${n} lead(s)`);
+      if (n) console.log(`Leads: retrying ${n} notification(s)`);
     })
-    .catch((err) => console.error(`Lead webhook retry scan failed: ${err.message}`));
+    .catch((err) => console.error(`Lead notification retry scan failed: ${err.message}`));
   // CODE_REVIEW H2: заявки только с leadToken от сервера, с лимитами на посетителя и диалог.
   const leadsGuard =
     leadGuard ||

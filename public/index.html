@@ -985,6 +985,7 @@
             speechSpeed: 'Скорость речи',
             speedFailed: 'Не удалось изменить скорость',
             leadTitle: 'Заявка FLAZER',
+            leadProduct: 'Товар',
             leadPhone: 'Тел.',
             leadConstruction: 'Конструкция',
             leadSize: 'Размеры',
@@ -1035,6 +1036,7 @@
             speechSpeed: 'Nitq sürəti',
             speedFailed: 'Sürəti dəyişmək mümkün olmadı',
             leadTitle: 'FLAZER müraciəti',
+            leadProduct: 'Məhsul',
             leadPhone: 'Tel.',
             leadConstruction: 'Konstruksiya',
             leadSize: 'Ölçülər',
@@ -1085,6 +1087,7 @@
             speechSpeed: 'Speech speed',
             speedFailed: 'Could not change the speed',
             leadTitle: 'FLAZER request',
+            leadProduct: 'Product',
             leadPhone: 'Phone',
             leadConstruction: 'Construction',
             leadSize: 'Size',
@@ -1135,6 +1138,7 @@
             speechSpeed: 'Konuşma hızı',
             speedFailed: 'Hız değiştirilemedi',
             leadTitle: 'FLAZER talebi',
+            leadProduct: 'Ürün',
             leadPhone: 'Tel.',
             leadConstruction: 'Yapı',
             leadSize: 'Ölçüler',
@@ -1429,14 +1433,20 @@
             card.className = 'lead-card';
             const spec = leadCard.specification || {};
             const contact = leadCard.contact || {};
+            const copy = getCopy();
+            const row = (items) => {
+              const shown = items.filter(([, value]) => value).map(([label, value]) => `${escapeHtml(label)}: <strong>${escapeHtml(String(value))}</strong>`);
+              return shown.length ? `<div>${shown.join(' · ')}</div>` : '';
+            };
             card.innerHTML = `
               <div class="lead-card-head">
-                <span>${escapeHtml(getCopy().leadTitle)}</span>
+                <span>${escapeHtml(copy.leadTitle)}</span>
                 <span class="lead-id">${escapeHtml(leadCard.leadId)}</span>
               </div>
-              <div>${contact.phone ? `${escapeHtml(getCopy().leadPhone)}: <strong>${escapeHtml(contact.phone)}</strong> · ` : ''}${contact.email ? `E-mail: <strong>${escapeHtml(contact.email)}</strong>` : ''}</div>
-              <div>${spec.construction ? `${escapeHtml(getCopy().leadConstruction)}: <strong>${escapeHtml(spec.construction)}</strong> · ` : ''}${spec.dimensions ? `${escapeHtml(getCopy().leadSize)}: <strong>${escapeHtml(spec.dimensions)}</strong> · ` : ''}${spec.quantity ? `${escapeHtml(getCopy().leadQty)}: <strong>${Number(spec.quantity).toLocaleString('ru-RU')}</strong>` : ''}</div>
-              <div style="color:#5c6570;margin-top:4px;">${escapeHtml(getCopy().leadManager)}: ${escapeHtml(leadCard.managerContacts?.phone || '')} · ${escapeHtml(leadCard.managerContacts?.email || '')}</div>
+              ${row([[copy.leadPhone, contact.phone], ['E-mail', contact.email]])}
+              ${row([[copy.leadProduct, spec.product], [copy.leadConstruction, spec.construction]])}
+              ${row([[copy.leadSize, spec.dimensions], [copy.leadQty, spec.quantity ? Number(spec.quantity).toLocaleString('ru-RU') : '']])}
+              <div style="color:#5c6570;margin-top:4px;">${escapeHtml(copy.leadManager)}: ${[leadCard.managerContacts?.phone, leadCard.managerContacts?.email].filter(Boolean).map(escapeHtml).join(' · ')}</div>
             `;
             wrapper.appendChild(card);
           }
