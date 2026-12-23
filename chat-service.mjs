@@ -355,13 +355,8 @@ export class ChatService {
     const known = new Set(hits.map((h) => h.chunk));
     const rest = (kb?.docStats || []).filter((d) => d.page.lang === lang && !known.has(d.chunk));
     const orderState = getOrderState({ message: text, history, lang });
-    // Кнопки страниц под ответом: только близкие к лучшей; когда посетитель диктует заказ, они лишние.
-    const sources = [];
-    for (const { page, score } of orderState?.dictating ? [] : hits) {
-      const title = page.h1 || page.title;
-      if (score < hits[0].score * 0.6 || sources.some((s) => s.url === page.url || s.title === title)) continue;
-      sources.push({ title, url: page.url, lang: page.lang });
-    }
+    // Кнопки страниц под ответом; когда посетитель диктует заказ, они лишние.
+    const sources = !kb || orderState?.dictating ? [] : kb.sourcesFor(text, lang);
 
     const tier = isNavigationRequest(text) ? 'strong' : 'fast';
     const messages = buildChatMessages({

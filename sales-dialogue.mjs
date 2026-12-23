@@ -575,11 +575,7 @@ export async function generateSalesReply({
 
   // Retrieve relevant pages from crawled site knowledge base
   const ragHits = kb ? kb.retrieve(text, lang, { topK: 4 }) : [];
-  const sources = ragHits.slice(0, 4).map(({ page }) => ({
-    title: page.h1 || page.title,
-    url: page.url,
-    lang: page.lang,
-  }));
+  const sources = kb ? kb.sourcesFor(text, lang) : [];
 
   const quantity = extractQuantity(text);
   const fefco = extractFefco(text);
@@ -1039,6 +1035,9 @@ export async function generateSalesReply({
   if (!leadCard && !orderKind && !talk && ['price', 'tech', 'fefco'].includes(intent) && (scores.price || scores.stock || TECH_RED_RE.test(text)) && !reply.includes(contacts.officePhone)) {
     reply = `${reply} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}`;
   }
+
+  // Заявка оформлена — кнопки страниц под карточкой только отвлекают.
+  if (leadCard) sources.length = 0;
 
   const ttsText = normalizeTextForTts(reply, lang, { modelId: ttsModel, emotion });
 

@@ -153,6 +153,11 @@ function compileCustomRules(rawRules = []) {
   return compiled;
 }
 
+/** Слова, которые есть почти в каждом вопросе и в названиях товаров: по ним страницу для кнопки не выбрать. */
+const GENERIC_WORDS =
+  /(?<!\p{L})(?:короб\p{L}*|гофрокороб\p{L}*|упаков\p{L}*|тара|тары|qutu\p{L}*|qablaşdırma\p{L}*|box(?:es)?|packag\p{L}*|packing|kutu\p{L}*|ambalaj\p{L}*)(?!\p{L})/giu;
+const SOURCE_MIN_SCORE = 16;
+
 export class SiteKnowledgeBase {
   constructor(knowledge, options = {}) {
     this.knowledge = knowledge;
@@ -333,6 +338,20 @@ export class SiteKnowledgeBase {
     }
 
     return picked;
+  }
+
+  /** Кнопки страниц под ответом: только страницы о том, что спросили; ничего близкого нет — без кнопок. */
+  sourcesFor(text, lang, { limit = 3 } = {}) {
+    let query = String(text || '').replace(GENERIC_WORDS, ' ');
+    if (!/fefco/i.test(query)) query = query.replace(/\d+/g, ' ');
+    const sources = [];
+    const hits = this.retrieve(query, lang, { topK: 20, maxPerPage: 6, onlyRelevant: true });
+    for (const { page, score } of hits) {
+      const title = page.h1 || page.title;
+      if (score < SOURCE_MIN_SCORE || score < hits[0].score * 0.6) break;
+      if (!sources.some((s) => s.url === page.url || s.title === title)) sources.push({ title, url: page.url, lang: page.lang });
+    }
+    return sources.slice(0, limit);
   }
 
   /** Страницы на языке посетителя (для карты сайта и open_page). */

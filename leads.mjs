@@ -33,11 +33,10 @@ function parseQuantity(val) {
 }
 
 export function generateLeadId(now = new Date()) {
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(now.getUTCDate()).padStart(2, '0');
+  // Дата в номере — по Баку: ночью по UTC ещё вчера.
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baku', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now).replace(/\D/g, '');
   const rnd = crypto.randomBytes(2).toString('hex').toUpperCase();
-  return `FLZ-${y}${m}${d}-${rnd}`;
+  return `FLZ-${day}-${rnd}`;
 }
 
 /**

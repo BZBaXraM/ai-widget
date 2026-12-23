@@ -379,12 +379,12 @@ export function orderReply({ order, history, lang, text, kind, phone, intro = tr
   return parts.join(' ');
 }
 
-/** Состояние заказа для модели: что уже известно и какой вопрос задать следующим. */
+/** Состояние заказа для модели: что известно и какой вопрос следующий. О малом тираже напоминаем, только когда его назвали. */
 export function orderState({ order, history, lang, text, wantsLead = false }) {
   const t = T[lang] || T.ru;
   if (order.leadDone) return { known: summary(order, lang), next: '', leadDone: true, low: false };
   const next = wantsLead ? { slot: 'phone', text: order.product || order.dimensions || order.weight || order.quantity !== null ? t.phone : t.callback } : nextQuestion(order, history, lang, text);
-  return { known: summary(order, lang), next: next.text, leadDone: false, low: order.quantity !== null && !enough(order) };
+  return { known: summary(order, lang), next: next.text, leadDone: false, low: Boolean(order.fresh.quantity) && !enough(order) };
 }
 
 export const nudge = (lang) => (T[lang] || T.ru).nudge;
