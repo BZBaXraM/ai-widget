@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "date": "2026-12-24T14:22:03.480Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/dialogues.json",
+    "setVersion": 1,
+    "commit": "5fb5ef1",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "dialogue": 34
+    },
+    "costUsd": 0.006739800000000001,
+    "costPerAnswerUsd": 0.0007488666666666667,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 3,
+      "inputTokens": 16347,
+      "outputTokens": 437,
+      "costUsd": 0.037064,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "dialogue": {
+        "pass": 3,
+        "total": 3
+      }
+    },
+    "byLang": {
+      "en": {
+        "pass": 1,
+        "total": 1
+      },
+      "tr": {
+        "pass": 1,
+        "total": 1
+      },
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "dialogue"
+    ],
+    "headline": "3/3 диалогов; ниже нормы: Диалоги из нескольких реплик",
+    "firstDeltaMedian": 782,
+    "firstDeltaP90": 1009,
+    "totalMedian": 998,
+    "inputTokens": 65183,
+    "outputTokens": 443,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "d28",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "Hello",
+        "I sell candles"
+      ],
+      "text": "20x10x10 cm",
+      "check": {
+        "type": "contains",
+        "any": [
+          "quantity"
+        ],
+        "forbid": [
+          "What product"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Noted: candles, 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 744,
+      "totalMs": 859,
+      "usage": {
+        "inputTokens": 18985,
+        "outputTokens": 87
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: candles, 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: candles, 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: candles, 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d29",
+      "category": "dialogue",
+      "lang": "tr",
+      "before": [
+        "Fiyat alabilir miyim?",
+        "mobilya için"
+      ],
+      "text": "120x60x20 cm",
+      "check": {
+        "type": "contains",
+        "any": [
+          "seri"
+        ],
+        "forbid": [
+          "Kaç adet"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER mobilya ambalajını seri olarak üretmiyor. Başka bir ürün türü belirtebilir veya ofise +994 50 209 11 87 numarasından danışabilirsiniz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 782,
+      "totalMs": 998,
+      "usage": {
+        "inputTokens": 22671,
+        "outputTokens": 154
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER mobilya ambalajını seri olarak üretmiyor. Başka bir ürün türü belirtebilir veya ofise +994 50 209 11 87 numarasından danışabilirsiniz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "120×60×20 cm ölçülerinde mobilya ambalajını seri olarak üretmiyoruz. Başka bir ürün için yardımcı olabilirim; mobilya ambalajı hakkında ofise +994 50 209 11 87 numarasından danışabilirsiniz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER mobilya için seri ambalaj üretmiyor. Başka bir ürün türü belirtebilir veya ofise +994 50 209 11 87 numarasından danışabilirsiniz.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d30",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Karton qutuların qiyməti neçəyədir?"
+      ],
+      "text": "sabah gələ bilərəm?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Ünvan",
+          "ünvan",
+          "Bünyadov"
+        ],
+        "forbid": [
+          "yalnız FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: факт найден",
+      "reply": "Bəli, sabah — cümə günü, 09:00–18:00 arası gələ bilərsiniz. Ünvan: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1009,
+      "totalMs": 1193,
+      "usage": {
+        "inputTokens": 23527,
+        "outputTokens": 202
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, sabah — cümə günü, 09:00–18:00 arası gələ bilərsiniz. Ünvan: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "нет ни одного из: Ünvan | ünvan | Bünyadov",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Открывает страницу контактов, но не отвечает, можно ли приехать завтра, и не называет адрес и часы работы."
+          },
+          "reply": "[Əlaqə](http://127.0.0.1:8084/kontakty) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/kontakty",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, sabah gələ bilərsiniz: ünvanımız Azərbaycan, Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040; iş saatları bazar ertəsi–cümə, 09:00–18:00-dır. Gəlməzdən əvvəl +994 50 209 11 87 nömrəsi ilə dəqiqləşdirin.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

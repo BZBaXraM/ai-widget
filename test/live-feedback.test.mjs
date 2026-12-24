@@ -244,6 +244,35 @@ describe('Заявки на почту', () => {
   });
 });
 
+describe('Промахи eval 24.12.2026', () => {
+  it('мебель: серийно не выпускаем, размеры и тираж не спрашиваем', async () => {
+    const r = await talk(service().svc, 'tr', 'mobilya için kutu lazım', '120x60x20 cm');
+    for (const x of r) {
+      assert.match(x.reply, /üretmiyoruz/);
+      assert.doesNotMatch(x.reply, /Kaç adet/);
+    }
+    const { svc, calls } = service({ replies: ['Серийно не выпускаем.'] });
+    await talk(svc, 'ru', 'Нужны коробки для мебели', '120x60x20 см');
+    for (const c of calls) {
+      assert.match(c.messages.at(-1).content, /<order_state>[\s\S]*серийно не выпускает/);
+      assert.doesNotMatch(c.messages.at(-1).content, /Следующий вопрос/);
+    }
+  });
+  it('другой товар после мебели и мебельная фурнитура — обычный заказ', async () => {
+    const a = await talk(service().svc, 'ru', 'Нужны коробки для мебели', 'тогда коробки для мёда', '40x30x20 см');
+    assert.match(a[2].reply, /тираж/);
+    const b = await talk(service().svc, 'ru', 'Нужны коробки для мебельной фурнитуры', '40x30x20 см');
+    assert.match(b[1].reply, /тираж/);
+  });
+  it('имени директора по производству нет: офис не обещает соединить', () => {
+    for (const [lang, q] of [['ru', 'Кто директор по производству?'], ['az', 'İstehsal üzrə direktor kimdir?']]) {
+      const reply = directReply({ message: q, lang });
+      assert.match(reply, /209 11 87/);
+      assert.doesNotMatch(reply, /соединит|əlaqələndir/);
+    }
+  });
+});
+
 it('форма чата перехвачена до загрузки скриптов, а заготовка страницы — без русского текста', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(html.indexOf('window.__earlyChat = early') < html.indexOf('src="/audio-engine.js"'));

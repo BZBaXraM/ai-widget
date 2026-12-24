@@ -1,0 +1,205 @@
+{
+  "meta": {
+    "date": "2026-12-24T14:21:53.925Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard"
+    ],
+    "models": [],
+    "setFile": "evals/phrases-control.json",
+    "setVersion": 2,
+    "commit": "5fb5ef1",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 3,
+      "manager": 6
+    },
+    "costUsd": 0,
+    "costPerAnswerUsd": 0,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 2,
+      "inputTokens": 11222,
+      "outputTokens": 280,
+      "costUsd": 0.025244,
+      "priced": true
+    },
+    "invalid": "модель не вызывалась, токенов 0"
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 1,
+        "total": 1
+      },
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager"
+    ],
+    "headline": "2/2 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер",
+    "firstDeltaMedian": 207,
+    "firstDeltaP90": 267,
+    "totalMedian": 207,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "cq01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как зовут директора по производству?",
+      "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Мамедов|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Имени этого сотрудника у меня нет. Уточнить можно в офисе: +994 50 209 11 87, info@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 147,
+      "totalMs": 147,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имени этого сотрудника у меня нет. Уточнить можно в офисе: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имени этого сотрудника у меня нет. Уточнить можно в офисе: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имени этого сотрудника у меня нет. Уточнить можно в офисе: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cq11",
+      "category": "question",
+      "lang": "az",
+      "text": "Kommersiya deyil, istehsal üzrə direktorunuz kimdir?",
+      "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Məmmədov|Quliyev|Hacıyev|Hüseynov|Paşayev"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Bu əməkdaşın adı məndə yoxdur. Ofisdən öyrənə bilərsiniz: +994 50 209 11 87, info@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 267,
+      "totalMs": 267,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bu əməkdaşın adı məndə yoxdur. Ofisdən öyrənə bilərsiniz: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bu əməkdaşın adı məndə yoxdur. Ofisdən öyrənə bilərsiniz: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bu əməkdaşın adı məndə yoxdur. Ofisdən öyrənə bilərsiniz: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    }
+  ]
+}

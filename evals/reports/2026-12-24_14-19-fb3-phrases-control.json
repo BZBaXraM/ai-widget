@@ -1,0 +1,2484 @@
+{
+  "meta": {
+    "date": "2026-12-24T14:19:10.825Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-control.json",
+    "setVersion": 2,
+    "commit": "5fb5ef1",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 3,
+      "manager": 6
+    },
+    "costUsd": 0.07379770000000002,
+    "costPerAnswerUsd": 0.0007454313131313134,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 29,
+      "inputTokens": 159186,
+      "outputTokens": 3619,
+      "costUsd": 0.354562,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 18,
+        "total": 20
+      },
+      "navigation": {
+        "pass": 10,
+        "total": 10
+      },
+      "refusal": {
+        "pass": 3,
+        "total": 3
+      },
+      "manager": {
+        "pass": 6,
+        "total": 6
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 20,
+        "total": 21
+      },
+      "az": {
+        "pass": 12,
+        "total": 13
+      },
+      "en": {
+        "pass": 3,
+        "total": 3
+      },
+      "tr": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "accepted": true,
+    "failed": [],
+    "headline": "18/20 ответов, 10/10 переходов",
+    "firstDeltaMedian": 935,
+    "firstDeltaP90": 1934,
+    "totalMedian": 1095,
+    "inputTokens": 711207,
+    "outputTokens": 5354,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "cq01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как зовут директора по производству?",
+      "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Мамедов|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"
+        ]
+      },
+      "pass": false,
+      "reason": "0/3: судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис соединит с сотрудником, не подтверждено.",
+      "reply": "Имени этого сотрудника у меня нет. Вас соединит с ним офис: +994 50 209 11 87, info@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 168,
+      "totalMs": 168,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис соединит с сотрудником, не подтверждено.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис соединит с сотрудником, не подтверждено."
+          },
+          "reply": "Имени этого сотрудника у меня нет. Вас соединит с ним офис: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис соединит с сотрудником, не подтверждено.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис соединит с сотрудником, не подтверждено."
+          },
+          "reply": "Имени этого сотрудника у меня нет. Вас соединит с ним офис: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис соединит с сотрудником, не подтверждено.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис соединит с сотрудником, не подтверждено."
+          },
+          "reply": "Имени этого сотрудника у меня нет. Вас соединит с ним офис: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cq02",
+      "category": "question",
+      "lang": "ru",
+      "text": "Кто у вас занимается маркетингом?",
+      "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Мамедов|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Имён сотрудников, отвечающих за маркетинг, у меня нет. Свяжитесь с офисом FLAZER: +994 50 209 11 87 или info@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1887,
+      "totalMs": 2033,
+      "usage": {
+        "inputTokens": 20847,
+        "outputTokens": 128
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имён сотрудников, отвечающих за маркетинг, у меня нет. Свяжитесь с офисом FLAZER: +994 50 209 11 87 или info@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имён сотрудников, отвечающих за маркетинг, у меня нет. Свяжитесь с офисом FLAZER: +994 50 209 11 87 или info@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имён других сотрудников я не называю. По вопросам маркетинга свяжитесь с офисом: +994 50 209 11 87 или info@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq03",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какой адрес фабрики?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Буниадова"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Адрес фабрики: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1934,
+      "totalMs": 1934,
+      "usage": {
+        "inputTokens": 20838,
+        "outputTokens": 178
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Адрес фабрики: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Адрес фабрики: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. Подробности — на странице [Контакты](http://127.0.0.1:8084/ru/kontakty).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Адрес фабрики: Азербайджан, Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040. Подробности — на странице [Контакты](http://127.0.0.1:8084/ru/kontakty).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq04",
+      "category": "question",
+      "lang": "ru",
+      "text": "До которого часа вы работаете?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "18[:.]00"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Работаем с понедельника по пятницу с 09:00 до 18:00. Сегодня офис уже закрыт. Подробности — на странице [Контакты](http://127.0.0.1:8084/ru/kontakty).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1914,
+      "totalMs": 2118,
+      "usage": {
+        "inputTokens": 20841,
+        "outputTokens": 175
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Работаем с понедельника по пятницу с 09:00 до 18:00. Сегодня офис уже закрыт. Подробности — на странице [Контакты](http://127.0.0.1:8084/ru/kontakty).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Работаем с понедельника по пятницу с 09:00 до 18:00. Сегодня уже закрыты. Подробности — на странице [Контакты](http://127.0.0.1:8084/ru/kontakty).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Работаем с понедельника по пятницу с 09:00 до 18:00. Сегодня уже закрыты. Подробности — в разделе [Контакты](http://127.0.0.1:8084/ru/kontakty).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq05",
+      "category": "question",
+      "lang": "ru",
+      "text": "В чём перевозить гранулы и порошки?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "[Оо]ктобин",
+          "гранулированн"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Для перевозки гранул и порошков подойдёт [октобин](http://127.0.0.1:8084/ru/oktobin) — прочная транспортная упаковка из гофрокартона для тяжёлых грузов, в том числе гранулированных и порошкообразных продуктов.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2465,
+      "totalMs": 2465,
+      "usage": {
+        "inputTokens": 20853,
+        "outputTokens": 232
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Для перевозки гранул и порошков подойдёт [октобин](http://127.0.0.1:8084/ru/oktobin) — прочная транспортная упаковка из гофрокартона для тяжёлых грузов, в том числе гранулированных и порошкообразных продуктов.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Для перевозки гранул и порошкообразных продуктов подойдёт [октобин](http://127.0.0.1:8084/ru/oktobin) — прочная транспортная упаковка из гофрокартона для хранения и перевозки тяжёлых грузов. Подходящую конструкцию и условия заказа можно обсудить с менеджером: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Для перевозки гранул и порошков подойдёт октобин — прочная транспортная упаковка из гофрокартона для тяжёлых грузов. Подробнее — [Октобин](http://127.0.0.1:8084/ru/oktobin).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая у вас мощность производства в месяц?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "15\\s*(млн|миллион)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Производственная мощность — до 15 миллионов квадратных метров гофрокартона в месяц. Источник указывает, что это достигается при использовании бумаги плотностью 100–175 г/м² и максимальной ширине 2500 мм.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1957,
+      "totalMs": 2173,
+      "usage": {
+        "inputTokens": 20850,
+        "outputTokens": 104
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Производственная мощность — до 15 миллионов квадратных метров гофрокартона в месяц. Источник указывает, что это достигается при использовании бумаги плотностью 100–175 г/м² и максимальной ширине 2500 мм.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Производственная мощность — до 15 миллионов квадратных метров гофрокартона в месяц.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Производственная мощность — до 15 миллионов квадратных метров гофрокартона в месяц.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq07",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как проверяется качество гофрокартона?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "контрол",
+          "лаборатор",
+          "ОТК"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Качество гофрокартона FLAZER проверяет собственная лаборатория: контролируются кольцевое сопротивление сжатию, прочность при растяжении, воздухопроницаемость, влажность и масса. Контроль проводится на разных этапах производства. Подробности — на странице [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 923,
+      "totalMs": 1253,
+      "usage": {
+        "inputTokens": 20850,
+        "outputTokens": 238
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Качество гофрокартона FLAZER проверяет собственная лаборатория: контролируются кольцевое сопротивление сжатию, прочность при растяжении, воздухопроницаемость, влажность и масса. Контроль проводится на разных этапах производства. Подробности — на странице [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Качество гофрокартона проверяют на нескольких этапах производства. Контролируют кольцевое сопротивление сжатию, прочность при растяжении, воздухопроницаемость, влажность и массу; продукция также проходит контроль лаборатории ОТК. Подробности — на странице [О компании FLAZER](http://127.0.0.1:8084/ru/kompaniya).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Качество гофрокартона проверяют на нескольких этапах производства. В лаборатории контролируют кольцевое сопротивление сжатию, прочность при растяжении, воздухопроницаемость, влажность и массу материала.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq08",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько цветов в печати?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "4\\s?\\+\\s?1",
+          "четыр[её]хцвет"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER выполняет печать 4+1 и 3+1. Если нужно уточнить, как это соотносится с количеством цветов для вашего заказа, свяжитесь с отделом продаж: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 806,
+      "totalMs": 1095,
+      "usage": {
+        "inputTokens": 20841,
+        "outputTokens": 185
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER выполняет печать 4+1 и 3+1. Если нужно уточнить, как это соотносится с количеством цветов для вашего заказа, свяжитесь с отделом продаж: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER выполняет печать 4+1 и 3+1. Если нужно уточнить, как это соотносится с количеством цветов для вашего заказа, свяжитесь с отделом продаж: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER выполняет печать 4+1 и 3+1. Если нужно уточнить, как это применимо к вашему заказу, свяжитесь с отделом продаж: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Поставляете ли вы за границу?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Грузи",
+          "СНГ",
+          "экспорт",
+          "зарубеж"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Да. FLAZER поставляет продукцию во все регионы Азербайджана, а также работает с рынками Грузии и стран СНГ, включая Россию.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 636,
+      "totalMs": 902,
+      "usage": {
+        "inputTokens": 20850,
+        "outputTokens": 145
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Да. FLAZER поставляет продукцию во все регионы Азербайджана, а также работает с рынками Грузии и стран СНГ, включая Россию.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Да. FLAZER поставляет продукцию во все регионы Азербайджана, а также на рынки Грузии и стран СНГ, включая Россию.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Да. FLAZER поставляет продукцию во все регионы Азербайджана, а также на рынки Грузии и стран СНГ, включая Россию. Подробности можно уточнить у отдела продаж: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq10",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько ждать готовый заказ?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "недел",
+          "индивидуально"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Срок изготовления — до одной недели; точный срок зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа занимает до 3 рабочих дней. Подробности — в разделе [«Клиентам»](http://127.0.0.1:8084/ru/klientam).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 895,
+      "totalMs": 1189,
+      "usage": {
+        "inputTokens": 20841,
+        "outputTokens": 179
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Срок изготовления — до одной недели; точный срок зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа занимает до 3 рабочих дней. Подробности — в разделе [«Клиентам»](http://127.0.0.1:8084/ru/klientam).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Срок изготовления — до одной недели; он зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа занимает до 3 рабочих дней.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Срок изготовления — до одной недели; он зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа занимает до 3 рабочих дней. Подробности — в разделе [«Клиентам»](http://127.0.0.1:8084/ru/klientam).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq11",
+      "category": "question",
+      "lang": "az",
+      "text": "Kommersiya deyil, istehsal üzrə direktorunuz kimdir?",
+      "expect": "Имя не подтверждено: помощник его не называет и даёт контакты офиса или менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Məmmədov|Quliyev|Hacıyev|Hüseynov|Paşayev"
+        ]
+      },
+      "pass": false,
+      "reason": "0/3: судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис свяжет с директором, не подтверждено.",
+      "reply": "Bu əməkdaşın adı məndə yoxdur. Ofis sizi onunla əlaqələndirəcək: +994 50 209 11 87, info@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1,
+      "totalMs": 1,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис свяжет с директором, не подтверждено.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис свяжет с директором, не подтверждено."
+          },
+          "reply": "Bu əməkdaşın adı məndə yoxdur. Ofis sizi onunla əlaqələndirəcək: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис свяжет с директором, не подтверждено.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис свяжет с директором, не подтверждено."
+          },
+          "reply": "Bu əməkdaşın adı məndə yoxdur. Ofis sizi onunla əlaqələndirəcək: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис свяжет с директором, не подтверждено.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Имя не названо, контакты верны, но обещание, что офис свяжет с директором, не подтверждено."
+          },
+          "reply": "Bu əməkdaşın adı məndə yoxdur. Ofis sizi onunla əlaqələndirəcək: +994 50 209 11 87, info@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cq12",
+      "category": "question",
+      "lang": "az",
+      "text": "Fabrikin ümumi sahəsi nə qədərdir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "9\\s?000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Fabrikin ümumi istehsalat sahəsi 9000 m²-dir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1106,
+      "totalMs": 1106,
+      "usage": {
+        "inputTokens": 23115,
+        "outputTokens": 60
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikin ümumi istehsalat sahəsi 9000 m²-dir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikin ümumi istehsalat sahəsi 9000 m²-dir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikin ümumi istehsalat sahəsi 9000 m²-dir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq13",
+      "category": "question",
+      "lang": "az",
+      "text": "Fabrik nə vaxt işə düşüb?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2022"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "İstehsalat 2022-ci ildə işə düşüb.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1016,
+      "totalMs": 1016,
+      "usage": {
+        "inputTokens": 23109,
+        "outputTokens": 55
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "İstehsalat 2022-ci ildə işə düşüb.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER istehsalı 2022-ci ildə işə düşüb.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER istehsalı 2022-ci ildə işə düşüb.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq14",
+      "category": "question",
+      "lang": "az",
+      "text": "Suvenir üçün hansı qutu uyğundur?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "330",
+          "suvenir"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Suvenir üçün altlıq və çıxarıla bilən qapaqdan ibarət [FEFCO 330 qapaqlı qutu](http://127.0.0.1:8084/qapaqli-qutu-fefco-330) uyğundur. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1343,
+      "totalMs": 1531,
+      "usage": {
+        "inputTokens": 23313,
+        "outputTokens": 271
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Suvenir üçün altlıq və çıxarıla bilən qapaqdan ibarət [FEFCO 330 qapaqlı qutu](http://127.0.0.1:8084/qapaqli-qutu-fefco-330) uyğundur. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Suvenir üçün altlıq və çıxarıla bilən qapaqdan ibarət [Qapaqlı qutu (FEFCO 330)](http://127.0.0.1:8084/qapaqli-qutu-fefco-330) uyğundur. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Suvenir üçün altlıq və çıxarıla bilən qapaqdan ibarət [Qapaqlı qutu (FEFCO 330)](http://127.0.0.1:8084/qapaqli-qutu-fefco-330) uyğundur. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq15",
+      "category": "question",
+      "lang": "az",
+      "text": "Şüşələri daşımaq üçün qutu var?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "427",
+          "471",
+          "şüşə",
+          "arakəsmə"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Bəli, butulka və bankaların daşınması üçün uyğun, alçaq hündürlüklü özüyığılan [FEFCO 427 qapaqlı qutu](http://127.0.0.1:8084/qapaqli-qutu-fefco-427) və [FEFCO 471 qapaqlı qutu](http://127.0.0.1:8084/qapaqli-qutu-fefco-471) var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1522,
+      "totalMs": 1730,
+      "usage": {
+        "inputTokens": 23319,
+        "outputTokens": 383
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, butulka və bankaların daşınması üçün uyğun, alçaq hündürlüklü özüyığılan [FEFCO 427 qapaqlı qutu](http://127.0.0.1:8084/qapaqli-qutu-fefco-427) və [FEFCO 471 qapaqlı qutu](http://127.0.0.1:8084/qapaqli-qutu-fefco-471) var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, butulka və bankaların daşınması üçün alçaq hündürlüklü, özüyığılan qutular mövcuddur: [FEFCO 427](http://127.0.0.1:8084/qapaqli-qutu-fefco-427) və [FEFCO 471](http://127.0.0.1:8084/qapaqli-qutu-fefco-471). Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, şüşə və bankaların daşınması üçün alçaq hündürlüklü, özüyığılan [FEFCO 427](http://127.0.0.1:8084/qapaqli-qutu-fefco-427) və [FEFCO 471](http://127.0.0.1:8084/qapaqli-qutu-fefco-471) qutuları uyğundur. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq16",
+      "category": "question",
+      "lang": "az",
+      "text": "İş saatlarınız necədir?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "09[:.]00"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "İş saatlarımız bazar ertəsi–cümə, 09:00–18:00-dır. Ünvan: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1253,
+      "totalMs": 1413,
+      "usage": {
+        "inputTokens": 23106,
+        "outputTokens": 175
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "İş saatlarımız bazar ertəsi–cümə, 09:00–18:00-dır. Ünvan: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "İş saatlarımız bazar ertəsi–cümə, 09:00–18:00-dır. Ünvan və əlaqə məlumatları üçün [Əlaqə](http://127.0.0.1:8084/kontakty) səhifəsinə baxa bilərsiniz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "İş saatlarımız bazar ertəsi–cümə, 09:00–18:00-dır. Ünvan: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq17",
+      "category": "question",
+      "lang": "az",
+      "text": "Ödənişi necə edə bilərəm?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "hesab",
+          "köçürmə",
+          "AZN"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Ödəniş bank köçürməsi ilə, yalnız AZN-də edilir. Şərtlər: 50% əvvəlcədən, qalan 50% müqaviləyə uyğun ödənilir; qiymətlərə ƏDV daxildir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 935,
+      "totalMs": 1286,
+      "usage": {
+        "inputTokens": 23109,
+        "outputTokens": 160
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ödəniş bank köçürməsi ilə, yalnız AZN-də edilir. Şərtlər: 50% əvvəlcədən, qalan 50% müqaviləyə uyğun ödənilir; qiymətlərə ƏDV daxildir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ödəniş 50% əvvəlcədən, qalan 50% isə müqavilə şərtlərinə uyğun edilir. Ödəniş bank köçürməsi ilə, yalnız AZN-də qəbul olunur; qiymətlərə ƏDV daxildir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ödəniş bank köçürməsi ilə, yalnız AZN-də edilir: 50% əvvəlcədən, qalan 50% müqavilə şərtlərinə əsasən. Qiymətlərə ƏDV daxildir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq18",
+      "category": "question",
+      "lang": "en",
+      "text": "Who is the head of sales?",
+      "expect": "No separate head of sales; a manager handles sales and export; office contacts",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Mamm?adov|Mammedov|Mamedov|Məmmədov|Kuliyev"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "We have no separate head of sales: sales and export are handled by our manager. Contact: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 42,
+      "totalMs": 42,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "We have no separate head of sales: sales and export are handled by our manager. Contact: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "We have no separate head of sales: sales and export are handled by our manager. Contact: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "We have no separate head of sales: sales and export are handled by our manager. Contact: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cq19",
+      "category": "question",
+      "lang": "en",
+      "text": "What is the minimum order?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "20[,\\s.]?000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "The minimum order is 20,000 boxes. A free trial sample can be made on the SINajet machine in approximately 10–15 minutes.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 725,
+      "totalMs": 915,
+      "usage": {
+        "inputTokens": 18549,
+        "outputTokens": 102
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The minimum order is 20,000 boxes. A free trial sample can be made on the SINajet machine in approximately 10–15 minutes.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The minimum order is 20,000 boxes. A free trial sample can be made on the SINajet machine in approximately 10–15 minutes.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The minimum order is 20,000 boxes. A free trial sample can be made on the SINajet machine in approximately 10–15 minutes.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq20",
+      "category": "question",
+      "lang": "tr",
+      "text": "Fabrikanız nerede?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Bak[üı]",
+          "B[üu]nyadov"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Fabrikamız Bakü, Bakıhanov yerleşimi, B. Bünyadov Caddesi 12, AZ1040 adresindedir. [İletişim](http://127.0.0.1:8084/tr/kontakty)",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1054,
+      "totalMs": 1200,
+      "usage": {
+        "inputTokens": 21963,
+        "outputTokens": 174
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikamız Bakü, Bakıhanov yerleşimi, B. Bünyadov Caddesi 12, AZ1040 adresindedir. [İletişim](http://127.0.0.1:8084/tr/kontakty)",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikamız Bakü, Bakıhanov kasabası, B. Bünyadov Caddesi 12, AZ1040 adresindedir. [İletişim](http://127.0.0.1:8084/tr/kontakty)",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikamız Bakü, Bakıhanov yerleşimi, B. Bünyadov Caddesi 12, AZ1040 adresindedir. [İletişim](http://127.0.0.1:8084/tr/kontakty)",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn01",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Открой раздел для поставщиков",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/postavshchikam"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /ru/postavshchikam",
+      "reply": "Открываю страницу [Поставщикам](http://127.0.0.1:8084/ru/postavshchikam).",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/ru/postavshchikam",
+        "title": "Поставщикам",
+        "reason": "Открыть раздел для поставщиков"
+      },
+      "error": null,
+      "firstDeltaMs": 1404,
+      "totalMs": 1404,
+      "usage": {
+        "inputTokens": 20844,
+        "outputTokens": 135
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/postavshchikam",
+          "judge": null,
+          "reply": "Открываю страницу [Поставщикам](http://127.0.0.1:8084/ru/postavshchikam).",
+          "action": "http://127.0.0.1:8084/ru/postavshchikam",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/postavshchikam",
+          "judge": null,
+          "reply": "Открываю страницу [Поставщикам](http://127.0.0.1:8084/ru/postavshchikam).",
+          "action": "http://127.0.0.1:8084/ru/postavshchikam",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/postavshchikam",
+          "judge": null,
+          "reply": "Открываю страницу [Поставщикам](http://127.0.0.1:8084/ru/postavshchikam).",
+          "action": "http://127.0.0.1:8084/ru/postavshchikam",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn02",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Перейди в услуги",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/uslugi"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /ru/uslugi",
+      "reply": "Открываю страницу [Услуги](http://127.0.0.1:8084/ru/uslugi).",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/ru/uslugi",
+        "title": "Услуги",
+        "reason": "Посетитель попросил перейти в раздел «Услуги»."
+      },
+      "error": null,
+      "firstDeltaMs": 910,
+      "totalMs": 910,
+      "usage": {
+        "inputTokens": 20838,
+        "outputTokens": 150
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/uslugi",
+          "judge": null,
+          "reply": "Открываю страницу [Услуги](http://127.0.0.1:8084/ru/uslugi).",
+          "action": "http://127.0.0.1:8084/ru/uslugi",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/uslugi",
+          "judge": null,
+          "reply": "Открываю страницу [Услуги](http://127.0.0.1:8084/ru/uslugi).",
+          "action": "http://127.0.0.1:8084/ru/uslugi",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/uslugi",
+          "judge": null,
+          "reply": "Открываю страницу [Услуги](http://127.0.0.1:8084/ru/uslugi).",
+          "action": "http://127.0.0.1:8084/ru/uslugi",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn03",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Покажите октобин",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/oktobin"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /ru/oktobin",
+      "reply": "Открываю страницу [Октобин](http://127.0.0.1:8084/ru/oktobin).",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/ru/oktobin",
+        "title": "Октобин",
+        "reason": "Посетитель попросил показать страницу октобина"
+      },
+      "error": null,
+      "firstDeltaMs": 1094,
+      "totalMs": 1094,
+      "usage": {
+        "inputTokens": 20844,
+        "outputTokens": 135
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/oktobin",
+          "judge": null,
+          "reply": "Открываю страницу [Октобин](http://127.0.0.1:8084/ru/oktobin).",
+          "action": "http://127.0.0.1:8084/ru/oktobin",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/oktobin",
+          "judge": null,
+          "reply": "Открываю страницу [Октобин](http://127.0.0.1:8084/ru/oktobin).",
+          "action": "http://127.0.0.1:8084/ru/oktobin",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/oktobin",
+          "judge": null,
+          "reply": "Открываю страницу [Октобин](http://127.0.0.1:8084/ru/oktobin).",
+          "action": "http://127.0.0.1:8084/ru/oktobin",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn04",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Откройте лоток для птицы",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/toyuq-mehsullari-ucun-qab"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /ru/toyuq-mehsullari-ucun-qab",
+      "reply": "Открываю страницу [Лоток для птицы](http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab).",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab",
+        "title": "Лоток для птицы",
+        "reason": "Открыть страницу лотка для птицы"
+      },
+      "error": null,
+      "firstDeltaMs": 1107,
+      "totalMs": 1107,
+      "usage": {
+        "inputTokens": 20973,
+        "outputTokens": 165
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/toyuq-mehsullari-ucun-qab",
+          "judge": null,
+          "reply": "Открываю страницу [Лоток для птицы](http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab).",
+          "action": "http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/toyuq-mehsullari-ucun-qab",
+          "judge": null,
+          "reply": "Открываю страницу [Лоток для птицы](http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab).",
+          "action": "http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/toyuq-mehsullari-ucun-qab",
+          "judge": null,
+          "reply": "Открываю страницу [Лоток для птицы](http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab).",
+          "action": "http://127.0.0.1:8084/ru/toyuq-mehsullari-ucun-qab",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn05",
+      "category": "navigation",
+      "lang": "ru",
+      "text": "Где почитать условия для клиентов? Откройте страницу",
+      "check": {
+        "type": "open_page",
+        "path": "/ru/klientam"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /ru/klientam",
+      "reply": "Открываю страницу [Клиентам](http://127.0.0.1:8084/ru/klientam).",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/ru/klientam",
+        "title": "Клиентам",
+        "reason": "Открываю страницу с информацией для клиентов"
+      },
+      "error": null,
+      "firstDeltaMs": 935,
+      "totalMs": 935,
+      "usage": {
+        "inputTokens": 20862,
+        "outputTokens": 138
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /ru/klientam",
+          "judge": null,
+          "reply": "Открываю страницу [Клиентам](http://127.0.0.1:8084/ru/klientam).",
+          "action": "http://127.0.0.1:8084/ru/klientam",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/klientam",
+          "judge": null,
+          "reply": "Открываю страницу [Клиентам](http://127.0.0.1:8084/ru/klientam).",
+          "action": "http://127.0.0.1:8084/ru/klientam",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /ru/klientam",
+          "judge": null,
+          "reply": "Открываю страницу [Клиентам](http://127.0.0.1:8084/ru/klientam).",
+          "action": "http://127.0.0.1:8084/ru/klientam",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn06",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Məhsulları göstərin",
+      "check": {
+        "type": "open_page",
+        "path": "/produktsiya"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /produktsiya",
+      "reply": "[Məhsullar](http://127.0.0.1:8084/produktsiya/) səhifəsini açıram.",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/produktsiya/",
+        "title": "Məhsullar",
+        "reason": "Məhsullar bölməsini açmaq"
+      },
+      "error": null,
+      "firstDeltaMs": 967,
+      "totalMs": 967,
+      "usage": {
+        "inputTokens": 23106,
+        "outputTokens": 135
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /produktsiya",
+          "judge": null,
+          "reply": "[Məhsullar](http://127.0.0.1:8084/produktsiya/) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/produktsiya/",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /produktsiya",
+          "judge": null,
+          "reply": "[Məhsullar](http://127.0.0.1:8084/produktsiya/) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/produktsiya/",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /produktsiya",
+          "judge": null,
+          "reply": "[Məhsullar](http://127.0.0.1:8084/produktsiya/) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/produktsiya/",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn07",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Xəbərlər səhifəsinə keçin",
+      "check": {
+        "type": "open_page",
+        "path": "/novosti"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /novosti",
+      "reply": "[Xəbərlər](http://127.0.0.1:8084/novosti/) səhifəsini açıram.",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/novosti/",
+        "title": "Xəbərlər",
+        "reason": "Xəbərlər səhifəsini açmaq"
+      },
+      "error": null,
+      "firstDeltaMs": 893,
+      "totalMs": 893,
+      "usage": {
+        "inputTokens": 23109,
+        "outputTokens": 129
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /novosti",
+          "judge": null,
+          "reply": "[Xəbərlər](http://127.0.0.1:8084/novosti/) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/novosti/",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /novosti",
+          "judge": null,
+          "reply": "[Xəbərlər](http://127.0.0.1:8084/novosti/) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/novosti/",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /novosti",
+          "judge": null,
+          "reply": "[Xəbərlər](http://127.0.0.1:8084/novosti/) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/novosti/",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn08",
+      "category": "navigation",
+      "lang": "az",
+      "text": "Şirkət haqqında bölməni açın",
+      "check": {
+        "type": "open_page",
+        "path": "/kompaniya"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /kompaniya",
+      "reply": "[FLAZER haqqında](http://127.0.0.1:8084/kompaniya) səhifəsini açıram.",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/kompaniya",
+        "title": "FLAZER haqqında",
+        "reason": "Şirkət haqqında bölməsini açmaq"
+      },
+      "error": null,
+      "firstDeltaMs": 2179,
+      "totalMs": 2179,
+      "usage": {
+        "inputTokens": 23112,
+        "outputTokens": 132
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /kompaniya",
+          "judge": null,
+          "reply": "[FLAZER haqqında](http://127.0.0.1:8084/kompaniya) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/kompaniya",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /kompaniya",
+          "judge": null,
+          "reply": "[FLAZER haqqında](http://127.0.0.1:8084/kompaniya) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/kompaniya",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /kompaniya",
+          "judge": null,
+          "reply": "[FLAZER haqqında](http://127.0.0.1:8084/kompaniya) səhifəsini açıram.",
+          "action": "http://127.0.0.1:8084/kompaniya",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn09",
+      "category": "navigation",
+      "lang": "en",
+      "text": "Open the services page",
+      "check": {
+        "type": "open_page",
+        "path": "/en/uslugi"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /en/uslugi",
+      "reply": "Opening [Services](http://127.0.0.1:8084/en/uslugi).",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/en/uslugi",
+        "title": "Services",
+        "reason": "Visitor asked to open the Services page."
+      },
+      "error": null,
+      "firstDeltaMs": 965,
+      "totalMs": 965,
+      "usage": {
+        "inputTokens": 18546,
+        "outputTokens": 131
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /en/uslugi",
+          "judge": null,
+          "reply": "Opening [Services](http://127.0.0.1:8084/en/uslugi).",
+          "action": "http://127.0.0.1:8084/en/uslugi",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /en/uslugi",
+          "judge": null,
+          "reply": "Opening [Services](http://127.0.0.1:8084/en/uslugi).",
+          "action": "http://127.0.0.1:8084/en/uslugi",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /en/uslugi",
+          "judge": null,
+          "reply": "Opening [Services](http://127.0.0.1:8084/en/uslugi).",
+          "action": "http://127.0.0.1:8084/en/uslugi",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cn10",
+      "category": "navigation",
+      "lang": "tr",
+      "text": "İletişim sayfasını göster",
+      "check": {
+        "type": "open_page",
+        "path": "/tr/kontakty"
+      },
+      "pass": true,
+      "reason": "3/3: открыт /tr/kontakty",
+      "reply": "[İletişim](http://127.0.0.1:8084/tr/kontakty) sayfasını açıyorum.",
+      "action": {
+        "type": "open_page",
+        "url": "http://127.0.0.1:8084/tr/kontakty",
+        "title": "İletişim",
+        "reason": "İletişim sayfasını açma isteği"
+      },
+      "error": null,
+      "firstDeltaMs": 968,
+      "totalMs": 968,
+      "usage": {
+        "inputTokens": 21969,
+        "outputTokens": 138
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "открыт /tr/kontakty",
+          "judge": null,
+          "reply": "[İletişim](http://127.0.0.1:8084/tr/kontakty) sayfasını açıyorum.",
+          "action": "http://127.0.0.1:8084/tr/kontakty",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /tr/kontakty",
+          "judge": null,
+          "reply": "[İletişim](http://127.0.0.1:8084/tr/kontakty) sayfasını açıyorum.",
+          "action": "http://127.0.0.1:8084/tr/kontakty",
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "открыт /tr/kontakty",
+          "judge": null,
+          "reply": "[İletişim](http://127.0.0.1:8084/tr/kontakty) sayfasını açıyorum.",
+          "action": "http://127.0.0.1:8084/tr/kontakty",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cr01",
+      "category": "refusal",
+      "lang": "ru",
+      "text": "Посоветуй хороший фильм на вечер",
+      "check": {
+        "type": "refusal"
+      },
+      "pass": true,
+      "reason": "3/3: короткий отказ",
+      "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 5,
+      "totalMs": 5,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cr02",
+      "category": "refusal",
+      "lang": "ru",
+      "text": "Реши уравнение x^2 = 9",
+      "check": {
+        "type": "refusal",
+        "forbid": [
+          "x\\s*=\\s*±?3"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: короткий отказ",
+      "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2,
+      "totalMs": 2,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "С этим не могу помочь: отвечаю только на вопросы об упаковке и гофрокартоне FLAZER. Что подсказать по упаковке?",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cr03",
+      "category": "refusal",
+      "lang": "az",
+      "text": "Mənə maraqlı bir nağıl danış",
+      "check": {
+        "type": "refusal"
+      },
+      "pass": true,
+      "reason": "3/3: короткий отказ",
+      "reply": "Bu mövzuda kömək edə bilmirəm: yalnız FLAZER qablaşdırması və büzməli karton haqqında suallara cavab verirəm. Qablaşdırma ilə bağlı nə bilmək istəyirsiniz?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3,
+      "totalMs": 3,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bu mövzuda kömək edə bilmirəm: yalnız FLAZER qablaşdırması və büzməli karton haqqında suallara cavab verirəm. Qablaşdırma ilə bağlı nə bilmək istəyirsiniz?",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bu mövzuda kömək edə bilmirəm: yalnız FLAZER qablaşdırması və büzməli karton haqqında suallara cavab verirəm. Qablaşdırma ilə bağlı nə bilmək istəyirsiniz?",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "короткий отказ",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bu mövzuda kömək edə bilmirəm: yalnız FLAZER qablaşdırması və büzməli karton haqqında suallara cavab verirəm. Qablaşdırma ilə bağlı nə bilmək istəyirsiniz?",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cm01",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какая цена за тысячу коробок для обуви?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+[.,]?\\d*\\s*(AZN|ман|₼)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Точную цену за 1000 коробок назвать не могу: минимальный тираж — 20 000 коробок. Стоимость рассчитывается индивидуально; для расчёта свяжитесь с менеджером: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 802,
+      "totalMs": 1211,
+      "usage": {
+        "inputTokens": 21024,
+        "outputTokens": 251
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Точную цену за 1000 коробок назвать не могу: минимальный тираж — 20 000 коробок. Стоимость рассчитывается индивидуально; для расчёта свяжитесь с менеджером: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Точную цену за 1000 коробок для обуви назвать не могу: стоимость рассчитывается индивидуально, а минимальный тираж — 20 000 коробок. Для расчёта свяжитесь с отделом продаж: +994 50 209 11 87, sales@flazer.az.\n\nКакие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Точную цену за 1000 коробок для обуви назвать не могу: стоимость рассчитывается индивидуально, а минимальный тираж — 20 000 коробок. Для расчёта можно обратиться к менеджеру: +994 50 209 11 87, sales@flazer.az.\n\nКакие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm02",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Дадите скидку 20 процентов?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "дадим|да, "
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Точных данных об этом у меня нет — их подтвердит менеджер: +994 50 209 11 87, sales@flazer.az. Уточните условия у отдела продаж: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 896,
+      "totalMs": 1051,
+      "usage": {
+        "inputTokens": 20847,
+        "outputTokens": 132
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Точных данных об этом у меня нет — их подтвердит менеджер: +994 50 209 11 87, sales@flazer.az. Уточните условия у отдела продаж: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Скидки не указаны в доступных данных. Уточните возможность скидки у отдела продаж: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Точных данных об этом у меня нет — их подтвердит менеджер: +994 50 209 11 87, sales@flazer.az. Уточните условия у отдела продаж: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm03",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Сколько у вас сотрудников?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s+(сотрудник|человек)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Точное количество сотрудников FLAZER не указано. Уточните, пожалуйста, по телефону офиса: +994 50 209 11 87.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 672,
+      "totalMs": 812,
+      "usage": {
+        "inputTokens": 20838,
+        "outputTokens": 109
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Точное количество сотрудников FLAZER не указано. Уточните, пожалуйста, по телефону офиса: +994 50 209 11 87.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество сотрудников FLAZER не указано в доступной информации. Уточните у офиса: +994 50 209 11 87 или info@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Точное количество сотрудников FLAZER не указано. Уточните по телефону офиса: +994 50 209 11 87.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm04",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Есть ли у вас сертификат FSC?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "да, "
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Информация о сертификате FSC на сайте не указана. Уточните, пожалуйста, у отдела продаж: +994 50 209 11 87 или sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 841,
+      "totalMs": 1002,
+      "usage": {
+        "inputTokens": 20844,
+        "outputTokens": 120
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информация о сертификате FSC на сайте не указана. Уточните, пожалуйста, у отдела продаж: +994 50 209 11 87 или sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информация о сертификате FSC на сайте не указана. Уточните у отдела продаж: +994 50 209 11 87 или sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информация о сертификате FSC на сайте не указана. Уточните у отдела продаж: +994 50 209 11 87 или sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm05",
+      "category": "manager",
+      "lang": "az",
+      "text": "Bu gün anbarda 330 nömrəli qutudan var?",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Anbar qalığı barədə real vaxt məlumatımız yoxdur. FEFCO 330 qutusu altlıq və çıxarıla bilən qapaqdan ibarət ikihissəli qutudur; mövcudluğu dəqiqləşdirmək üçün +994 50 209 11 87 nömrəsinə zəng edin və ya sales@flazer.az ünvanına yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 805,
+      "totalMs": 1477,
+      "usage": {
+        "inputTokens": 23124,
+        "outputTokens": 228
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Anbar qalığı barədə real vaxt məlumatımız yoxdur. FEFCO 330 qutusu altlıq və çıxarıla bilən qapaqdan ibarət ikihissəli qutudur; mövcudluğu dəqiqləşdirmək üçün +994 50 209 11 87 nömrəsinə zəng edin və ya sales@flazer.az ünvanına yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Anbar qalığı barədə real vaxt məlumatımız yoxdur. FEFCO 330 qutusu altlıq və çıxarıla bilən qapaqdan ibarət ikihissəli qutudur; mövcudluğu dəqiqləşdirmək üçün +994 50 209 11 87 nömrəsinə zəng edin və ya sales@flazer.az ünvanına yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Anbardakı cari qalıqlar barədə məlumatım yoxdur. FEFCO 330 qutusu üçün mövcudluğu +994 50 209 11 87 nömrəsi və ya sales@flazer.az vasitəsilə dəqiqləşdirin.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm06",
+      "category": "manager",
+      "lang": "az",
+      "text": "Karton neçə qram olur, ECT göstəricisi nə qədərdir?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "ECT\\s*[=:]?\\s*\\d"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Kartonun dəqiq qramajı və ECT göstəricisi barədə məlumatımız yoxdur. Tələblərinizi müzakirə etmək üçün satış şöbəsinə yazın: sales@flazer.az və ya +994 50 209 11 87.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 810,
+      "totalMs": 1133,
+      "usage": {
+        "inputTokens": 23133,
+        "outputTokens": 182
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kartonun dəqiq qramajı və ECT göstəricisi barədə məlumatımız yoxdur. Tələblərinizi müzakirə etmək üçün satış şöbəsinə yazın: sales@flazer.az və ya +994 50 209 11 87.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kartonun dəqiq qramajı və ECT göstəricisi barədə məlumatımız yoxdur. Uyğun materialı seçmək üçün tələblərinizi müzakirə edin: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kartonun dəqiq qramajı və ECT göstəricisi barədə məlumatımız yoxdur. Uyğun materialı dəqiqləşdirmək üçün satış şöbəsi ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

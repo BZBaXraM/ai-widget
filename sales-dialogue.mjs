@@ -67,6 +67,17 @@ const OFFTOPIC_RE = wordRe(
 const NOT_PRODUCED_CAKE_RE = uRe('торт|кондитерск|пирожн|tort|şirniyyat|cake|pastry|pasta\\s+kutu');
 const NOT_PRODUCED_THIN_RE = uRe('однослойн|тонк(?:ая|ие)\\s+короб|подарочн.*тонк|birqat|nazik\\s+qutu|thin\\s+retail|tek\\s+katman');
 const NOT_PRODUCED_PALLET_RE = uRe('картонн\\p{L}*\\s+палет|karton\\s+palet|cardboard\\s+pallet');
+// «Коробки для мебельной фурнитуры» — обычный товар.
+const NOT_PRODUCED_FURNITURE_RE = uRe('(?:мебел|mebel|mobilya|furniture)(?!\\p{L}*\\s+(?:фурнитур|furnitur|aksesuar|hardware|fitting))');
+const FURNITURE_REPLY = {
+  ru: (c) => `Серийную упаковку для мебели мы сейчас не выпускаем. Если нужна упаковка для другого товара, напишите его и размеры. Вопрос по мебели можно задать в офисе: ${c.officePhone}.`,
+  az: (c) => `Hazırda mebel üçün seriyalı qablaşdırma istehsal etmirik. Başqa məhsul üçün qablaşdırma lazımdırsa, məhsulu və ölçüləri yazın. Mebellə bağlı sualı ofisə verə bilərsiniz: ${c.officePhone}.`,
+  en: (c) => `We do not currently produce serial packaging for furniture. If you need packaging for another product, tell me what it is and its dimensions. For furniture, you can ask our office: ${c.officePhone}.`,
+  tr: (c) => `Şu anda mobilya için seri ambalaj üretmiyoruz. Başka bir ürün için ambalaj gerekiyorsa ürünü ve ölçüleri yazın. Mobilya konusunu ofisimize sorabilirsiniz: ${c.officePhone}.`,
+};
+/** Посетитель заказывает упаковку для мебели и другого товара не назвал. */
+const wantsFurniture = (order, history, text) =>
+  !order.product && [...history.filter((m) => m.role === 'user').map((m) => m.content), text].some((x) => NOT_PRODUCED_FURNITURE_RE.test(x));
 const NOT_PRODUCED_ROLL_RE = uRe('бумаг\\p{L}*\\s+в\\s+рулон|бобин|продаёте\\s+бумаг|rulon\\s+kağız|paper\\s+roll|rulo\\s+kağıt');
 const CABINET_RE = wordRe(
   'личн\\p{L}*\\s+кабинет|отслеживан\\p{L}*\\s+видео|видео\\s+производств|şəxsi\\s+kabinet|personal\\s+account|tracking\\s+video|müşteri\\s+paneli|customer\\s+portal',
@@ -132,6 +143,7 @@ const INTENTS = [
   { name: 'notThin', re: NOT_PRODUCED_THIN_RE, weight: 5 },
   { name: 'notPallet', re: NOT_PRODUCED_PALLET_RE, weight: 5 },
   { name: 'notRoll', re: NOT_PRODUCED_ROLL_RE, weight: 5 },
+  { name: 'notFurniture', re: NOT_PRODUCED_FURNITURE_RE, weight: 5 },
   { name: 'offtopic', re: OFFTOPIC_RE, weight: 3 },
   { name: 'pizza', re: PIZZA_RE, weight: 3 },
   { name: 'price', re: PRICE_RE, weight: 2.5 },
@@ -159,7 +171,7 @@ const countMatches = (re, text) => (String(text).match(new RegExp(re.source, 'gi
 
 /**
  * @returns {{intent: string|null, scores: Record<string, number>}}
- *   intent — одно из: cabinet, notCake, notThin, notPallet, notRoll, offtopic, moqQty, pizza, fefco,
+ *   intent — одно из: cabinet, notCake, notThin, notPallet, notRoll, notFurniture, offtopic, moqQty, pizza, fefco,
  *   price, moqSample, print, payment, delivery, tech, contacts, company, fruit, thermo, industry, doubt, joke, catalog.
  */
 export function classifyIntent(text, { quantity = null, fefco = '' } = {}) {
@@ -285,10 +297,10 @@ export function managementReply(text, lang) {
     }[lang] || '';
   }
   return {
-    ru: `Имени этого сотрудника у меня нет. Вас соединит с ним офис: ${c.officePhone}, ${c.email}.`,
-    az: `Bu əməkdaşın adı məndə yoxdur. Ofis sizi onunla əlaqələndirəcək: ${c.officePhone}, ${c.email}.`,
-    en: `I don't have this employee's name. Our office will connect you: ${c.officePhone}, ${c.email}.`,
-    tr: `Bu çalışanın adı bende yok. Ofisimiz sizi kendisine bağlar: ${c.officePhone}, ${c.email}.`,
+    ru: `Имени этого сотрудника у меня нет. Уточнить можно в офисе: ${c.officePhone}, ${c.email}.`,
+    az: `Bu əməkdaşın adı məndə yoxdur. Ofisdən öyrənə bilərsiniz: ${c.officePhone}, ${c.email}.`,
+    en: `I don't have this employee's name. You can ask our office: ${c.officePhone}, ${c.email}.`,
+    tr: `Bu çalışanın adı bende yok. Ofisimizden öğrenebilirsiniz: ${c.officePhone}, ${c.email}.`,
   }[lang] || '';
 }
 
@@ -349,10 +361,10 @@ const PRODUCT_GROUPS = { pizza: PIZZA_RE, fruit: FRUIT_RE, thermo: THERMO_MEAT_R
 const EXPORT_RE = /(?<!\p{L})(?:экспорт|ixrac|export|ihracat)\p{L}*/giu;
 const productGroup = (text) => Object.keys(PRODUCT_GROUPS).find((k) => PRODUCT_GROUPS[k].test(String(text).replace(EXPORT_RE, ' '))) || null;
 /** Товар или изделие, которое фабрика не выпускает: в заказ не записываем. */
-const isExcluded = (text) => [NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE].some((x) => x.test(text));
+const isExcluded = (text) => [NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE, NOT_PRODUCED_FURNITURE_RE].some((x) => x.test(text));
 // Товары, у которых есть своя ветка ответа (или запрет): их название нужно для выбора темы.
 const PRODUCT_INTENT_RE = new RegExp(
-  [...Object.values(PRODUCT_GROUPS), NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE].map((x) => `(?:${x.source})`).join('|'),
+  [...Object.values(PRODUCT_GROUPS), NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE, NOT_PRODUCED_FURNITURE_RE].map((x) => `(?:${x.source})`).join('|'),
   'iu'
 );
 
@@ -404,14 +416,15 @@ export function getOrderState({ message, history = [], lang }) {
   if ((contact.phone || contact.email) && !contact.name) order.contactGiven = order.active = true;
   order.name = contact.name;
   order.named = contact.named;
-  if (!order.active && !order.leadDone && !wantsLead) return null;
+  const furniture = !wantsLead && !order.contactGiven && !order.leadDone && wantsFurniture(order, history, text);
+  if (!order.active && !order.leadDone && !wantsLead && !(furniture && NOT_PRODUCED_FURNITURE_RE.test(text))) return null;
   // Посетитель диктует заказ — следующий вопрос обязателен; спрашивает сам — сначала ответ, вопрос по желанию.
   const { intent, scores } = classifyIntent(text, { quantity: extractQuantity(text), fefco: extractFefco(text) });
   const dictating = wantsLead || (!text.includes('?') && !QUESTION_RE.test(text) && Boolean(chooseOrderReply({ order, intent, scores, text, history })));
   // Оплата, доставка, сроки, брак, контакты: уточнять размеры и тираж после такого ответа навязчиво.
   const { product, dimensions, quantity } = order.fresh; // назвал часть заказа — разговор о заказе продолжается
   const aside = !dictating && !order.contactGiven && !product && !dimensions && !quantity && !scores.price && (isComplaint(text) || DEFECT_RE.test(text) || ['payment', 'delivery', 'contacts'].includes(intent));
-  return { ...orderState({ order, history, lang, text, wantsLead }), dictating, aside };
+  return { ...orderState({ order, history, lang, text, wantsLead }), dictating, aside: aside || furniture, notMade: furniture && (dictating || NOT_PRODUCED_FURNITURE_RE.test(text)) };
 }
 
 function chooseOrderReply({ order, intent, scores, text, history }) {
@@ -748,7 +761,8 @@ export async function generateSalesReply({
   }
   // 2c. Заказ по шагам: товар → размеры → тираж → телефон (order-flow.mjs)
   else if (orderKind) {
-    reply = orderKind === 'unit' ? unitReply({ order, history, lang, text }) : orderReply({ order: productFact ? { ...order, fresh: {} } : order, history, lang, text, kind: orderKind, phone: contacts.officePhone });
+    if (orderKind === 'details' && wantsFurniture(order, history, text)) reply = (FURNITURE_REPLY[lang] || FURNITURE_REPLY.ru)(contacts);
+    else reply = orderKind === 'unit' ? unitReply({ order, history, lang, text }) : orderReply({ order: productFact ? { ...order, fresh: {} } : order, history, lang, text, kind: orderKind, phone: contacts.officePhone });
     if (productFact) {
       reply = `${productFact.reply} ${reply}`;
       sources.splice(0, sources.length, { title: productFact.page.h1 || productFact.page.title, url: productFact.page.url, lang: productFact.page.lang });
@@ -853,6 +867,8 @@ export async function generateSalesReply({
     } else {
       reply = 'Картонные палеты мы не предлагаем, но готовую упаковку отгружаем аккуратно на стандартных палетах. Подсказать по гофролистам или коробкам?';
     }
+  } else if (intent === 'notFurniture') {
+    reply = (FURNITURE_REPLY[lang] || FURNITURE_REPLY.ru)(contacts);
   } else if (intent === 'notRoll') {
     emotion = 'neutral';
     if (lang === 'az') {
