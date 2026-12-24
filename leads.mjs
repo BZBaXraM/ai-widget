@@ -1,7 +1,7 @@
 /**
  * FLAZER AI — Структурированные карточки заявок (Order Lead Card, раздел 12C ТЗ Sales Manager).
  * Сохраняет заявки в data/leads.json с уникальным номером FLZ-YYYYMMDD-XXXX
- * и опционально отправляет уведомление на LEAD_WEBHOOK_URL и в Telegram.
+ * и опционально отправляет уведомление на LEAD_WEBHOOK_URL, в Telegram и на почту (Resend).
  */
 
 import fs from 'node:fs/promises';
@@ -9,6 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { normalizePhone, normalizeEmail } from './lead-guard.mjs';
+import { emailRequest } from './email.mjs';
 import { formatLeadMessage, telegramRequest } from './telegram.mjs';
 
 function leadError(message, statusCode, code) {
@@ -135,6 +136,7 @@ export class LeadStore {
     webhookTimeoutMs = 8_000,
     telegramBotToken = '',
     telegramChatId = '',
+    email = null,
     fetchImpl = fetch,
     fileLimit = LEADS_FILE_LIMIT,
     dedupHours = 24,
@@ -149,6 +151,8 @@ export class LeadStore {
     this.webhookTimeoutMs = webhookTimeoutMs;
     this.telegramBotToken = String(telegramBotToken || '').trim();
     this.telegramChatId = String(telegramChatId || '').trim();
+    // { apiKey, from, to: [адреса], prefix } — письма через Resend
+    this.email = email?.apiKey && email.from && email.to?.length ? email : null;
     this.inFlight = new Set();
     this.fetchImpl = fetchImpl;
     this.fileLimit = fileLimit;
@@ -161,7 +165,7 @@ export class LeadStore {
 
   /** Настроенные каналы доставки. Имя канала — поле заявки, где хранится статус. */
   get channels() {
-    return [this.webhookUrl && 'webhook', this.telegramBotToken && this.telegramChatId && 'telegram'].filter(Boolean);
+    return [this.webhookUrl && 'webhook', this.telegramBotToken && this.telegramChatId && 'telegram', this.email && 'email'].filter(Boolean);
   }
 
   /** Список заявок. Если файл повреждён — ошибка, а не пустой список. */
@@ -294,9 +298,9 @@ export class LeadStore {
   }
 
   /**
-   * Доставка заявки на LEAD_WEBHOOK_URL или в Telegram (CODE_REVIEW M7).
+   * Доставка заявки на LEAD_WEBHOOK_URL, в Telegram или на почту (CODE_REVIEW M7).
    * Успех — только HTTP 2xx. Сбой сети, таймаут, 408/429/5xx — повтор через webhookRetryDelaysMs;
-   * прочие 4xx — без повторов (адрес или формат не принимает заявку). Итог пишется в lead.webhook / lead.telegram
+   * прочие 4xx — без повторов (адрес или формат не принимает заявку). Итог пишется в lead.webhook / lead.telegram / lead.email
    * (pending → delivered / failed) и виден в GET /api/leads; провал — в лог сервера как ошибка.
    * Тело подписывается: X-Flazer-Signature: sha256=HMAC(LEAD_WEBHOOK_SECRET, "<timestamp>.<body>").
    * @returns {Promise<object>} итоговый статус
@@ -309,7 +313,7 @@ export class LeadStore {
     const flight = `${channel}:${lead.leadId}`;
     if (!this.channels.includes(channel) || this.inFlight.has(flight)) return lead[channel] || null;
     this.inFlight.add(flight);
-    const { webhook: _webhook, telegram: _telegram, ...payload } = lead;
+    const { webhook: _webhook, telegram: _telegram, email: _email, ...payload } = lead;
     const body = JSON.stringify(payload);
     const maxAttempts = this.webhookRetryDelaysMs.length + 1;
     let attempts = Number(lead[channel]?.attempts) || 0;
@@ -318,7 +322,8 @@ export class LeadStore {
       for (let i = 0; i < maxAttempts; i += 1) {
         if (i > 0) await new Promise((r) => setTimeout(r, this.webhookRetryDelaysMs[i - 1]).unref?.());
         attempts += 1;
-        const result = channel === 'telegram' ? await this.#postTelegram(payload) : await this.#postWebhook(lead.leadId, body, attempts);
+        const result =
+          channel === 'telegram' ? await this.#postTelegram(payload) : channel === 'email' ? await this.#postEmail(payload) : await this.#postWebhook(lead.leadId, body, attempts);
         const at = new Date().toISOString();
         if (result.ok) {
           status = { status: 'delivered', attempts, deliveredAt: at };
@@ -360,6 +365,12 @@ export class LeadStore {
     const result = await this.#post(url, init);
     // Токен — часть адреса: в лог и в заявку он попасть не должен.
     return result.error ? { ...result, error: result.error.replaceAll(this.telegramBotToken, '***') } : result;
+  }
+
+  async #postEmail(lead) {
+    const { url, init } = emailRequest({ ...this.email, lead });
+    const result = await this.#post(url, init);
+    return result.error ? { ...result, error: result.error.replaceAll(this.email.apiKey, '***') } : result;
   }
 
   async #post(url, init) {

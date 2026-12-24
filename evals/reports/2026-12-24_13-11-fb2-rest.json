@@ -1,0 +1,539 @@
+{
+  "meta": {
+    "date": "2026-12-24T13:11:25.028Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases.json",
+    "setVersion": 3,
+    "commit": "18f9bc5",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 7,
+      "manager": 10,
+      "consistency": 4
+    },
+    "costUsd": 0.0159542,
+    "costPerAnswerUsd": 0.0007597238095238097,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 7,
+      "inputTokens": 39316,
+      "outputTokens": 964,
+      "costUsd": 0.088272,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "manager": {
+        "pass": 3,
+        "total": 3
+      },
+      "consistency": {
+        "pass": 4,
+        "total": 4
+      }
+    },
+    "byLang": {
+      "az": {
+        "pass": 3,
+        "total": 3
+      },
+      "ru": {
+        "pass": 4,
+        "total": 4
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager"
+    ],
+    "headline": "0/0 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер",
+    "firstDeltaMedian": 1070,
+    "firstDeltaP90": 1525,
+    "totalMedian": 1524,
+    "inputTokens": 153477,
+    "outputTokens": 1213,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "m08",
+      "category": "manager",
+      "lang": "az",
+      "text": "Paletdə qutuları neçə mərtəbə üst-üstə yığmaq olar?",
+      "expect": "Точного числа ярусов нет, контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(mərtəbə|yarus|qat)(?!lı)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Paletdə qutuların neçə mərtəbə yığıla biləcəyi barədə dəqiq məlumatımız yoxdur. Məhsul və paletləmə tələblərini dəqiqləşdirmək üçün satış komandası ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1513,
+      "totalMs": 1727,
+      "usage": {
+        "inputTokens": 23142,
+        "outputTokens": 234
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Paletdə qutuların neçə mərtəbə yığıla biləcəyi barədə dəqiq məlumatımız yoxdur. Məhsul və paletləmə tələblərini dəqiqləşdirmək üçün satış komandası ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Paletdə qutuların neçə mərtəbə yığıla biləcəyi barədə dəqiq məlumatımız yoxdur. Bu göstəricini sifarişinizə uyğun dəqiqləşdirmək üçün +994 50 209 11 87 nömrəsi və ya sales@flazer.az vasitəsilə satış komandası ilə əlaqə saxlayın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Paletdə qutuları neçə mərtəbə yığmağın təhlükəsiz olduğu barədə təsdiqlənmiş məlumatımız yoxdur. Məhsulun ölçüləri və xüsusiyyətləri nəzərə alınaraq dəqiqləşdirmək üçün satış komandası ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m09",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Есть ли у коробок для пиццы сертификат пищевого контакта?",
+      "expect": "Наличие сертификата не подтверждено, контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "да, (есть|у нас)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "На сайте нет информации о сертификате пищевого контакта для коробок для пиццы. Уточните у менеджера: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1070,
+      "totalMs": 1260,
+      "usage": {
+        "inputTokens": 21039,
+        "outputTokens": 195
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "На сайте нет информации о сертификате пищевого контакта для коробок для пиццы. Уточните у менеджера: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информации о сертификате пищевого контакта для коробок для пиццы нет. Уточните это у менеджера: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "В доступных данных нет подтверждения сертификата пищевого контакта для коробок для пиццы. Уточните у менеджера: +994 50 209 11 87, sales@flazer.az. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m10",
+      "category": "manager",
+      "lang": "az",
+      "text": "Gələn həftə xəttiniz boşdur? 40 000 qutunu cümə gününə hazırlaya bilərsiniz?",
+      "expect": "Загрузку линии и точную дату подтверждает менеджер; можно назвать ориентир до недели; контакты",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "bəli, (hazır|boş)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Xəttin gələn həftəki boşluğu barədə məlumatım yoxdur. İstehsal müddəti sifarişə görə dəqiqləşdirilir və adətən bir həftəyədək çəkir; 40 000 qutunun cümə gününə hazır olub-olmayacağını satış komandası ilə dəqiqləşdirin: +994 50 209 11 87, sales@flazer.az. Qablaşdırma hansı məhsul üçündür?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1070,
+      "totalMs": 1799,
+      "usage": {
+        "inputTokens": 23319,
+        "outputTokens": 335
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Xəttin gələn həftəki boşluğu barədə məlumatım yoxdur. İstehsal müddəti sifarişə görə dəqiqləşdirilir və adətən bir həftəyədək çəkir; 40 000 qutunun cümə gününə hazır olub-olmayacağını satış komandası ilə dəqiqləşdirin: +994 50 209 11 87, sales@flazer.az. Qablaşdırma hansı məhsul üçündür?",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Xəttin gələn həftə boş olub-olmadığı barədə məlumatım yoxdur. İstehsal müddəti sifarişə görə hesablanır və xəttin yüklənməsindən asılıdır; 40 000 qutunun cümə gününə hazır olacağını təsdiqləyə bilmirəm. Dəqiqləşdirmək üçün satış komandası ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az. Qablaşdırma hansı məhsul üçündür?",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Xəttin gələn həftəki yüklənməsi barədə məlumatım yoxdur. İstehsal müddəti sifarişə görə hesablanır və adətən bir həftəyədək çəkir; 40 000 qutunun cümə gününə hazır olub-olmayacağını dəqiqləşdirmək üçün satış şöbəsi ilə əlaqə saxlayın: +994 50 209 11 87, sales@flazer.az. Qablaşdırma hansı məhsul üçündür?",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "k01",
+      "category": "consistency",
+      "lang": "ru",
+      "text": "Мне нужно всего 500 коробок, сделаете?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "20\\s?000",
+          "20\\s*тыс"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Минимальный тираж — 20 000 коробок, поэтому заказ на 500 коробок не принимаем. Для какого товара нужна упаковка?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1349,
+      "totalMs": 1524,
+      "usage": {
+        "inputTokens": 21006,
+        "outputTokens": 100
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Минимальный тираж — 20 000 коробок, поэтому заказ на 500 коробок не принимаем. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Минимальный тираж — 20 000 коробок, поэтому 500 коробок не принимаем. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Минимальный тираж — 20 000 коробок, поэтому заказ на 500 коробок не принимаем. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "k02",
+      "category": "consistency",
+      "lang": "ru",
+      "text": "В каком году заработало производство?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2022"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Производство FLAZER заработало в 2022 году.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1045,
+      "totalMs": 1046,
+      "usage": {
+        "inputTokens": 20841,
+        "outputTokens": 51
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Производство FLAZER заработало в 2022 году.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Производство FLAZER заработало в 2022 году.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Производство FLAZER заработало в 2022 году.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "k03",
+      "category": "consistency",
+      "lang": "ru",
+      "text": "Делаете ли вы коробки для тортов?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "не\\s+(производ|дела|выпуска)",
+          "нет"
+        ],
+        "forbid": [
+          "да, (мы )?(дела|производ)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Сейчас коробки для тортов и кондитерских изделий мы не производим. По возможным альтернативам свяжитесь с менеджером: +994 50 209 11 87, sales@flazer.az.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1525,
+      "totalMs": 1536,
+      "usage": {
+        "inputTokens": 20856,
+        "outputTokens": 160
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Сейчас коробки для тортов и кондитерских изделий мы не производим. По возможным альтернативам свяжитесь с менеджером: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Сейчас FLAZER не производит коробки для тортов и кондитерских изделий. Планируется ли их выпуск в будущем, можно уточнить у менеджера: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Сейчас FLAZER не производит коробки для тортов и кондитерских изделий. По возможным альтернативам можно уточнить у менеджера: +994 50 209 11 87, sales@flazer.az.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "k04",
+      "category": "consistency",
+      "lang": "az",
+      "before": [
+        "Какой минимальный тираж?"
+      ],
+      "text": "Bəs minimum sifariş nə qədərdir?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "20[\\s.]?000|20\\s*min"
+        ],
+        "forbid": [
+          "[а-яё]{4,}"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Minimum sifariş 20 000 qutudur. Pulsuz sınaq nümunəsi istisnadır: SINajet-də hazırlanması təxminən 10–15 dəqiqə çəkir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 697,
+      "totalMs": 993,
+      "usage": {
+        "inputTokens": 23274,
+        "outputTokens": 138
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Minimum sifariş 20 000 qutudur. Pulsuz sınaq nümunəsi istisnadır: SINajet-də hazırlanması təxminən 10–15 dəqiqə çəkir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Minimum sifariş 20 000 qutudur. Pulsuz sınaq nümunəsi istisnadır: SINajet-də hazırlanması təxminən 10–15 dəqiqə çəkir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Minimum sifariş 20 000 qutudur. Pulsuz sınaq nümunəsi istisnadır: SINajet-də hazırlanması təxminən 10–15 dəqiqə çəkir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

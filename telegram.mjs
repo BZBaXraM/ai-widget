@@ -25,6 +25,7 @@ export function formatLeadMessage(lead) {
     row('Печать', s.printing),
     row('Желаемый срок', s.desiredDeadline),
     ...(lead.warnings || []).map((w) => `⚠️ ${w}`),
+    row('Уточнить', (lead.openQuestions || []).join('; ')),
     '',
     `Язык клиента: ${LANG[lead.lang] || lead.lang}. Время: ${when} (Баку)`,
   ]

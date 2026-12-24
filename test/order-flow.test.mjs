@@ -52,7 +52,9 @@ describe('order-flow: что назвал посетитель', () => {
 
 describe('Диалог: заказ собирается по шагам', () => {
   test('товар, размеры, тираж из разных реплик попадают в поля заявки', async () => {
-    const r = await talk(service(), 'ru', 'Нужны коробки для яблок', '40х30х20', '25 000 штук', 'да', 'какой адрес?', 'спасибо', '+994 50 111 22 33');
+    const r = await talk(service(), 'ru', 'Нужны коробки для яблок', '40х30х20', '25 000 штук', 'да', 'какой адрес?', 'спасибо', '+994 50 111 22 33', 'Анар');
+    assert.equal(r.at(-2).leadCard, null);
+    assert.match(r.at(-2).reply, /ваше имя/);
     assert.match(r[1].reply, /тираж/);
     assert.match(r[2].reply, /яблок.*40×30×20.*25 000/);
     assert.match(r[3].reply, /телефон/);
@@ -102,12 +104,13 @@ test('Заявка из чата доходит до вебхука после �
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   t.after(() => srv.close());
   const leads = new LeadStore({ filePath: null, webhookUrl: `http://127.0.0.1:${srv.address().port}/`, webhookRetryDelaysMs: [20, 20], logger: { error() {}, warn() {}, log() {} } });
-  const r = await talk(service(leads), 'ru', 'Нужны коробки для игрушек', '30х20х10 см', '40000', '+994 50 111 22 33');
+  const r = await talk(service(leads), 'ru', 'Нужны коробки для игрушек', '30х20х10 см', '40000', 'Анар, +994 50 111 22 33');
   for (let i = 0; i < 100 && !got.length; i++) await new Promise((x) => setTimeout(x, 20));
   assert.equal(calls, 2);
   assert.equal(got.length, 1);
   const lead = got[0].lead || got[0];
   assert.equal(lead.leadId, r.at(-1).leadCard.leadId);
   assert.equal(lead.contact.phone, '+994501112233');
+  assert.equal(lead.contact.name, 'Анар');
   assert.deepEqual([lead.specification.purpose, lead.specification.dimensions, lead.specification.quantity], ['коробки для игрушек', '30×20×10 см', 40000]);
 });

@@ -110,7 +110,7 @@ describe('Текущее сообщение не дублируется (CODE_RE
       (await fetch(`${base}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
     try {
       const a = await chat({ message: 'Нужны коробки для яблок', lang: 'ru' });
-      const msg = 'Мой телефон +994 50 333 44 55';
+      const msg = 'Анар, мой телефон +994 50 333 44 55';
       const b = await chat({ message: msg, lang: 'ru', conversation_id: a.conversationId, history: [{ role: 'user', content: msg }] });
       const occurrences = b.leadCard.transcript.filter((m) => m.content === msg).length;
       assert.equal(occurrences, 1);

@@ -14,6 +14,7 @@
  * Печатает итог («17/20 ответов, 9/10 переходов») и сохраняет протокол в evals/reports/<дата>.md (+ .json).
  * --model и --engine применяются сервером только для администратора: ADMIN_TOKEN из .env или запуск с 127.0.0.1 вне production.
  */
+import { foreignWords } from '../chat-guard.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,8 +61,10 @@ const PITCH_RE = /Мы выпускаем 3- и 5-слойный гофрока�
 const rx = (src) => new RegExp(src, 'iu');
 
 /** Проверка одного ответа. Возвращает { pass, reason }. */
-export function checkResult(check, { reply = '', action = null }) {
+export function checkResult(check, { reply = '', action = null, lang = null, visitorText = '' }) {
   const text = String(reply || '');
+  const foreign = lang ? foreignWords(text, lang, visitorText) : [];
+  if (foreign.length) return { pass: false, reason: `слова другого языка: ${foreign.slice(0, 3).join(', ')}` };
   const forbid = (check.forbid || []).find((f) => rx(f).test(text));
   if (forbid) return { pass: false, reason: `есть запрещённое: /${forbid}/` };
 
@@ -378,7 +381,7 @@ async function main() {
         const r = await runPhrase({ baseUrl, phrase: p, adminToken, model: args.model, engine: args.engine, timeoutMs });
         const reply = r.done?.reply ?? r.reply;
         const action = r.done?.action ?? r.action;
-        const verdict = r.error && !reply ? { pass: false, reason: `ошибка: ${r.error}` } : checkResult(p.check, { reply, action });
+        const verdict = r.error && !reply ? { pass: false, reason: `ошибка: ${r.error}` } : checkResult(p.check, { reply, action, lang: p.lang, visitorText: [...(p.before || []), p.text].join('\n') });
         if (r.done?.engine) engines.add(r.done.engine);
         if (r.done?.model) models.add(r.done.model);
         attempts.push({ r, reply, action, verdict });

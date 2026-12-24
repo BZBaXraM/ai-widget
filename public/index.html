@@ -842,10 +842,8 @@
 
           <div class="orb-eq" id="orbEq" aria-hidden="true"></div>
 
-          <h2 class="hero-title" id="welcomeTitle">Здравствуйте! Добро пожаловать в FLAZER!</h2>
-          <p class="hero-sub" id="welcomeText">
-            Пишите на AZ, RU, EN или TR — подберу гофроупаковку, расскажу о сроках и оформлю заявку.
-          </p>
+          <h2 class="hero-title" id="welcomeTitle"></h2>
+          <p class="hero-sub" id="welcomeText"></p>
 
           <div class="voice-cta-row">
             <button id="liveVoiceBtn" type="button" class="voice-btn">
@@ -878,7 +876,7 @@
           </div>
         </div>
         <form class="composer" id="chatForm">
-          <textarea id="inputBox" rows="1" placeholder="Задайте вопрос…"></textarea>
+          <textarea id="inputBox" rows="1"></textarea>
           <button id="micBtn" type="button" class="action-btn" title="Записать голосовое сообщение" aria-label="Voice input"></button>
           <button id="sendBtn" type="submit" class="action-btn primary" title="Отправить" aria-label="Send"></button>
         </form>
@@ -929,6 +927,32 @@
       </form>
     </dialog>
 
+    <script>
+      // Пока скрипты ниже загружаются, форма отправлялась бы обычным GET: страница перезагружалась без ?embed и языка,
+      // а сообщение пропадало. Запоминаем нажатие и отправляем вопрос, когда чат готов.
+      (() => {
+        const form = document.getElementById('chatForm');
+        const input = document.getElementById('inputBox');
+        const early = { submitted: false };
+        const onSubmit = (e) => {
+          e.preventDefault();
+          early.submitted = Boolean(input.value.trim());
+        };
+        const onKey = (e) => {
+          if (e.key !== 'Enter' || e.shiftKey) return;
+          e.preventDefault();
+          early.submitted = Boolean(input.value.trim());
+        };
+        form.addEventListener('submit', onSubmit);
+        input.addEventListener('keydown', onKey);
+        early.finish = () => {
+          form.removeEventListener('submit', onSubmit);
+          input.removeEventListener('keydown', onKey);
+          return early.submitted;
+        };
+        window.__earlyChat = early;
+      })();
+    </script>
     <script src="/audio-engine.js"></script>
     <script src="/elevenlabs-session.js"></script>
     <script>
@@ -985,6 +1009,7 @@
             speechSpeed: 'Скорость речи',
             speedFailed: 'Не удалось изменить скорость',
             leadTitle: 'Заявка FLAZER',
+            leadName: 'Имя',
             leadProduct: 'Товар',
             leadPhone: 'Тел.',
             leadConstruction: 'Конструкция',
@@ -1036,6 +1061,7 @@
             speechSpeed: 'Nitq sürəti',
             speedFailed: 'Sürəti dəyişmək mümkün olmadı',
             leadTitle: 'FLAZER müraciəti',
+            leadName: 'Ad',
             leadProduct: 'Məhsul',
             leadPhone: 'Tel.',
             leadConstruction: 'Konstruksiya',
@@ -1087,6 +1113,7 @@
             speechSpeed: 'Speech speed',
             speedFailed: 'Could not change the speed',
             leadTitle: 'FLAZER request',
+            leadName: 'Name',
             leadProduct: 'Product',
             leadPhone: 'Phone',
             leadConstruction: 'Construction',
@@ -1138,6 +1165,7 @@
             speechSpeed: 'Konuşma hızı',
             speedFailed: 'Hız değiştirilemedi',
             leadTitle: 'FLAZER talebi',
+            leadName: 'Ad',
             leadProduct: 'Ürün',
             leadPhone: 'Tel.',
             leadConstruction: 'Yapı',
@@ -1443,7 +1471,7 @@
                 <span>${escapeHtml(copy.leadTitle)}</span>
                 <span class="lead-id">${escapeHtml(leadCard.leadId)}</span>
               </div>
-              ${row([[copy.leadPhone, contact.phone], ['E-mail', contact.email]])}
+              ${row([[copy.leadName, contact.name], [copy.leadPhone, contact.phone], ['E-mail', contact.email]])}
               ${row([[copy.leadProduct, spec.product], [copy.leadConstruction, spec.construction]])}
               ${row([[copy.leadSize, spec.dimensions], [copy.leadQty, spec.quantity ? Number(spec.quantity).toLocaleString('ru-RU') : '']])}
               <div style="color:#5c6570;margin-top:4px;">${escapeHtml(copy.leadManager)}: ${[leadCard.managerContacts?.phone, leadCard.managerContacts?.email].filter(Boolean).map(escapeHtml).join(' · ')}</div>
@@ -2206,6 +2234,7 @@
         }
 
         renderSavedMessages();
+        if (window.__earlyChat.finish()) sendMessage(inputBox.value);
         refreshStatus();
         enableVoiceIfAllowed();
       })();

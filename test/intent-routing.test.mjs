@@ -42,9 +42,9 @@ describe('Шаблоны: частые фразы AZ/TR/RU идут в нужн�
     assert.doesNotMatch(r.reply, /15 000/);
   });
 
-  it('«No problem, my number is …» — создаётся заявка, а не ответ на жалобу', async () => {
+  it('«No problem, my number is …» — контакт для заявки, а не ответ на жалобу', async () => {
     const r = await reply('No problem, my number is +994 50 123 45 67');
-    assert.ok(r.leadCard?.leadId, 'нет заявки');
+    assert.match(r.reply, /your name/, 'имя не спросили');
     assert.notEqual(r.emotion, 'empathetic');
   });
 

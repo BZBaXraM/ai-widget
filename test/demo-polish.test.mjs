@@ -55,7 +55,7 @@ describe('Мелочи, найденные на репетиции показа'
   });
 
   it('под карточкой заявки нет кнопок страниц', async () => {
-    const r = await generateSalesReply({ message: 'Коробка для пиццы 40x30x20 см, 25000 штук, +994501234567', history: [], preferredLang: 'ru', kb, leadStore: new LeadStore({ filePath: null }) });
+    const r = await generateSalesReply({ message: 'Коробка для пиццы 40x30x20 см, 25000 штук, Анар, +994501234567', history: [], preferredLang: 'ru', kb, leadStore: new LeadStore({ filePath: null }) });
     assert.match(r.leadCard.leadId, /^FLZ-/);
     assert.deepEqual(r.sources, []);
   });

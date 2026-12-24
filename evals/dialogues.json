@@ -2,7 +2,7 @@
   "version": 1,
   "description": "Диалоги из нескольких реплик: помнит ли помощник заказ и понимает ли уточнения. Проверяется ответ на последнюю реплику.",
   "acceptance": {
-    "dialogue": 30
+    "dialogue": 34
   },
   "phrases": [
     {"id": "d01", "category": "dialogue", "lang": "ru", "before": ["Нужны коробки для яблок"], "text": "40х30х20", "check": {"type": "contains", "all": ["тираж"], "forbid": ["отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"]}},
@@ -34,6 +34,10 @@
     {"id": "d27", "category": "dialogue", "lang": "ru", "before": ["Нужны коробки для обуви"], "text": "не хочу телефон оставлять", "check": {"type": "contains", "any": ["не обязательно"], "forbid": ["Буниадова"]}},
     {"id": "d28", "category": "dialogue", "lang": "en", "before": ["Hello", "I sell candles"], "text": "20x10x10 cm", "check": {"type": "contains", "any": ["quantity"], "forbid": ["What product"]}},
     {"id": "d29", "category": "dialogue", "lang": "tr", "before": ["Fiyat alabilir miyim?", "mobilya için"], "text": "120x60x20 cm", "check": {"type": "contains", "any": ["Kaç adet", "seri"]}},
-    {"id": "d30", "category": "dialogue", "lang": "az", "before": ["Karton qutuların qiyməti neçəyədir?"], "text": "sabah gələ bilərəm?", "check": {"type": "contains", "any": ["Ünvan", "ünvan", "Bünyadov"], "forbid": ["yalnız FLAZER"]}}
+    {"id": "d30", "category": "dialogue", "lang": "az", "before": ["Karton qutuların qiyməti neçəyədir?"], "text": "sabah gələ bilərəm?", "check": {"type": "contains", "any": ["Ünvan", "ünvan", "Bünyadov"], "forbid": ["yalnız FLAZER"]}},
+    {"id": "d31", "category": "dialogue", "lang": "az", "before": [], "text": "Direktor kimdi ?", "expect": "Одно предложение с именем директора, без телефона", "check": {"type": "contains", "any": ["Tərlan"], "forbid": ["\\d{3}", "təsdiq"]}},
+    {"id": "d32", "category": "dialogue", "lang": "az", "before": ["Yağ üçün qutu lazımdır", "50x80"], "text": "bunu mm və ya sm ilə qəbul etdin?", "expect": "Прямой ответ: единица не названа, записано 50×80, уточните", "check": {"type": "contains", "all": ["50\\s*[x×]\\s*80", "santimetr|sm", "millimetr|mm"]}},
+    {"id": "d33", "category": "dialogue", "lang": "az", "before": ["Yağ üçün qutu lazımdır", "50x80"], "text": "sm, hündürlük 40", "expect": "Размеры дополнены: 50×80×40 sm; дальше вопрос о тираже", "check": {"type": "contains", "all": ["50\\s*[x×]\\s*80\\s*[x×]\\s*40", "tiraj|ədəd|say"]}},
+    {"id": "d34", "category": "dialogue", "lang": "az", "before": ["Alma üçün qutu lazımdır", "40x30x20 sm", "25 000 ədəd"], "text": "+994 50 111 22 33", "expect": "Просит имя; заявка ещё не оформлена", "check": {"type": "contains", "any": ["adınız"], "forbid": ["FLZ-"]}}
   ]
 }

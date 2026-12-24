@@ -301,6 +301,13 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     leadWebhookSecret: (env.LEAD_WEBHOOK_SECRET || '').trim(),
     telegramBotToken: (env.TELEGRAM_BOT_TOKEN || '').trim(),
     telegramChatId: (env.TELEGRAM_CHAT_ID || '').trim(),
+    // Письма о заявках через Resend; адресов получателей может быть несколько, через запятую
+    leadEmail: {
+      apiKey: (env.RESEND_API_KEY || '').trim(),
+      from: (env.LEAD_EMAIL_FROM || '').trim(),
+      to: (env.LEAD_EMAIL_TO || '').split(',').map((s) => s.trim()).filter(Boolean),
+      prefix: (env.LEAD_EMAIL_PREFIX || '').trim(),
+    },
 
     appEnv: String(env.APP_ENV || (env.NODE_ENV === 'production' ? 'production' : 'development')).trim().toLowerCase(),
     databaseUrl: (env.DATABASE_URL || '').trim(),
@@ -372,8 +379,8 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     headerBrand,
     badge,
     logoUrl,
-    accentColor: sanitizeColor(env.WIDGET_ACCENT_COLOR || fileCfg.accentColor, '#2563EB'),
-    darkColor: sanitizeColor(env.WIDGET_DARK_COLOR || fileCfg.darkColor, '#111827'),
+    accentColor: sanitizeColor(env.WIDGET_ACCENT_COLOR || fileCfg.accentColor, '#FFDD00'),
+    darkColor: sanitizeColor(env.WIDGET_DARK_COLOR || fileCfg.darkColor, '#1B1E23'),
     position,
     greeting: (env.WIDGET_GREETING || fileCfg.greeting || '').trim(),
 

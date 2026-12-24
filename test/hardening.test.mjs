@@ -138,7 +138,7 @@ describe('Граница ошибок (M1)', () => {
 describe('Дубликат заявки из чата (C1)', () => {
   it('не раскрывает прежнюю заявку', withApp({}, async ({ chat }) => {
     await chat('Я Иван Секретов, ООО Тайна, телефон +994 50 777 88 99, нужны коробки');
-    const second = await chat('+994 50 777 88 99', { ip: '198.51.100.7' });
+    const second = await chat('Анар, +994 50 777 88 99', { ip: '198.51.100.7' });
     assert.deepEqual(Object.keys(second.leadCard).sort(), ['duplicate', 'leadId']);
     assert.doesNotMatch(JSON.stringify(second), /Секретов|Тайна/);
   }));
@@ -425,7 +425,7 @@ describe('Защита расходов', () => {
       assert.equal(body.code, 'daily_limit');
       assert.match(body.error, /209 11 87/);
       assert.equal(calls.length, 5);
-      assert.ok((await chat('Перезвоните мне: +994 50 123 45 67')).leadCard.leadId);
+      assert.ok((await chat('Меня зовут Анар, перезвоните мне: +994 50 123 45 67')).leadCard.leadId);
       assert.equal((await chat('Вопрос про коробки', { ip: '198.51.100.9' })).engine, 'llm', 'другой посетитель не задет');
     }
   ));

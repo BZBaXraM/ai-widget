@@ -7,7 +7,8 @@
  *
  * ReplyFilter — после модели: текст отдаётся целыми предложениями. Предложение с ценой, остатком,
  * характеристикой, сертификатом, телефоном, e-mail или ссылкой, которых нет в источниках, посетителю
- * не показывается — вместо него один раз предлагается менеджер.
+ * не показывается — вместо него один раз предлагается менеджер. Предложение с чужим языком («Фамилия
+ * təsdiqlənməyib») придерживается вместе со всем, что после него: сервер просит модель переписать этот хвост.
  */
 
 const W = '(?<![\\p{L}\\p{N}])';
@@ -190,6 +191,20 @@ export function findViolation(sentence, ev, { minOrder = 20000 } = {}) {
   return null;
 }
 
+const CYRILLIC_WORD = /[\u0400-\u04FF]{2,}/gu;
+const AZ_WORD = /[\p{Script=Latin}'’-]*[əğıƏĞİ][\p{Script=Latin}'’-]*/gu;
+/**
+ * Слова другого языка: кириллица в азербайджанском, английском и турецком ответе, азербайджанские слова в русском.
+ * Названия и адреса ссылок, e-mail и слова самого посетителя не считаются. Одно слово с «ə» в русском ответе — имя или адрес.
+ */
+export function foreignWords(text, lang, visitorText = '') {
+  const s = String(text).replace(MD_LINK, ' ').replace(BARE_URL, ' ').replace(EMAIL, ' ');
+  const visitor = String(visitorText).toLowerCase();
+  if (lang === 'ru' && !/[а-яё]/iu.test(visitor)) return [];
+  const found = (s.match(lang === 'ru' ? AZ_WORD : CYRILLIC_WORD) || []).filter((w) => !visitor.includes(w.toLowerCase()));
+  return lang === 'ru' && found.length < 2 ? [] : found;
+}
+
 /** Конец первого законченного предложения в буфере или -1. Внутри [текста ссылки](…) не режем. */
 function sentenceEnd(buf) {
   const re = /[.!?…]+["»”)*_]*(?=\s)\s+|\n+/gu;
@@ -207,6 +222,12 @@ function sentenceEnd(buf) {
   return -1;
 }
 
+function lastSentenceEnd(text) {
+  let pos = 0;
+  for (let end; (end = sentenceEnd(text.slice(pos))) !== -1; ) pos += end;
+  return pos;
+}
+
 export class ReplyFilter {
   /**
    * @param {object} o
@@ -214,20 +235,28 @@ export class ReplyFilter {
    * @param {string} o.fallback   фраза с контактами менеджера вместо неподтверждённого утверждения
    * @param {(url:string)=>string|null} o.resolveUrl  проверенный адрес страницы сайта или null
    * @param {(text:string)=>void} o.emit
+   * @param {string} [o.lang]         язык ответа; без него язык не проверяется
+   * @param {string} [o.visitorText]  реплики посетителя: его слова в ответе допустимы на любом языке
    */
-  constructor({ evidence, fallback, resolveUrl, emit, minOrder = 20000 }) {
-    Object.assign(this, { evidence, fallback, resolveUrl, emit, minOrder });
+  constructor({ evidence, fallback, resolveUrl, emit, minOrder = 20000, lang = null, visitorText = '' }) {
+    Object.assign(this, { evidence, fallback, resolveUrl, emit, minOrder, lang, visitorText });
+    this.held = ''; // хвост ответа с чужим языком: ждёт перевода (takeHeld → releaseRewritten)
     this.buffer = '';
     this.text = ''; // то, что увидел посетитель
     this.violations = [];
   }
 
   push(chunk) {
+    if (this.held) {
+      this.held += chunk;
+      return;
+    }
     this.buffer += chunk;
     let end;
     while ((end = sentenceEnd(this.buffer)) !== -1) {
       const piece = this.buffer.slice(0, end);
       this.buffer = this.buffer.slice(end);
+      if (this.#hold(piece + this.buffer, piece)) return;
       this.#release(piece);
     }
   }
@@ -236,7 +265,35 @@ export class ReplyFilter {
   flush({ complete = true } = {}) {
     const rest = this.buffer;
     this.buffer = '';
-    if (rest.trim() && complete) this.#release(rest);
+    if (rest.trim() && complete && !this.#hold(rest, rest)) this.#release(rest);
+    if (this.held && !complete) this.held = this.held.slice(0, Math.max(0, lastSentenceEnd(this.held)));
+    return this.text;
+  }
+
+  #hold(tail, sentence) {
+    if (!this.lang || !foreignWords(sentence, this.lang, this.visitorText).length) return false;
+    this.violations.push('language');
+    this.held = tail;
+    this.buffer = '';
+    return true;
+  }
+
+  takeHeld() {
+    const { held } = this;
+    this.held = '';
+    return held;
+  }
+
+  /** Переписанный хвост проходит те же проверки; предложения, где чужой язык остался, не показываем. */
+  releaseRewritten(text) {
+    let rest = String(text || '').trim();
+    while (rest.trim()) {
+      const end = sentenceEnd(rest);
+      const piece = end === -1 ? rest : rest.slice(0, end);
+      rest = end === -1 ? '' : rest.slice(end);
+      if (foreignWords(piece, this.lang, this.visitorText).length) this.violations.push('language_dropped');
+      else this.#release(piece);
+    }
     return this.text;
   }
 
@@ -274,7 +331,7 @@ export class ReplyFilter {
     const reason = findViolation(piece, this.evidence, { minOrder: this.minOrder });
     let out;
     if (reason) {
-      const first = !this.violations.some((v) => v !== 'link');
+      const first = !this.violations.some((v) => v !== 'link' && !v.startsWith('language'));
       this.violations.push(reason);
       if (!first) return;
       out = this.fallback + (piece.match(/\s+$/)?.[0] || ' ');

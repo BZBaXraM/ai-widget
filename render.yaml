@@ -61,6 +61,14 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      - key: RESEND_API_KEY # заявки на почту (DEPLOY_RENDER.md)
+        sync: false
+      - key: LEAD_EMAIL_FROM # адрес на домене, подтверждённом в Resend
+        sync: false
+      - key: LEAD_EMAIL_TO
+        sync: false
+      - key: LEAD_EMAIL_PREFIX # пометка в теме письма, например [ТЕСТ]
+        sync: false
       - key: LEAD_WEBHOOK_URL # необязательно: куда отправлять заявки (CRM, Make, n8n …)
         sync: false
 

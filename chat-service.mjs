@@ -13,13 +13,13 @@
  * События для потоковой выдачи: meta, delta, action, done, error.
  */
 import { detectLanguage, turkicByWords } from './rag.mjs';
-import { buildAssistantSystemPrompt, buildChatMessages, OPEN_PAGE_TOOL } from './prompt.mjs';
+import { buildAssistantSystemPrompt, buildChatMessages, buildRewriteMessages, OPEN_PAGE_TOOL } from './prompt.mjs';
 import { estimateMessagesTokens } from './llm.mjs';
 import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
 import { UsageLimits, ModelBudget } from './usage-limits.mjs';
-import { isTranslitRussian } from './order-flow.mjs';
+import { isBareAnswer, isTranslitRussian } from './order-flow.mjs';
 import { findNavigationPage } from './site-answers.mjs';
-import { generateSalesReply, getOrderState, isComplaint, hasContactDetails } from './sales-dialogue.mjs';
+import { generateSalesReply, getOrderState, isComplaint, hasContactDetails, answersNameQuestion, directReply } from './sales-dialogue.mjs';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { normalizeTextForTts } from './voice-profile.mjs';
 import { isConversationId } from './store.mjs';
@@ -183,17 +183,22 @@ export class ChatService {
       const conv = await this.store.getConversation(convId);
       if (!conv || (conv.clientHash && clientHash && conv.clientHash !== clientHash)) convId = null;
     }
-    // Телефон, почта или число языка не несут: продолжаем на языке предыдущей реплики посетителя.
-    if (convId && hasNoLanguage(text)) {
-      const previous = (await this.store.getMessages(convId, { limit: 6 })).reverse().find((m) => m.role === 'user' && m.meta?.lang);
-      if (previous) lang = previous.meta.lang;
+    // Телефон, число, имя или «sm» языка не несут: продолжаем на языке предыдущей реплики посетителя.
+    if (convId) {
+      const recent = (await this.store.getMessages(convId, { limit: 6 })).reverse();
+      const previous = recent.find((m) => m.role === 'user' && m.meta?.lang);
+      if (previous && (hasNoLanguage(text) || isBareAnswer(text, recent.find((m) => m.role === 'assistant')?.content))) lang = previous.meta.lang;
     }
     if (convId && (await this.store.countMessages(convId)) >= (this.cfg.maxConversationMessages || 40)) {
       throw new ChatError('conversation_too_long', 409, t('conversation_too_long', lang), { conversationId: convId });
     }
 
+    // Шаблонам нужна вся переписка: по ней собирается заказ. Модели — только последние сообщения (это деньги).
+    const modelLimit = this.cfg.historyMaxMessages || 10;
+    const fullHistory = convId ? await this.store.getMessages(convId, { limit: Math.max(ORDER_HISTORY, modelLimit) }) : [];
+
     // Жалобы и контакты для заявки отвечают шаблоны: это бесплатно и не должно теряться из-за лимита.
-    const templateOnly = isComplaint(text) || hasContactDetails(text);
+    const templateOnly = isComplaint(text) || hasContactDetails(text) || answersNameQuestion({ message: text, history: fullHistory });
     if (enforceLimits && !templateOnly) {
       const admitted = await this.limits.admitMessage({ client: clientHash, subnet: subnetHash, newConversation: !convId });
       if (!admitted.ok) throw new ChatError('daily_limit', 429, t('daily_limit', lang, contactVars()));
@@ -203,9 +208,6 @@ export class ChatService {
     }
     emit('meta', { conversationId: convId, lang });
 
-    // Шаблонам нужна вся переписка: по ней собирается заказ. Модели — только последние сообщения (это деньги).
-    const modelLimit = this.cfg.historyMaxMessages || 10;
-    const fullHistory = await this.store.getMessages(convId, { limit: Math.max(ORDER_HISTORY, modelLimit) });
     const history = fullHistory.slice(-modelLimit);
     const userMessageId = await this.store.addMessage(convId, { role: 'user', content: text, meta: { lang } });
 
@@ -216,7 +218,7 @@ export class ChatService {
     let result = null;
     let fallbackEngine = engine === 'llm' ? 'templates-fallback' : 'templates';
     // Фильтр до ответа нужен и без модели: иначе на «расскажи анекдот» отвечал бы рекламный шаблон.
-    if (!templateOnly) result = await this._screen({ text, lang, history, emit });
+    if (!templateOnly) result = await this._screen({ text, lang, history, fullHistory, emit });
     if (!result && engine === 'llm') {
       const client = enforceLimits ? clientHash : null;
       const r = await this._runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client, signal, emit });
@@ -269,10 +271,15 @@ export class ChatService {
   }
 
   /** Готовый ответ без обращения к модели или null, если вопрос нужно отдать модели. */
-  async _screen({ text, lang, history, emit }) {
-    const hit = screenMessage(text, history);
-    if (!hit) return null;
+  async _screen({ text, lang, history, fullHistory, emit }) {
     const base = { engine: 'guard', model: null, action: null, sources: [], usage: null, emotion: 'warm', followUpChips: [] };
+    const hit = screenMessage(text, history);
+    if (!hit) {
+      const reply = directReply({ message: text, history: fullHistory, lang });
+      if (!reply) return null;
+      emit('delta', { text: reply });
+      return { ...base, reply, emotion: 'neutral' };
+    }
     if (hit.kind === 'repeat') {
       const { content, meta } = hit.previous;
       emit('delta', { text: content });
@@ -296,6 +303,7 @@ export class ChatService {
     const guard = this.leadGuard;
     const ref = `conv:${convId}`;
     return {
+      notifies: Boolean(this.leadStore.channels?.length),
       create: async (payload, trusted = {}) => {
         const check = guard ? guard.check({ clientKey: clientHash, ref }) : { ok: true };
         if (!check.ok) {
@@ -404,6 +412,8 @@ export class ChatService {
       resolveUrl: (url) => resolvePage(url)?.url || null,
       emit: (chunk) => emit('delta', { text: chunk }),
       minOrder: SALES_FACTS.minOrderQuantity,
+      lang,
+      visitorText: [text, ...history.filter((m) => m.role === 'user').map((m) => m.content)].join('\n'),
     });
     const journal = [];
     const onAttempt = (a) => {
@@ -434,9 +444,9 @@ export class ChatService {
     };
 
     /** Один запрос к модели: резерв бюджета до него, фактический расход — после. */
-    const askModel = async () => {
+    const askModel = async ({ input = messages, useTools = tools, onDelta = (chunk) => filter.push(chunk) } = {}) => {
       const maxOutput = this.llm.cfg.maxOutputTokens;
-      const inputEstimate = estimateMessagesTokens(messages) + estimateMessagesTokens([{ content: tools }]);
+      const inputEstimate = estimateMessagesTokens(input) + estimateMessagesTokens([{ content: useTools }]);
       const reserved = inputEstimate + maxOutput;
       const slot = await this.budget.reserve({ tokens: reserved, usd: this.llm.estimateCostUsd(inputEstimate, maxOutput, overrides.model || this.llm.modelFor(tier)) });
       if (!slot.ok) return { denied: 'budget' };
@@ -446,11 +456,11 @@ export class ChatService {
         if (!admitted.ok) return { denied: admitted.code };
         try {
           return await this.llm.chat({
-            messages,
-            tools,
+            messages: input,
+            tools: useTools,
             tier,
             model: overrides.model || null,
-            onDelta: (chunk) => filter.push(chunk),
+            onDelta,
             signal,
             onAttempt,
           });
@@ -463,6 +473,21 @@ export class ChatService {
       } finally {
         slot.release();
       }
+    };
+    /** В ответ попал другой язык: хвост, который посетитель ещё не видел, модель переписывает один раз. */
+    const fixLanguage = async () => {
+      const held = filter.takeHeld();
+      if (!held.trim()) return;
+      let rewritten = '';
+      try {
+        const res = await askModel({ input: buildRewriteMessages(held, lang), useTools: [], onDelta: (chunk) => (rewritten += chunk) });
+        if (res.denied || res.finishReason === 'length') rewritten = '';
+      } catch (err) {
+        if (err.code === 'aborted' || signal?.aborted) throw err;
+        this.logger.warn?.(`[chat] language rewrite failed: ${err.message}`);
+        rewritten = '';
+      }
+      filter.releaseRewritten(rewritten || held);
     };
     const finish = (extra = {}) => {
       if (filter.violations.length) this.logger.warn?.(`[chat] ${convId}: reply filtered (${filter.violations.join(', ')})`);
@@ -479,6 +504,7 @@ export class ChatService {
         model = res.model;
         const cut = res.finishReason === 'length';
         filter.flush({ complete: !cut });
+        await fixLanguage();
         const call = res.toolCalls.find((c) => c.name === 'open_page');
         if (!call) {
           if (cut && filter.text.trim()) filter.say(t('answer_cut', lang));

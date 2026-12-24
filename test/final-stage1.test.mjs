@@ -98,7 +98,7 @@ describe('order in chat', () => {
   it('tells the model what is known and asks for the contact next', () => {
     const s = getOrderState({ message: '25 000 штук', history, lang: 'ru' });
     assert.match(s.known, /25 000/);
-    assert.match(s.next, /телефон или e-mail/);
+    assert.match(s.next, /имя и телефон или e-mail/);
     assert.equal(s.dictating, true);
     assert.match(buildChatMessages({ systemPrompt: 's', message: '25 000 штук', lang: 'ru', orderState: s }).at(-1).content, /<order_state>[\s\S]*Следующий вопрос: /);
   });

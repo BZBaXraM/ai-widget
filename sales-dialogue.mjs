@@ -13,7 +13,8 @@ import { MANAGEMENT, SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-know
 import { LANGUAGE_VOICE_PRESETS, normalizeTextForTts } from './voice-profile.mjs';
 import { DOMAIN } from './chat-guard.mjs';
 import { findSiteAnswer } from './site-answers.mjs';
-import { extractDimensions, extractProduct, describeProduct, isAffirmation, isLeadRequest, normalizeInput, nudge, orderReply, orderState, readOrder } from './order-flow.mjs';
+import { extractDimensions, extractProduct, describeProduct, isAffirmation, isLeadRequest, normalizeInput, nudge, orderReply, orderState, readOrder, readContact, askName, askNameReply, leadCreatedReply, missingDetails, unitReply } from './order-flow.mjs';
+import { normalizeEmail, normalizePhone } from './lead-guard.mjs';
 
 const W = '(?<![\\p{L}\\p{N}])';
 const WE = '(?![\\p{L}\\p{N}])';
@@ -250,17 +251,29 @@ const BOSS_RE = uRe('директор|гендир|руковод|возглав
 const OTHER_ROLE_RE = uRe('производств|коммерч|финанс|эконом|маркет|продаж|экспорт|технолог|качеств|логист|отдел|дизайн|istehsal|kommers|maliyyə|iqtisad|marketinq|satış|ixrac|texnoloq|şöbə|keyfiyyət|production|commercial|financ|econom|marketing|sales|export|quality|department|üretim|ticari|finans|ekonomi|pazarlama|ihracat|владел|основател|təsisçi|sahib|founder|owner|kurucu');
 const SALES_HEAD_RE = uRe('продаж|экспорт|satış|ixrac|sales|export|ihracat');
 
+const SURNAME_RE = /фамили|soyad|surname|last\s+name|family\s+name/iu;
+const surnameReply = (lang) => {
+  const phone = VERIFIED_COMPANY_CONTACTS.officePhone;
+  return {
+    ru: `Фамилию подскажет офис: ${phone}.`,
+    az: `Soyadını ofisdən öyrənə bilərsiniz: ${phone}.`,
+    en: `Our office can tell you the surname: ${phone}.`,
+    tr: `Soyadını ofisimizden öğrenebilirsiniz: ${phone}.`,
+  }[lang];
+};
+
 export function managementReply(text, lang) {
   const s = String(text || '');
   if (!WHO_RE.test(s) || !BOSS_RE.test(s)) return '';
   const c = VERIFIED_COMPANY_CONTACTS;
   const name = MANAGEMENT.generalDirector[lang] || MANAGEMENT.generalDirector.ru;
   if (!OTHER_ROLE_RE.test(s)) {
+    if (SURNAME_RE.test(s)) return surnameReply(lang);
     return {
-      ru: `Генеральный директор FLAZER — ${name}. Связаться с руководством можно через офис: ${c.officePhone}, ${c.email}.`,
-      az: `FLAZER-in baş direktoru ${name}dır. Rəhbərliklə ofis vasitəsilə əlaqə saxlaya bilərsiniz: ${c.officePhone}, ${c.email}.`,
-      en: `The General Director of FLAZER is ${name}. You can reach the management through our office: ${c.officePhone}, ${c.email}.`,
-      tr: `FLAZER Genel Müdürü ${name}. Yönetime ofisimiz üzerinden ulaşabilirsiniz: ${c.officePhone}, ${c.email}.`,
+      ru: `Генеральный директор FLAZER — ${name}.`,
+      az: `FLAZER-in baş direktoru ${name} bəydir.`,
+      en: `The General Director of FLAZER is ${name}.`,
+      tr: `FLAZER Genel Müdürü ${name} Bey'dir.`,
     }[lang] || '';
   }
   if (SALES_HEAD_RE.test(s)) {
@@ -352,28 +365,64 @@ const readVisitorOrder = ({ history, text, lang }) =>
 /** «Если придут с браком» — вопрос об условиях, а не жалоба: isComplaint ловит только «брак». */
 const DEFECT_RE = uRe('(?<!\\p{L})брак(?:а|у|ом|е)?(?!\\p{L})|бракован|верн[её]те\\s+деньг|zay\\s+(?:mal|məhsul|çıx)|qüsurlu|defect|kusurlu|refund');
 
+// Контакт считается названным, только если он в правильном формате: иначе заявку всё равно не создать.
+const readVisitorContact = ({ history, text }) =>
+  readContact({
+    history,
+    text,
+    findPhone: (s) => (normalizePhone(extractPhone(s)) ? extractPhone(s) : ''),
+    findEmail: (s) => (normalizeEmail(extractEmail(s)) ? extractEmail(s) : ''),
+  });
+
+/** Посетитель отвечает на «как к вам обращаться?»: телефон уже есть, осталось оформить заявку — это делают шаблоны. */
+export const answersNameQuestion = ({ message, history = [] }) => readVisitorContact({ history, text: String(message || '') }).answered;
+
+/**
+ * Короткие вопросы с точным ответом сервера: кто директор, в каких единицах записаны размеры. Модель здесь
+ * только добавляет лишнее. Составной вопрос («кто директор и какой тираж?») — '' и уходит модели.
+ */
+export function directReply({ message, history = [], lang }) {
+  const text = normalizeInput(message, lang);
+  if (text.length > 90) return '';
+  const lastReply = [...history].reverse().find((m) => m.role === 'assistant')?.content || '';
+  if (SURNAME_RE.test(text) && text.length < 40 && Object.values(MANAGEMENT.generalDirector).some((n) => lastReply.includes(n))) return surnameReply(lang);
+  const { intent } = classifyIntent(text, { quantity: extractQuantity(text), fefco: extractFefco(text) });
+  if ([null, 'company', 'catalog'].includes(intent)) {
+    const management = managementReply(text, lang);
+    if (management) return management;
+  }
+  const order = readVisitorOrder({ history, text, lang });
+  return order.unitQuestion && [null, 'catalog'].includes(intent) ? unitReply({ order, history, lang, text }) : '';
+}
+
 /** Подсказка модели о заказе посетителя (prompt.mjs#orderStateBlock) или null, если речь не о заказе. */
 export function getOrderState({ message, history = [], lang }) {
   const text = normalizeInput(message, lang);
   const order = readVisitorOrder({ history, text, lang });
   const wantsLead = isLeadRequest(text);
+  const contact = readVisitorContact({ history, text: message });
+  if ((contact.phone || contact.email) && !contact.name) order.contactGiven = order.active = true;
+  order.name = contact.name;
+  order.named = contact.named;
   if (!order.active && !order.leadDone && !wantsLead) return null;
   // Посетитель диктует заказ — следующий вопрос обязателен; спрашивает сам — сначала ответ, вопрос по желанию.
   const { intent, scores } = classifyIntent(text, { quantity: extractQuantity(text), fefco: extractFefco(text) });
   const dictating = wantsLead || (!text.includes('?') && !QUESTION_RE.test(text) && Boolean(chooseOrderReply({ order, intent, scores, text, history })));
   // Оплата, доставка, сроки, брак, контакты: уточнять размеры и тираж после такого ответа навязчиво.
   const { product, dimensions, quantity } = order.fresh; // назвал часть заказа — разговор о заказе продолжается
-  const aside = !dictating && !product && !dimensions && !quantity && !scores.price && (isComplaint(text) || DEFECT_RE.test(text) || ['payment', 'delivery', 'contacts'].includes(intent));
+  const aside = !dictating && !order.contactGiven && !product && !dimensions && !quantity && !scores.price && (isComplaint(text) || DEFECT_RE.test(text) || ['payment', 'delivery', 'contacts'].includes(intent));
   return { ...orderState({ order, history, lang, text, wantsLead }), dictating, aside };
 }
 
 function chooseOrderReply({ order, intent, scores, text, history }) {
+  if (order.unitQuestion && [null, 'catalog'].includes(intent)) return 'unit';
   if (isLeadRequest(text)) return 'request';
   if (isAffirmation(text) && history.length) return 'details';
   // Весь заказ одной фразой: сначала записываем его, даже если рядом упомянуты печать или доставка.
   const named = [order.fresh.product, order.fresh.dimensions, order.fresh.quantity].filter(Boolean).length;
   if (named >= 2 && ['print', 'delivery', 'moqSample', 'tech', 'payment'].includes(intent) && !text.includes('?')) return 'details';
   if (!order.active) return null;
+  if (order.named && [null, 'catalog'].includes(intent)) return 'details';
   const { fresh } = order;
   const started = history.some((m) => m.role === 'user');
   if (intent === 'price' && !scores.stock && started && (order.product || order.dimensions || order.quantity)) return 'price';
@@ -551,10 +600,10 @@ function leadFailureReply(code, lang, contacts) {
 
 /** Повтор: с этим контактом заявка уже есть за последние сутки. */
 function leadDuplicateReply(leadId, lang, contacts) {
-  if (lang === 'az') return `Bu əlaqə ilə müraciətiniz artıq qeydə alınıb: **${leadId}**. Menecer sizinlə əlaqə saxlayacaq; təcili sual üçün: ${contacts.officePhone}.`;
-  if (lang === 'en') return `Your request with these contacts is already registered: **${leadId}**. Our manager will get back to you; for urgent questions: ${contacts.officePhone}.`;
-  if (lang === 'tr') return `Bu iletişim bilgileriyle talebiniz zaten kayıtlı: **${leadId}**. Yöneticimiz size dönecek; acil sorular için: ${contacts.officePhone}.`;
-  return `Заявка с этими контактами уже есть: **${leadId}**. Менеджер свяжется с вами; по срочным вопросам: ${contacts.officePhone}.`;
+  if (lang === 'az') return `Bu əlaqə ilə müraciətiniz artıq qeydə alınıb: **${leadId}**. Yeni detalları bildirmək üçün zəng edin: ${contacts.officePhone}.`;
+  if (lang === 'en') return `Your request with these contacts is already registered: **${leadId}**. To add details, please call ${contacts.officePhone}.`;
+  if (lang === 'tr') return `Bu iletişim bilgileriyle talebiniz zaten kayıtlı: **${leadId}**. Yeni ayrıntılar için arayın: ${contacts.officePhone}.`;
+  return `Заявка с этими контактами уже есть: **${leadId}**. Новые детали можно сообщить по телефону ${contacts.officePhone}.`;
 }
 
 export async function generateSalesReply({
@@ -585,14 +634,18 @@ export async function generateSalesReply({
 
   const quantity = extractQuantity(text);
   const fefco = extractFefco(text);
-  const phone = extractPhone(text);
-  const email = extractEmail(text);
+  const contact = readVisitorContact({ history, text: original });
+  const badContact = !contact.given && hasContactDetails(text);
 
   let emotion = 'warm';
   let reply = '';
   let leadCard = null;
   let followUpChips = getDefaultChips(lang);
   const order = readVisitorOrder({ history, text, lang });
+  const waitingName = Boolean(contact.phone || contact.email) && !contact.name;
+  order.contactGiven = waitingName;
+  order.name = contact.name;
+  order.named = contact.named;
   // «Коробка для телефонов» — это про товар, а не про контакты: название товара в выборе темы не участвует.
   const named = isExcluded(text) ? null : extractProduct(text, { active: order.active });
   const generic = !named || PRODUCT_INTENT_RE.test(named.core) ? text : text.replace(named.core, ' ');
@@ -631,12 +684,20 @@ export async function generateSalesReply({
     }
   }
   // 2. Client provided phone/email to submit a lead -> Create real Order Lead Card (Section 12C)
-  else if ((phone || email) && leadStore) {
+  else if (leadStore && badContact) {
+    reply = leadFailureReply('lead_contact_invalid', lang, contacts);
+  }
+  // Контакт есть, имени нет: сначала спрашиваем имя, карточка — потом.
+  else if (leadStore && contact.given && waitingName) {
+    reply = askNameReply(lang);
+  } else if (leadStore && (contact.given || contact.answered)) {
+    const { phone, email, name } = contact;
     const contextText = [...history.filter((m) => m.role === 'user').slice(-6).map((m) => m.content), original].join(' | ');
     const ctxQty = order.quantity;
     const ctxDim = order.dimensions;
     const ctxFefco = fefco || extractFefco(contextText);
 
+    const complained = history.some((m) => m.role === 'user' && isComplaint(m.content));
     let leadError = null;
     try {
       leadCard = await leadStore.create(
@@ -644,6 +705,8 @@ export async function generateSalesReply({
           lang,
           phone,
           email,
+          contactName: name,
+          openQuestions: missingDetails(order, { name }).filter((x) => !complained || x.startsWith('имя')),
           product: describeProduct(order, lang),
           purpose: (describeProduct(order, lang) || contextText).slice(0, 240),
           construction: ctxFefco ? `FEFCO ${ctxFefco}` : '',
@@ -675,14 +738,8 @@ export async function generateSalesReply({
       reply = leadFailureReply(leadError, lang, contacts);
     } else if (leadCard.duplicate) {
       reply = leadDuplicateReply(leadCard.leadId, lang, contacts);
-    } else if (lang === 'az') {
-      reply = `Əla! Sizin üçün **${leadCard.leadId}** nömrəli müraciət kartını yaratdım və bütün detallarla satış menecerinə yönləndirdim.${warnText} Fərdi hesablamalar 3 iş gününə qədər hazırlanır; təcili sual üçün ofis: ${contacts.officePhone}, ${contacts.salesEmail}.`;
-    } else if (lang === 'en') {
-      reply = `Awesome! I've created your request card **${leadCard.leadId}** and attached our full conversation so you won't need to repeat anything.${warnText} Custom quotes are prepared within 3 business days; you can also reach us directly at ${contacts.officePhone} or ${contacts.salesEmail}.`;
-    } else if (lang === 'tr') {
-      reply = `Harika! Tüm detaylarla birlikte **${leadCard.leadId}** numaralı talep kartınızı oluşturdum — bilgilerinizi tekrar etmenize gerek kalmayacak.${warnText} Özel teklifler en geç 3 iş günü içinde hazırlanır; doğrudan iletişim: ${contacts.officePhone}, ${contacts.salesEmail}.`;
     } else {
-      reply = `Супер! Я оформил заявку **${leadCard.leadId}** и прикрепил всю нашу переписку, чтобы вам не пришлось повторять данные менеджеру.${warnText} Расчёт индивидуального заказа занимает до 3 рабочих дней; для быстрой связи: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+      reply = leadCreatedReply({ lang, leadId: leadCard.leadId, name: contact.name, order, notifies: Boolean(leadStore.notifies), phone: contacts.officePhone, note: warnText });
     }
   }
   // 2b. Возражения, выходные, сравнение с другими
@@ -691,7 +748,7 @@ export async function generateSalesReply({
   }
   // 2c. Заказ по шагам: товар → размеры → тираж → телефон (order-flow.mjs)
   else if (orderKind) {
-    reply = orderReply({ order: productFact ? { ...order, fresh: {} } : order, history, lang, text, kind: orderKind, phone: contacts.officePhone });
+    reply = orderKind === 'unit' ? unitReply({ order, history, lang, text }) : orderReply({ order: productFact ? { ...order, fresh: {} } : order, history, lang, text, kind: orderKind, phone: contacts.officePhone });
     if (productFact) {
       reply = `${productFact.reply} ${reply}`;
       sources.splice(0, sources.length, { title: productFact.page.h1 || productFact.page.title, url: productFact.page.url, lang: productFact.page.lang });
@@ -1041,6 +1098,9 @@ export async function generateSalesReply({
   if (!leadCard && !orderKind && !talk && ['price', 'tech', 'fefco'].includes(intent) && (scores.price || scores.stock || TECH_RED_RE.test(text)) && !reply.includes(contacts.officePhone)) {
     reply = `${reply} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}`;
   }
+
+  // Вместо имени задали вопрос: ответили на него и снова просим имя.
+  if (leadStore && waitingName && !contact.given && !contact.answered && !reply.includes(askName(lang)) && !isComplaint(text)) reply = `${reply} ${askName(lang)}`;
 
   // Заявка оформлена — кнопки страниц под карточкой только отвлекают.
   if (leadCard) sources.length = 0;

@@ -185,9 +185,9 @@ describe('sales-knowledge.mjs & sales-dialogue.mjs', () => {
     const cake = await generateSalesReply({ message: 'Нужны коробки для тортов', kb, leadStore });
     assert.ok(/планах на будущее|не выпускаем/i.test(cake.reply));
 
-    // Providing phone creates structured lead card FLZ-...
+    // Phone and name create structured lead card FLZ-...
     const leadTurn = await generateSalesReply({
-      message: 'Нужны коробки FEFCO 426, 300x300x40 мм, 30 000 штук, звоните +994 50 111 22 33',
+      message: 'Нужны коробки FEFCO 426, 300x300x40 мм, 30 000 штук, меня зовут Анар, звоните +994 50 111 22 33',
       kb,
       leadStore,
     });

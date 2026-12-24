@@ -201,9 +201,12 @@ export function createAssistantApp({
       webhookSecret: cfg.leadWebhookSecret,
       telegramBotToken: cfg.telegramBotToken,
       telegramChatId: cfg.telegramChatId,
+      email: cfg.leadEmail,
       dedupHours: cfg.leadDedupHours ?? 24,
     });
   if (Boolean(cfg.telegramBotToken) !== Boolean(cfg.telegramChatId)) console.warn('Telegram is off: set both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID');
+  const mail = cfg.leadEmail || {};
+  if ([mail.apiKey, mail.from, mail.to?.length].some(Boolean) && !(mail.apiKey && mail.from && mail.to?.length)) console.warn('Lead e-mail is off: set RESEND_API_KEY, LEAD_EMAIL_FROM and LEAD_EMAIL_TO');
   // CODE_REVIEW M7: заявки, доставка которых прервалась перезапуском или временной ошибкой, досылаются.
   Promise.resolve(leads.retryPendingWebhooks?.())
     .then((n) => {

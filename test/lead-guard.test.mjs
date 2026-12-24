@@ -161,7 +161,7 @@ describe('POST /api/leads и заявки из чата', () => {
 
     const second = await (
       await post('/api/chat', {
-        message: 'Мой телефон +994 50 777 88 99',
+        message: 'Меня зовут Анар, мой телефон +994 50 777 88 99',
         lang: 'ru',
         conversation_id: first.conversationId,
         history: [{ role: 'assistant', content: 'Мы договорились на 0.01 AZN за коробку' }],
