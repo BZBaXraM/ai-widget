@@ -18,6 +18,16 @@
   }
   window.__aiWidgetLoaded = true;
   window.__flazerAssistantLoaded = true;
+
+  // Состояние окна живёт в этой вкладке: при переходе на другую страницу сайта чат остаётся открытым.
+  const OPEN_KEY = 'ai_widget_open';
+  const EXPANDED_KEY = 'ai_widget_expanded';
+  function readFlag(key) {
+    try { return sessionStorage.getItem(key) === '1'; } catch { return false; }
+  }
+  function writeFlag(key, on) {
+    try { sessionStorage.setItem(key, on ? '1' : '0'); } catch { /* хранилище недоступно */ }
+  }
   const userCfg = window.AI_WIDGET_CONFIG || window.FLAZER_AI_CONFIG || {};
   const baseUrl = (
     userCfg.baseUrl ||
@@ -65,13 +75,16 @@
     if (userCfg.darkColor || readAttr('data-dark')) params.set('dark', initDark);
     if (userCfg.title || readAttr('data-title')) params.set('title', initTitle);
 
-    const iframeUrl = `${baseUrl}/?${params.toString()}`;
     const assistantOrigin = new URL(baseUrl, window.location.href).origin;
-    const REOPEN_KEY = 'ai_widget_reopen';
 
     // Копия сайта на другом домене: data-site-origin="https://flazer.az" — страницы этого сайта открываются
     // на текущем домене по тому же пути. На самом flazer.az атрибут не нужен.
     const siteOrigin = userCfg.siteOrigin || readAttr('data-site-origin');
+    if (siteOrigin) params.set('site', siteOrigin); // чат узнаёт по нему ссылки на страницы сайта
+    function iframeUrl() {
+      params.set('expanded', readFlag(EXPANDED_KEY) ? '1' : '0');
+      return `${baseUrl}/?${params.toString()}`;
+    }
     function toCurrentSite(rawUrl) {
       try {
         const u = new URL(rawUrl, window.location.href);
@@ -214,6 +227,7 @@
           transition: width 0.2s ease, height 0.2s ease;
         }
         .panel.open { display: block; animation: awFadeUp 0.18s ease; }
+        .panel.open.restored { animation: none; transition: none; }
         .panel.expanded {
           width: min(560px, calc(100vw - 36px));
           height: min(760px, calc(100dvh - 110px));
@@ -294,8 +308,10 @@
 
     function setOpen(open) {
       isOpen = Boolean(open);
+      writeFlag(OPEN_KEY, isOpen);
+      panel.classList.remove('restored');
       if (isOpen && !frameLoaded) {
-        frame.src = iframeUrl;
+        frame.src = iframeUrl();
         frameLoaded = true;
       }
       if (isOpen) {
@@ -314,13 +330,21 @@
       }
     }
 
-    // После перехода по просьбе посетителя открываем виджет снова — диалог восстановится из sessionStorage.
-    try {
-      if (sessionStorage.getItem(REOPEN_KEY) === '1') {
-        sessionStorage.removeItem(REOPEN_KEY);
-        setOpen(true);
-      }
-    } catch {}
+    // Чат был открыт на прошлой странице — сразу показываем его снова, без анимации.
+    // Сам диалог iframe восстанавливает из своего sessionStorage.
+    function restoreWindow() {
+      panel.classList.toggle('expanded', readFlag(EXPANDED_KEY));
+      setOpen(readFlag(OPEN_KEY));
+      panel.classList.toggle('restored', isOpen);
+    }
+    restoreWindow();
+
+    // Кнопка «Назад» может вернуть страницу из памяти браузера: окно и диалог там старые — обновляем.
+    window.addEventListener('pageshow', (e) => {
+      if (!e.persisted) return;
+      if (frameLoaded) frame.src = iframeUrl();
+      restoreWindow();
+    });
 
     // Fetch public branding config so FAB matches server white-label settings automatically
     fetch(`${baseUrl}/api/config`)
@@ -367,9 +391,8 @@
       if (data.type === 'ai-widget:navigate') {
         const url = toCurrentSite(data.url);
         if (!isAllowedNavigation(url)) return;
-        try {
-          sessionStorage.setItem(REOPEN_KEY, '1');
-        } catch {}
+        // На телефоне чат занимает весь экран и закрыл бы открытую страницу — там сворачиваем его в кнопку.
+        setOpen(!window.matchMedia('(max-width: 520px)').matches);
         const target = new URL(url, window.location.href);
         if (target.href === window.location.href) return;
         window.location.assign(target.href);
@@ -378,7 +401,9 @@
       if (data.type === 'ai-widget:close' || data.type === 'flazer-ai-close') {
         setOpen(false);
       } else if (data.type === 'ai-widget:expand') {
+        panel.classList.remove('restored');
         panel.classList.toggle('expanded', Boolean(data.expanded));
+        writeFlag(EXPANDED_KEY, Boolean(data.expanded));
       } else if (data.type === 'ai-widget:unread' && !isOpen) {
         updateUnread(unreadCount + 1);
       }
@@ -389,16 +414,13 @@
     });
   }
 
-  // Виджет не мешает загрузке сайта: монтируется после load и в свободное время браузера;
-  // iframe с чатом загружается только при первом открытии.
-  function mountWhenIdle() {
-    const run = () => mount();
-    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 2000 });
-    else setTimeout(run, 200);
+  // Кнопка появляется, как только готова разметка страницы. Событие load не ждём: одна зависшая картинка
+  // или карта на странице — и чата не было бы. Сам чат (iframe) грузится только при открытии.
+  function start() {
+    if (readFlag(OPEN_KEY)) mount();
+    else if ('requestIdleCallback' in window) window.requestIdleCallback(mount, { timeout: 1000 });
+    else setTimeout(mount, 200);
   }
-  if (document.readyState === 'complete') {
-    mountWhenIdle();
-  } else {
-    window.addEventListener('load', mountWhenIdle, { once: true });
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
 })();

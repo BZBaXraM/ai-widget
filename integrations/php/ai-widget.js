@@ -23,7 +23,12 @@
   var position = (cfg.position || readAttr('data-position') || 'right').toLowerCase() === 'left' ? 'left' : 'right';
   var headerTitle = cfg.title || readAttr('data-title') || 'Flazer Products';
   var STORAGE_KEY = 'flazer_ai_widget_chat_v3';
-  var REOPEN_KEY = 'flazer_ai_widget_reopen';
+  // Состояние окна живёт в этой вкладке: при переходе на другую страницу сайта чат остаётся открытым.
+  var OPEN_KEY = 'flazer_ai_widget_open';
+  var DRAFT_KEY = 'flazer_ai_widget_draft';
+  function wasOpen() {
+    try { return sessionStorage.getItem(OPEN_KEY) === '1'; } catch (e) { return false; }
+  }
 
   // Тексты этапа 1: пометка об AI, ошибки и обрывы связи (RU/AZ обязательно).
   var EXTRA_COPY = {
@@ -289,6 +294,8 @@
     var autoSpeak = false;
     var busy = false;
     var activeAbort = null;
+    var partialAnswer = ''; // уже показанная часть ответа, пока он печатается
+    var leaving = false; // страница закрывается: ответ сохранил обработчик pagehide
     var toastTimer = null;
 
     // Voice runtime state
@@ -337,13 +344,16 @@
     var conversationId = null;
     var leadToken = null; // разрешение сервера на заявку: из ответа чата или голосовой сессии
     var savedMessages = [];
-    try {
-      var saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && typeof saved === 'object') {
-        conversationId = typeof saved.conversationId === 'string' ? saved.conversationId : null;
-        savedMessages = Array.isArray(saved.messages) ? saved.messages.filter(function (m) { return m && typeof m.content === 'string'; }) : [];
-      }
-    } catch (e) {}
+    function loadHistory() {
+      try {
+        var saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          conversationId = typeof saved.conversationId === 'string' ? saved.conversationId : null;
+          savedMessages = Array.isArray(saved.messages) ? saved.messages.filter(function (m) { return m && typeof m.content === 'string'; }) : [];
+        }
+      } catch (e) {}
+    }
+    loadHistory();
 
     function saveHistory() {
       try {
@@ -380,6 +390,7 @@
       '.fab-ico { color: var(--accent); display: inline-flex; }',
       '.panel { position: fixed; ' + position + ': 20px; bottom: 84px; z-index: 99991; width: min(420px, calc(100vw - 24px)); height: min(650px, calc(100dvh - 104px)); border-radius: 18px; overflow: hidden; background: var(--bg); color: var(--ink); border: 1px solid rgba(0,0,0,0.12); box-shadow: 0 24px 64px rgba(0,0,0,0.28); display: none; flex-direction: column; }',
       '.panel.open { display: flex; animation: awIn .18s ease; }',
+      '.panel.open.restored { animation: none; }',
       '@keyframes awIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }',
       '.hdr { background: var(--dark); color: #fff; border-bottom: 3px solid var(--accent); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0; }',
       '.hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; }',
@@ -931,8 +942,7 @@
                 if (out && out.ok && isSameSiteUrl(out.url)) {
                   var vt = new URL(out.url, window.location.href);
                   var vdest = window.location.origin + vt.pathname + vt.search + vt.hash;
-                  try { sessionStorage.setItem(REOPEN_KEY, '1'); } catch (e) {}
-                  setTimeout(function () { if (vdest !== window.location.href) window.location.assign(vdest); }, 1200);
+                  setTimeout(function () { goToPage(vdest); }, 1200);
                 }
               } else if (call.tool_name === 'submit_order_lead') {
                 var leadBody = Object.assign({}, p, { leadToken: leadToken || '' });
@@ -992,6 +1002,7 @@
       bodyEl.scrollTop = bodyEl.scrollHeight;
 
       var answer = '';
+      partialAnswer = '';
       var action = null;
       var done = null;
       var streamError = null;
@@ -1047,6 +1058,7 @@
               saveHistory();
             } else if (ev === 'delta') {
               answer += payload.text || '';
+              partialAnswer = answer;
               scheduleRender();
             } else if (ev === 'action') {
               action = payload;
@@ -1068,6 +1080,7 @@
         activeAbort = null;
         sendBtn.innerHTML = ICON_SEND;
       }
+      if (leaving) return;
 
       pending.remove();
       var finalText = (done && done.reply) || answer;
@@ -1088,12 +1101,11 @@
 
       if (action && action.type === 'open_page' && isSameSiteUrl(action.url)) {
         showToast(x().opening);
-        try { sessionStorage.setItem(REOPEN_KEY, '1'); } catch (e) {}
         var target = new URL(action.url, window.location.href);
         // Ссылки ассистента строятся от PUBLIC_SITE_URL; открываем тот же путь на текущем домене.
         var dest = window.location.origin + target.pathname + target.search + target.hash;
         if (dest !== window.location.href) {
-          setTimeout(function () { window.location.assign(dest); }, 350);
+          setTimeout(function () { goToPage(dest); }, 350);
           return;
         }
       }
@@ -1204,6 +1216,8 @@
 
     function setOpen(next) {
       isOpen = Boolean(next);
+      try { sessionStorage.setItem(OPEN_KEY, isOpen ? '1' : '0'); } catch (e) {}
+      panel.classList.remove('restored');
       panel.classList.toggle('open', isOpen);
       fab.classList.toggle('open', isOpen);
       fab.setAttribute('aria-expanded', String(isOpen));
@@ -1212,6 +1226,38 @@
       if (!isOpen && voiceActive) stopLiveVoice();
       if (!isOpen && (pttRecording || pttStream)) stopPtt(true); // закрытие панели гасит микрофон
     }
+
+    /** Открыть страницу сайта. На телефоне чат занимает весь экран и закрыл бы её — там он сворачивается в кнопку. */
+    function goToPage(url) {
+      setOpen(!window.matchMedia('(max-width: 520px)').matches);
+      if (url !== window.location.href) window.location.assign(url);
+    }
+
+    // Ссылки в ответах на страницы сайта открываются в этой же вкладке, и чат остаётся с посетителем.
+    // Файлы, чужие сайты и щелчок с Ctrl/⌘ — в новой вкладке, как обычно.
+    chatEl.addEventListener('click', function (e) {
+      var link = e.target.closest && e.target.closest('a[href]');
+      if (!link || !isSameSiteUrl(link.href) || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      var u = new URL(link.href);
+      if (/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png|webp|svg)$/i.test(u.pathname)) return;
+      e.preventDefault();
+      goToPage(window.location.origin + u.pathname + u.search + u.hash);
+    });
+
+    // Посетитель ушёл на другую страницу: сохраняем недописанный вопрос и уже полученную часть ответа.
+    window.addEventListener('pagehide', function () {
+      leaving = true;
+      if (busy) rememberMessage('assistant', [partialAnswer, x().stopped].filter(Boolean).join('\n\n'), {});
+      try { sessionStorage.setItem(DRAFT_KEY, inp.value); } catch (e) {}
+    });
+    // Кнопка «Назад» может вернуть страницу из памяти браузера: окно и диалог там старые — обновляем.
+    window.addEventListener('pageshow', function (e) {
+      leaving = false;
+      if (!e.persisted) return;
+      loadHistory();
+      renderSavedMessages();
+      restoreWindow();
+    });
 
     fab.addEventListener('click', function () { setOpen(!isOpen); });
     clsBtn.addEventListener('click', function () { setOpen(false); });
@@ -1263,23 +1309,26 @@
     renderSavedMessages();
     applyCopy();
 
-    // После перехода по просьбе посетителя открываем виджет снова с тем же диалогом.
-    try {
-      if (sessionStorage.getItem(REOPEN_KEY) === '1') {
-        sessionStorage.removeItem(REOPEN_KEY);
-        setOpen(true);
-      }
-    } catch (e) {}
+    // Чат был открыт на прошлой странице — сразу показываем его снова, без анимации.
+    function restoreWindow() {
+      setOpen(wasOpen());
+      panel.classList.toggle('restored', isOpen);
+      if (isOpen) bodyEl.scrollTop = bodyEl.scrollHeight;
+      try {
+        if (!inp.value) inp.value = sessionStorage.getItem(DRAFT_KEY) || '';
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch (e) {}
+    }
+    restoreWindow();
   }
 
-  // Виджет не замедляет сайт: монтируется после загрузки страницы, в свободное время браузера.
-  function mountWhenIdle() {
-    if ('requestIdleCallback' in window) window.requestIdleCallback(mount, { timeout: 2000 });
+  // Кнопка появляется, как только готова разметка страницы. Событие load не ждём: одна зависшая картинка
+  // или карта на странице — и чата не было бы.
+  function start() {
+    if (wasOpen()) mount();
+    else if ('requestIdleCallback' in window) window.requestIdleCallback(mount, { timeout: 1000 });
     else setTimeout(mount, 200);
   }
-  if (document.readyState === 'complete') {
-    mountWhenIdle();
-  } else {
-    window.addEventListener('load', mountWhenIdle, { once: true });
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
 })();

@@ -1229,6 +1229,21 @@
           if (parentOrigin && window.parent && window.parent !== window) window.parent.postMessage(msg, parentOrigin);
         }
 
+        // Ссылка на страницу сайта, где стоит виджет, — с адресом этого сайта; для остальных ссылок — ''.
+        // site: исходный сайт, если виджет стоит на его копии (data-site-origin в widget.js).
+        function sitePageUrl(raw) {
+          if (!isEmbed || !parentOrigin || window.parent === window) return '';
+          try {
+            const bare = (u) => u.host.replace(/^www\./i, '').toLowerCase();
+            const u = new URL(raw, parentOrigin);
+            const hosts = [parentOrigin, urlParams.get('site')].filter(Boolean).map((o) => bare(new URL(o)));
+            if (!/^https?:$/.test(u.protocol) || !hosts.includes(bare(u))) return '';
+            return parentOrigin + u.pathname + u.search + u.hash;
+          } catch {
+            return '';
+          }
+        }
+
         // Диалог переживает переход между страницами сайта: conversation_id и сообщения — в sessionStorage.
         const STORE_KEY = 'ai_widget_chat_v1';
         let conversationId = null;
@@ -1332,7 +1347,8 @@
         let autoSpeak = false;
         let busy = false;
         let activeAbort = null;
-        let isExpanded = false;
+        let isExpanded = urlParams.get('expanded') === '1';
+        if (isExpanded) expandBtn.innerHTML = ICONS.collapse;
         let toastTimer = null;
         let selectedVoiceId = '';
         let voiceState = 'idle';
@@ -1638,6 +1654,8 @@
           }
         });
 
+        let partialAnswer = ''; // уже показанная часть ответа, пока он печатается
+        let leaving = false; // страница закрывается: ответ сохранил обработчик pagehide
         async function sendMessage(text) {
           const message = String(text || '').trim();
           if (!message || busy) return;
@@ -1676,6 +1694,7 @@
           const pendingBubble = pending.querySelector('.bubble');
 
           let answerText = '';
+          partialAnswer = '';
           let action = null;
           let done = null;
           let streamError = null;
@@ -1737,6 +1756,7 @@
                   saveChatState();
                 } else if (event === 'delta') {
                   answerText += payload.text || '';
+                  partialAnswer = answerText;
                   renderPartial();
                 } else if (event === 'action') {
                   action = payload;
@@ -1758,6 +1778,7 @@
             activeAbort = null;
             sendBtn.innerHTML = ICONS.send;
           }
+          if (leaving) return;
 
           pending.remove();
           const finalText = (done && done.reply) || answerText;
@@ -1822,6 +1843,42 @@
           } else {
             window.open(action.url, '_blank', 'noopener');
           }
+        }
+
+        // Ссылки в ответах на страницы сайта открываются в этой же вкладке, и чат остаётся с посетителем.
+        // Файлы, чужие сайты и щелчок с Ctrl/⌘ — в новой вкладке, как обычно.
+        function onChatLink(e) {
+          const link = e.target.closest?.('a[href]');
+          const url = link && sitePageUrl(link.getAttribute('href'));
+          if (!url) return;
+          link.href = url;
+          const plain = e.type === 'click' && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+          if (!plain || /\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png|webp|svg)$/i.test(new URL(url).pathname)) return;
+          e.preventDefault();
+          openSitePage({ url });
+        }
+        chatWrap.addEventListener('pointerdown', onChatLink);
+        chatWrap.addEventListener('click', onChatLink);
+
+        // Посетитель ушёл на другую страницу: сохраняем недописанный вопрос и уже полученную часть ответа.
+        const DRAFT_KEY = 'ai_widget_draft';
+        window.addEventListener('pagehide', () => {
+          leaving = true;
+          if (busy) {
+            savedMessages.push({ role: 'assistant', content: [partialAnswer, getCopy().stopped].filter(Boolean).join('\n\n') });
+            saveChatState();
+          }
+          try { sessionStorage.setItem(DRAFT_KEY, inputBox.value); } catch { /* storage unavailable */ }
+        });
+        window.addEventListener('pageshow', () => { leaving = false; });
+        function restoreDraft() {
+          try {
+            const draft = sessionStorage.getItem(DRAFT_KEY);
+            sessionStorage.removeItem(DRAFT_KEY);
+            if (!draft || inputBox.value) return;
+            inputBox.value = draft;
+            inputBox.dispatchEvent(new Event('input'));
+          } catch { /* storage unavailable */ }
         }
 
         // Push-to-talk single voice message via ElevenLabs Scribe v2
@@ -2235,6 +2292,7 @@
 
         renderSavedMessages();
         if (window.__earlyChat.finish()) sendMessage(inputBox.value);
+        else restoreDraft();
         refreshStatus();
         enableVoiceIfAllowed();
       })();
