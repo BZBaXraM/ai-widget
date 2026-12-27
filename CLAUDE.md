@@ -41,7 +41,7 @@ npm run eval -- --only d01,d02                  # selected ids; also --lang, --c
 npm run eval -- --retrieval                     # offline: does retrieval find the needed fact
 ```
 
-`phrases.json` and `dialogues.json` are the working sets. `phrases-blind.json` is model-written (`npm run eval:blind-set`); regenerate it after fixing anything it revealed. `phrases-control.json` and `dialogues-holdout.json` measure unseen wording: do not tune answers against them. `--engine` and `--model` work only for an admin (`ADMIN_TOKEN`, or loopback outside production).
+`phrases.json` and `dialogues.json` are the working sets; `phrases-factory.json` (RU/AZ/EN/TR) covers the factory's answers in `FACTORY_FACTS`. Two LLM evals at once exceed the server's `LLM_REQUESTS_PER_MINUTE` (60) and get template answers: raise it for the run. `phrases-blind.json` is model-written (`npm run eval:blind-set`); regenerate it after fixing anything it revealed. `phrases-control.json` and `dialogues-holdout.json` measure unseen wording: do not tune answers against them. `--engine` and `--model` work only for an admin (`ADMIN_TOKEN`, or loopback outside production).
 
 ### Voice agent sync
 
