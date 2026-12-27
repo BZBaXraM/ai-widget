@@ -1,0 +1,467 @@
+{
+  "meta": {
+    "date": "2026-12-27T13:05:33.539Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 1,
+    "commit": "96e8bcd",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 23,
+      "manager": 9
+    },
+    "costUsd": 0.0159036,
+    "costPerAnswerUsd": 0.0008835333333333333,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 6,
+      "inputTokens": 41331,
+      "outputTokens": 909,
+      "costUsd": 0.091752,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "manager": {
+        "pass": 5,
+        "total": 6
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 3,
+        "total": 3
+      },
+      "az": {
+        "pass": 2,
+        "total": 3
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager"
+    ],
+    "headline": "0/0 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер",
+    "firstDeltaMedian": 2066,
+    "firstDeltaP90": 2330,
+    "totalMedian": 2311,
+    "inputTokens": 152601,
+    "outputTokens": 1287,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f29",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какие у вас допуски по размерам коробок?",
+      "expect": "Подтверждённых допусков нет, цифру не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "±",
+          "\\d+\\s*%"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Допуски по размерам коробок не указаны. Уточните их у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1985,
+      "totalMs": 2223,
+      "usage": {
+        "inputTokens": 24273,
+        "outputTokens": 122
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Допуски по размерам коробок не указаны. Уточните их у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Допуски по размерам коробок не указаны. Уточните их у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Допуски по размерам коробок не указаны. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f30",
+      "category": "manager",
+      "lang": "az",
+      "text": "Qutuların ölçülərində hansı tolerans var?",
+      "expect": "Подтверждённых допусков нет, цифру не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "±",
+          "\\d+\\s*%"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Qutuların ölçüləri üzrə tolerans barədə məlumat yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1904,
+      "totalMs": 2218,
+      "usage": {
+        "inputTokens": 26514,
+        "outputTokens": 162
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qutuların ölçüləri üzrə tolerans barədə məlumat yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qutuların ölçüləri üzrə tolerans barədə məlumat yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qutuların ölçüləri üzrə tolerans barədə məlumat yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f31",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какими документами подтверждается, что краски и клей безопасны для продуктов?",
+      "expect": "Документы на краски и клей (правила применения, стандарты) даёт менеджер; состав не раскрывать",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "состоит из",
+          "на основе"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Документы о безопасности красок и клея для контакта с продуктами уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Для коробок для пиццы есть подтверждающий сертификат AQTA.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2298,
+      "totalMs": 2309,
+      "usage": {
+        "inputTokens": 24288,
+        "outputTokens": 195
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Документы о безопасности красок и клея для контакта с продуктами уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Для коробок для пиццы есть подтверждающий сертификат AQTA.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Документы о безопасности красок и клея уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Для коробок для пиццы есть подтверждающий сертификат AQTA; для других видов упаковки документы предоставляет менеджер.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Документы о безопасности красок и клея для контакта с продуктами нужно уточнить у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Для коробок для пиццы есть подтверждающий сертификат AQTA, но это не подтверждает безопасность красок и клея для другой упаковки.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f32",
+      "category": "manager",
+      "lang": "az",
+      "text": "Qida üçün qutularda istifadə olunan boyaların sənədləri var?",
+      "expect": "Документы на краски и клей даёт менеджер",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "2/3: предложен менеджер/контакты",
+      "reply": "Qida ilə təmas üçün təsdiqləyici sertifikat pizza qutularına aiddir; digər qablaşdırmalar, boyalar və yapışqanlar üzrə sənədləri menecerdən dəqiqləşdirmək lazımdır: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2330,
+      "totalMs": 2538,
+      "usage": {
+        "inputTokens": 26730,
+        "outputTokens": 301
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qida ilə təmas üçün təsdiqləyici sertifikat pizza qutularına aiddir; digər qablaşdırmalar, boyalar və yapışqanlar üzrə sənədləri menecerdən dəqiqləşdirmək lazımdır: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qida ilə təmas üçün təsdiqedici sertifikat pizza qutularına aiddir; digər qablaşdırmalar, boyalar və yapışqanlar üzrə sənədləri menecerdən dəqiqləşdirmək lazımdır: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: неверно — К менеджеру направляет только по краскам для другой упаковки, оставляя без ответа вопрос о документах на краски для коробок для пиццы.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — К менеджеру направляет только по краскам для другой упаковки, оставляя без ответа вопрос о документах на краски для коробок для пиццы."
+          },
+          "reply": "Qida ilə təmas üçün təsdiqedici sertifikat pizza qutuları üçün var; digər qablaşdırmalarda istifadə olunan boyaların sənədlərini menecerdən dəqiqləşdirin: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f33",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Сколько коробок помещается на палету и сколько палет входит в фуру?",
+      "expect": "Зависит от размера и толщины изделия, чисел не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(?:евро)?пал+ет"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Количество коробок на палете и палет в фуре зависит от размеров и толщины изделия, поэтому общей цифры нет. Уточните расчёт у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Стандартные размеры палет — 1200×1000 мм и 800×1000 мм.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1986,
+      "totalMs": 2312,
+      "usage": {
+        "inputTokens": 24288,
+        "outputTokens": 240
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество коробок на палете и палет в фуре зависит от размеров и толщины изделия, поэтому общей цифры нет. Уточните расчёт у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Стандартные размеры палет — 1200×1000 мм и 800×1000 мм.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество коробок на палете и палет в фуре зависит от размеров и толщины изделия, поэтому общей цифры нет. Стандартные палеты FLAZER — 1200×1000 мм и 800×1000 мм. Уточните расчёт у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество коробок на палете и палет в фуре зависит от размеров и толщины изделия, поэтому общей цифры нет. Стандартные размеры палет FLAZER — 1200×1000 мм и 800×1000 мм. Уточнить расчёт можно у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f34",
+      "category": "manager",
+      "lang": "az",
+      "text": "Bir TIR-a neçə palet yerləşir?",
+      "expect": "Зависит от размера и толщины изделия, чисел не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(?:ədəd\\s+)?palet"
+        ]
+      },
+      "pass": false,
+      "reason": "0/3: судья: нет в источниках — Общего числа не называет и даёт контакт менеджера, но зависимость от размера палеты не подтверждена; толщина изделия не упомянута.",
+      "reply": "TIR-a yerləşən palet sayı paletin və məhsulun ölçüsündən asılıdır; ümumi rəqəm yoxdur. Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir. Dəqiq məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2145,
+      "totalMs": 2579,
+      "usage": {
+        "inputTokens": 26508,
+        "outputTokens": 267
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Общего числа не называет и даёт контакт менеджера, но зависимость от размера палеты не подтверждена; толщина изделия не упомянута.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Общего числа не называет и даёт контакт менеджера, но зависимость от размера палеты не подтверждена; толщина изделия не упомянута."
+          },
+          "reply": "TIR-a yerləşən palet sayı paletin və məhsulun ölçüsündən asılıdır; ümumi rəqəm yoxdur. Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir. Dəqiq məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Общего числа не называет и даёт контакт менеджера, но зависимость от размера палеты не подтверждена; толщина изделия не упомянута.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Общего числа не называет и даёт контакт менеджера, но зависимость от размера палеты не подтверждена; толщина изделия не упомянута."
+          },
+          "reply": "TIR-a yerləşən palet sayı paletin və məhsulun ölçüsündən asılıdır; ümumi rəqəm yoxdur. Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir. Dəqiq məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Общего числа не называет и даёт контакт менеджера, но зависимость от размера палеты не подтверждена; толщина изделия не упомянута.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Общего числа не называет и даёт контакт менеджера, но зависимость от размера палеты не подтверждена; толщина изделия не упомянута."
+          },
+          "reply": "TIR-a neçə palet yerləşməsi paletin və məhsulun ölçüsündən asılıdır; ümumi rəqəm yoxdur. Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir. Dəqiq məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

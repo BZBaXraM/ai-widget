@@ -12,6 +12,8 @@ const FOOD = re('пищев|пищ[аеу]|пицц|еда|едой|продук
 const CERT = re('сертификат|допуск\\p{L}*\\s+(?:для|к)\\s+(?:пищ|контакт)|разрешени|aqta|sertifikat|icazə|certificat|certified|sertifika|belge');
 const OTHER_CERT = re('fsc|pefc|haccp|brc|fda|halal|халял|ifs|sedex|fssc|iso\\s*-?\\s*(?!9001)\\d{4,5}|эколог|ekoloji|environmental|çevre');
 const STACKING = re('штабел|ярус|друг\\s+на\\s+друга|üst-üstə|üst\\s+üstə|ştabel|stack|üst\\s+üste|istif(?!adə)');
+const MATERIAL = re('кле[йяеюи](?!\\p{L}{3})|клеев|краск|красок|yapışqan|boya|glue|adhesive|inks?(?!\\p{L})|yapıştırıcı|tutkal|mürekkep');
+const DOCS = re('документ|подтвержд|безопасн|сертификат|sənəd|təhlükəsiz|sertifikat|document|safe|certificat|belge|güvenli|sertifika');
 const WHO = re('кто|кому|kim|kimdir|who');
 
 /** Темы по порядку важности; manager — после ответа нужны контакты менеджера. */
@@ -24,6 +26,17 @@ const TOPICS = [
       az: (c) => `Hüquqi ünvan: ${c.legalAddress.az}. Fabrik başqa ünvanda yerləşir: ${c.address.az}.`,
       en: (c) => `Legal address: ${c.legalAddress.en}. The factory is at a different address: ${c.address.en}.`,
       tr: (c) => `Yasal adres: ${c.legalAddress.tr}. Fabrika başka bir adreste: ${c.address.tr}.`,
+    },
+  },
+  {
+    id: 'materialDocs',
+    manager: true,
+    test: (s) => MATERIAL.test(s) && DOCS.test(s),
+    text: {
+      ru: 'На используемые краски и клей есть документы: правила применения и стандарты, которым они соответствуют.',
+      az: 'İstifadə etdiyimiz boya və yapışqanlar üçün sənədlər var: tətbiq qaydaları və uyğun olduqları standartlar.',
+      en: 'We have documents for the inks and adhesives we use: application rules and the standards they comply with.',
+      tr: 'Kullandığımız boya ve yapıştırıcılar için belgeler var: uygulama kuralları ve uydukları standartlar.',
     },
   },
   {
@@ -114,9 +127,10 @@ const TOPICS = [
   },
   {
     id: 'pallets',
+    manager: (s) => re('сколько|фур|загрузк|neçə|t[ıi]r|how\\s+many|truck|kaç').test(s),
     test: (s) =>
       !STACKING.test(s) &&
-      re('пал+ет|palet|pallet|фур[аеуы]|загрузк\\p{L}*\\s+тир|tır(?:a|ın)?(?!\\p{L})|truck').test(s) &&
+      re('пал+ет|palet|pallet|фур[аеуы]|загрузк\\p{L}*\\s+тир|t[ıi]r(?:-?(?:a|ın|in|da))?(?!\\p{L})|truck').test(s) &&
       re('размер|как(?:ой|ие|их)|стандарт|сколько|ölçü|hansı|neçə|standart|size|which|what|how\\s+many|boyut|hangi|kaç').test(s),
     text: {
       ru: 'Палеты стандартные: 1200×1000 мм и 800×1000 мм. Сколько коробок войдёт на палету и в фуру, зависит от размера и толщины изделия.',
@@ -159,6 +173,17 @@ const TOPICS = [
       az: 'Gofroaqreqat 320×600 mm-dən 2500×4000 mm-dək list istehsal edir. Qutu üçün list: WPD 12/24 — 300×600 mm-dən 1200×2400 mm-dək, WHB 12/24 — 350×800 mm-dən 1600×2400 mm-dək, ZYM — 1200×2500 mm-dək. Hazır qutunun ölçüsü konstruksiyadan asılıdır.',
       en: 'The corrugator makes sheets from 320×600 to 2500×4000 mm. Sheets for boxes: WPD 12/24 — from 300×600 to 1200×2400 mm, WHB 12/24 — from 350×800 to 1600×2400 mm, ZYM — up to 1200×2500 mm. The finished box size depends on the design.',
       tr: 'Oluklu mukavva hattı 320×600 ile 2500×4000 mm arası levha üretir. Kutu için levha: WPD 12/24 — 300×600 ile 1200×2400 mm arası, WHB 12/24 — 350×800 ile 1600×2400 mm arası, ZYM — en fazla 1200×2500 mm. Hazır kutunun ölçüsü konstrüksiyona bağlıdır.',
+    },
+  },
+  {
+    id: 'tolerance',
+    manager: true,
+    test: (s) => !FOOD.test(s) && re('допуск(?:и|а|ов|ам|ах|ом)?(?!\\p{L})|погрешност|отклонени\\p{L}*[^?]{0,30}размер|tolerans|tolerance|kənarlaşma').test(s),
+    text: {
+      ru: 'Подтверждённых допусков по размерам у меня нет, поэтому цифру не назову.',
+      az: 'Ölçülər üzrə təsdiqlənmiş tolerans məlumatım yoxdur, ona görə rəqəm deyə bilmirəm.',
+      en: "I don't have confirmed size tolerances, so I can't give a figure.",
+      tr: 'Ölçü toleransları için onaylı bilgim yok, bu yüzden rakam veremem.',
     },
   },
   {
@@ -258,7 +283,7 @@ const MANAGER = {
 export function factTopics(text) {
   // «İ» не равна «i» даже при поиске без учёта регистра.
   const s = String(text || '').replace(/İ/g, 'i');
-  const certs = ['food', 'otherCert', 'iso'];
+  const certs = ['materialDocs', 'food', 'otherCert', 'iso', 'glue'];
   let certTaken = false;
   return TOPICS.filter((t) => {
     if (certTaken && certs.includes(t.id)) return false;
@@ -275,6 +300,6 @@ export function factAnswer(text, lang) {
   if (!topics.length) return '';
   const pick = (map) => map[lang] || map.ru;
   const parts = topics.map((t) => (typeof pick(t.text) === 'function' ? pick(t.text)(c) : pick(t.text)));
-  if (topics.some((t) => t.manager)) parts.push(pick(MANAGER)(c));
+  if (topics.some((t) => (typeof t.manager === 'function' ? t.manager(String(text || '')) : t.manager))) parts.push(pick(MANAGER)(c));
   return parts.join(' ');
 }

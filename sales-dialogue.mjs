@@ -9,7 +9,7 @@
  */
 
 import { detectLanguage } from './rag.mjs';
-import { factAnswer } from './fact-answers.mjs';
+import { factAnswer, factTopics } from './fact-answers.mjs';
 import { MANAGEMENT, SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { LANGUAGE_VOICE_PRESETS, normalizeTextForTts } from './voice-profile.mjs';
 import { DOMAIN } from './chat-guard.mjs';
@@ -707,7 +707,9 @@ export async function generateSalesReply({
   const talk =
     isAffirmation(text) && isComplaint(lastUser) ? (AFTER_COMPLAINT[lang] || AFTER_COMPLAINT.ru)(contacts) : kb || history.length ? smallTalk(text, lang, contacts) : '';
   const management = managementReply(text, lang);
-  const orderKind = management ? null : chooseOrderReply({ order, intent, scores, text, history });
+  // «Есть документы на краски для пищевых коробок?» — вопрос о документах, а не новый заказ.
+  const asksDocs = factTopics(text).includes('materialDocs') && !order.fresh.dimensions && !order.fresh.quantity;
+  const orderKind = management || asksDocs ? null : chooseOrderReply({ order, intent, scores, text, history });
 
   // «Есть коробки для бутылок?» — сначала подходящая страница сайта, потом вопросы о заказе.
   const productFact =

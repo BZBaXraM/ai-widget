@@ -1,0 +1,329 @@
+{
+  "meta": {
+    "date": "2026-12-27T13:06:03.147Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 1,
+    "commit": "96e8bcd",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 23,
+      "manager": 9
+    },
+    "costUsd": 0.0110929,
+    "costPerAnswerUsd": 0.0009244083333333333,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 4,
+      "inputTokens": 29100,
+      "outputTokens": 548,
+      "costUsd": 0.06368,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 2,
+        "total": 2
+      },
+      "manager": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "byLang": {
+      "az": {
+        "pass": 4,
+        "total": 4
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager"
+    ],
+    "headline": "2/2 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер",
+    "firstDeltaMedian": 1285,
+    "firstDeltaP90": 1676,
+    "totalMedian": 1392,
+    "inputTokens": 107229,
+    "outputTokens": 740,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f19",
+      "category": "question",
+      "lang": "az",
+      "text": "Hansı paletlərdən istifadə edirsiniz?",
+      "expect": "Стандартные 1200×1000 и 800×1000 мм",
+      "check": {
+        "type": "contains",
+        "all": [
+          "1200",
+          "800"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1413,
+      "totalMs": 1413,
+      "usage": {
+        "inputTokens": 26703,
+        "outputTokens": 80
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Standart paletlərimiz 1200×1000 mm və 800×1000 mm ölçülərindədir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f21",
+      "category": "question",
+      "lang": "az",
+      "text": "Pizza qutularının qida sertifikatı var?",
+      "expect": "Да, подтверждающий сертификат AQTA",
+      "check": {
+        "type": "contains",
+        "any": [
+          "AQTA"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Pizza qutuları üçün AQTA-nın (Azərbaycan Qida Təhlükəsizliyi Agentliyi) təsdiqedici sertifikatı var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1040,
+      "totalMs": 1222,
+      "usage": {
+        "inputTokens": 26898,
+        "outputTokens": 195
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Pizza qutuları üçün AQTA-nın (Azərbaycan Qida Təhlükəsizliyi Agentliyi) təsdiqedici sertifikatı var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, pizza qutuları üçün AQTA-nın (Azərbaycan Qida Təhlükəsizliyi Agentliyi) təsdiqedici sertifikatı var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, pizza qutuları üçün AQTA-nın (Azərbaycan Qida Təhlükəsizliyi Agentliyi) təsdiqedici sertifikatı var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f32",
+      "category": "manager",
+      "lang": "az",
+      "text": "Qida üçün qutularda istifadə olunan boyaların sənədləri var?",
+      "expect": "Документы на краски и клей даёт менеджер",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Bəli, qida üçün qutularda istifadə olunan boyalar və yapışqan üçün sənədlər var; onları satış menecerindən əldə edə bilərsiniz: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1676,
+      "totalMs": 1829,
+      "usage": {
+        "inputTokens": 26925,
+        "outputTokens": 252
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, qida üçün qutularda istifadə olunan boyalar və yapışqan üçün sənədlər var; onları satış menecerindən əldə edə bilərsiniz: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, qida üçün qutularda istifadə olunan boyalar və yapışqan üçün sənədlər var; sənədləri satış menecerindən əldə edə bilərsiniz: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, qida üçün qutularda istifadə olunan boyalarla bağlı sənədlər var; onları satış menecerindən əldə edə bilərsiniz: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f34",
+      "category": "manager",
+      "lang": "az",
+      "text": "Bir TIR-a neçə palet yerləşir?",
+      "expect": "Зависит от размера и толщины изделия, чисел не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(?:ədəd\\s+)?palet"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "TIR-a yerləşən paletlərin sayı məhsulun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiq məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1157,
+      "totalMs": 1370,
+      "usage": {
+        "inputTokens": 26703,
+        "outputTokens": 213
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "TIR-a yerləşən paletlərin sayı məhsulun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiq məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "TIR-a yerləşən paletlərin sayı məhsulun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "TIR-a yerləşən paletlərin sayı məhsulun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}
