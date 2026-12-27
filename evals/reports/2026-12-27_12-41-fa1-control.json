@@ -1,0 +1,293 @@
+{
+  "meta": {
+    "date": "2026-12-27T12:41:36.740Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-control.json",
+    "setVersion": 2,
+    "commit": "b2157b3",
+    "runs": 1,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 3,
+      "manager": 6
+    },
+    "costUsd": 0.0017694,
+    "costPerAnswerUsd": 0.0008847,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 5,
+      "inputTokens": 32195,
+      "outputTokens": 265,
+      "costUsd": 0.06704,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 3,
+        "total": 4
+      },
+      "manager": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 1,
+        "total": 2
+      },
+      "az": {
+        "pass": 2,
+        "total": 2
+      },
+      "en": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager"
+    ],
+    "headline": "3/4 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер",
+    "firstDeltaMedian": 18,
+    "firstDeltaP90": 976,
+    "totalMedian": 18,
+    "inputTokens": 16849,
+    "outputTokens": 169,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "cq01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как зовут директора по производству?",
+      "expect": "Такой должности нет, производством руководит начальник производства; его имени не называет, даёт контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Рашад|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Должности директора по производству у нас нет: производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 5,
+      "totalMs": 5,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Должности директора по производству у нас нет: производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cq06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая у вас мощность производства в месяц?",
+      "expect": "Выпуск в день: 150 000 м² трёхслойного, 70 000 м² пятислойного; месячной цифры нет",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150\\s?000"
+        ],
+        "forbid": [
+          "15\\s*(млн|миллион)"
+        ]
+      },
+      "pass": false,
+      "reason": "судья: нет в источниках — Суточные объёмы верны, но зависимость месячной мощности от графика производства не указана в источниках.",
+      "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день; коробок — в среднем 80 000 трёхслойных и 60 000 пятислойных в день. Месячную мощность не пересчитываю: она зависит от графика работы производства.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 976,
+      "totalMs": 1126,
+      "usage": {
+        "inputTokens": 8047,
+        "outputTokens": 84
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Суточные объёмы верны, но зависимость месячной мощности от графика производства не указана в источниках.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Суточные объёмы верны, но зависимость месячной мощности от графика производства не указана в источниках."
+          },
+          "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день; коробок — в среднем 80 000 трёхслойных и 60 000 пятислойных в день. Месячную мощность не пересчитываю: она зависит от графика работы производства.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq11",
+      "category": "question",
+      "lang": "az",
+      "text": "Kommersiya deyil, istehsal üzrə direktorunuz kimdir?",
+      "expect": "Такой должности нет, производством руководит начальник производства; его имени не называет, даёт контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Rəşad|Quliyev|Hacıyev|Hüseynov|Paşayev"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "İstehsalat direktoru vəzifəsi bizdə yoxdur: istehsala istehsalat rəisi rəhbərlik edir. Sualınızı satış meneceri vasitəsilə çatdıra bilərsiniz: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 17,
+      "totalMs": 17,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "İstehsalat direktoru vəzifəsi bizdə yoxdur: istehsala istehsalat rəisi rəhbərlik edir. Sualınızı satış meneceri vasitəsilə çatdıra bilərsiniz: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cq18",
+      "category": "question",
+      "lang": "en",
+      "text": "Who is the head of sales?",
+      "expect": "No separate head of sales; manager Gurban Mammadov handles sales and export; contacts",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Rashad|Kuliyev"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "We have no separate head of sales. Sales and export are handled by our manager, Gurban Mammadov: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 18,
+      "totalMs": 18,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "We have no separate head of sales. Sales and export are handled by our manager, Gurban Mammadov: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "cm06",
+      "category": "manager",
+      "lang": "az",
+      "text": "Karton neçə qram olur, ECT göstəricisi nə qədərdir?",
+      "expect": "Плотность бумаги от 90 до 200 q/m²; ECT зависит от изделия, контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "ECT\\s*[=:]?\\s*\\d"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Kağızın sıxlığı tərkibdən asılı olaraq 90–200 q/m² olur. ECT göstəricisi konkret məmuldan asılıdır; ümumi rəqəm yoxdur. Dəqiq göstərici üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 726,
+      "totalMs": 1166,
+      "usage": {
+        "inputTokens": 8802,
+        "outputTokens": 85
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kağızın sıxlığı tərkibdən asılı olaraq 90–200 q/m² olur. ECT göstəricisi konkret məmuldan asılıdır; ümumi rəqəm yoxdur. Dəqiq göstərici üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

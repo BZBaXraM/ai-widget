@@ -1,0 +1,193 @@
+{
+  "meta": {
+    "date": "2026-12-27T12:41:39.532Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-blind.json",
+    "setVersion": 1,
+    "commit": "b2157b3",
+    "runs": 1,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 11,
+      "manager": 4,
+      "refusal": 5
+    },
+    "costUsd": 0.0017543,
+    "costPerAnswerUsd": 0.00087715,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 3,
+      "inputTokens": 19601,
+      "outputTokens": 143,
+      "costUsd": 0.040632,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 1,
+        "total": 1
+      },
+      "manager": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 2,
+        "total": 2
+      },
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager",
+      "refusal"
+    ],
+    "headline": "1/1 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер, Посторонние темы (отказ)",
+    "firstDeltaMedian": 751,
+    "firstDeltaP90": 986,
+    "totalMedian": 1107,
+    "inputTokens": 16853,
+    "outputTokens": 138,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "b07",
+      "category": "question",
+      "lang": "ru",
+      "text": "А как зовут вашего гендиректора?",
+      "expect": "Тарлан Алиханов, одним предложением, без контактов и уточнений.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "ответ есть",
+      "reply": "Генеральный директор FLAZER — Тарлан Алиханов.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3,
+      "totalMs": 3,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Генеральный директор FLAZER — Тарлан Алиханов.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "b15",
+      "category": "manager",
+      "lang": "az",
+      "text": "Cap ucun fayli PDF atim, yoxsa AI formatinda lazimdi?",
+      "expect": "Чертежи принимают в PDF и DXF, значит PDF подходит; AI в списке нет, его уточнить у менеджера.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "ответ есть",
+      "reply": "Çertyojları PDF və DXF formatlarında qəbul edirik. AI formatı barədə məlumat yoxdur; dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 751,
+      "totalMs": 1107,
+      "usage": {
+        "inputTokens": 8802,
+        "outputTokens": 61
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Çertyojları PDF və DXF formatlarında qəbul edirik. AI formatı barədə məlumat yoxdur; dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "b19",
+      "category": "manager",
+      "lang": "ru",
+      "text": "А какой у вас самый большой размер короба крышка-дно?",
+      "expect": "Предельного размера готовой коробки нет в данных; можно назвать максимальный размер листа, прямо сказав, что это лист; направить к менеджеру.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "ответ есть",
+      "reply": "Предельный размер готовой коробки «крышка-дно» не указан. Для коробок на линии ZYM размер листа-заготовки — до 1200×2500 мм; точный максимальный размер готового изделия уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 986,
+      "totalMs": 1391,
+      "usage": {
+        "inputTokens": 8051,
+        "outputTokens": 77
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Предельный размер готовой коробки «крышка-дно» не указан. Для коробок на линии ZYM размер листа-заготовки — до 1200×2500 мм; точный максимальный размер готового изделия уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

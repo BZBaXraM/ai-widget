@@ -9,6 +9,7 @@
  */
 
 import { detectLanguage } from './rag.mjs';
+import { factAnswer } from './fact-answers.mjs';
 import { MANAGEMENT, SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
 import { LANGUAGE_VOICE_PRESETS, normalizeTextForTts } from './voice-profile.mjs';
 import { DOMAIN } from './chat-guard.mjs';
@@ -69,6 +70,7 @@ const NOT_PRODUCED_THIN_RE = uRe('однослойн|тонк(?:ая|ие)\\s+к
 const NOT_PRODUCED_PALLET_RE = uRe('картонн\\p{L}*\\s+палет|karton\\s+palet|cardboard\\s+pallet');
 // «Коробки для мебельной фурнитуры» — обычный товар.
 const NOT_PRODUCED_FURNITURE_RE = uRe('(?:мебел|mebel|mobilya|furniture)(?!\\p{L}*\\s+(?:фурнитур|furnitur|aksesuar|hardware|fitting))');
+const NOT_PRODUCED_THERMO_RE = uRe('термо(?:короб|упаков|контейнер|бокс|тар)|изотермич|termo[\\s-]?(?:qutu|qab|kutu|ambalaj|boks)|thermo[\\s-]?(?:box|packag|container)|thermal\\s+(?:box|packag)|insulated\\s+(?:box|packag)');
 const FURNITURE_REPLY = {
   ru: (c) => `Серийную упаковку для мебели мы сейчас не выпускаем. Если нужна упаковка для другого товара, напишите его и размеры. Вопрос по мебели можно задать в офисе: ${c.officePhone}.`,
   az: (c) => `Hazırda mebel üçün seriyalı qablaşdırma istehsal etmirik. Başqa məhsul üçün qablaşdırma lazımdırsa, məhsulu və ölçüləri yazın. Mebellə bağlı sualı ofisə verə bilərsiniz: ${c.officePhone}.`,
@@ -86,8 +88,8 @@ const CABINET_RE = wordRe(
 
 const PIZZA_RE = uRe('пицц|pizza');
 const THERMO_MEAT_RE = wordRe(
-  'бройлер|мяс|рыб|замороз|холодильн|морозильн|термокороб|broyler|balıq|dondurul|soyuducu|meat|fish|frozen|broiler|thermo|et\\s+kutu|balık|donmuş|toyuq|tavuk',
-  // «ət» (мясо) и «et» — только целым словом: иначе «Ətraflı məlumat» (подробности) уходит в термокоробки
+  'бройлер|мяс|рыб|замороз|холодильн|морозильн|broyler|balıq|dondurul|soyuducu|meat|fish|frozen|broiler|et\\s+kutu|balık|donmuş|toyuq|tavuk',
+  // «ət» (мясо) и «et» — только целым словом: иначе «Ətraflı məlumat» (подробности) уходит в упаковку для мяса
   'ət|əti|ətin|ətlə|et|eti'
 );
 const FRUIT_RE = wordRe(
@@ -126,7 +128,7 @@ const TECH_SPEC_RE = wordRe(
   'марк\\p{L}*\\s+картон|г\\/м|плотност|влагостойк|штабелир|сертификат|профил|сло[йяеё]|fefco|sıxlıq|nəmə\\s+davaml|sertifikat|moisture|stacking|certificate|dayanım',
   'ect|bct|iso|gsm|grade|nem'
 );
-// Неподтверждённые техданные: на них отвечает только технолог или менеджер.
+// Техданные без общей цифры: в ответе обязательно есть контакты менеджера.
 const TECH_RED_RE = wordRe('г\\/м|плотност|влагостойк|штабелир|сертификат|марк\\p{L}*\\s+картон|sıxlıq|sertifikat|certificate|moisture|stacking|dayanım', 'ect|bct|iso|gsm');
 const COMPANY_RE = wordRe('о\\s+компани|кто\\s+вы|расскажите\\s+о\\s+flazer|истори|завод|фабрик|şirkət\\s+haqqında|about\\s+(?:us|company|flazer)|şirket\\s+hakkında');
 const CATALOG_RE = wordRe('каталог|продукци|ассортимент|какие\\s+коробк|что\\s+производ|məhsul|kataloq|products|catalog|ürün|katalog');
@@ -143,6 +145,7 @@ const INTENTS = [
   { name: 'notThin', re: NOT_PRODUCED_THIN_RE, weight: 5 },
   { name: 'notPallet', re: NOT_PRODUCED_PALLET_RE, weight: 5 },
   { name: 'notRoll', re: NOT_PRODUCED_ROLL_RE, weight: 5 },
+  { name: 'notThermo', re: NOT_PRODUCED_THERMO_RE, weight: 5 },
   { name: 'notFurniture', re: NOT_PRODUCED_FURNITURE_RE, weight: 5 },
   { name: 'offtopic', re: OFFTOPIC_RE, weight: 3 },
   { name: 'pizza', re: PIZZA_RE, weight: 3 },
@@ -171,7 +174,7 @@ const countMatches = (re, text) => (String(text).match(new RegExp(re.source, 'gi
 
 /**
  * @returns {{intent: string|null, scores: Record<string, number>}}
- *   intent — одно из: cabinet, notCake, notThin, notPallet, notRoll, notFurniture, offtopic, moqQty, pizza, fefco,
+ *   intent — одно из: cabinet, notCake, notThin, notPallet, notRoll, notThermo, notFurniture, offtopic, moqQty, pizza, fefco,
  *   price, moqSample, print, payment, delivery, tech, contacts, company, fruit, thermo, industry, doubt, joke, catalog.
  */
 export function classifyIntent(text, { quantity = null, fefco = '' } = {}) {
@@ -255,8 +258,8 @@ export function extractFefco(text) {
 }
 
 /**
- * Вопрос о руководстве: ответ по опроснику (sales-knowledge.mjs#MANAGEMENT), а не по сайту — там прежний состав.
- * Имя подтверждено только у генерального директора; по остальным должностям — контакты офиса.
+ * Вопрос о руководстве: ответ по данным фабрики (sales-knowledge.mjs#MANAGEMENT), а не по сайту — там прежний состав.
+ * По имени называем директора и менеджера по продажам; по остальным — должность и контакты менеджера.
  */
 const WHO_RE = uReFull('кто|кого|кем|как\\s+зовут|как\\s+звать|имя|фамили\\p{L}*|фио|kim|kimdir|kimdi|ad[ıi]|soyad\\p{L}*|who|whose|name|surname|kimin');
 const BOSS_RE = uRe('директор|гендир|руковод|возглавля|начальник|владел|основател|директрис|direkt[oö]r|rəhbər|müdir|təsisçi|sahib|director|ceo|head\\s+of|boss|founder|owner|runs?(?!\\p{L})|müdür|yönetici|kurucu|маркетолог|технолог|дизайнер|marketoloq|texnoloq');
@@ -264,52 +267,85 @@ const OTHER_ROLE_RE = uRe('производств|коммерч|финанс|э
 const SALES_HEAD_RE = uRe('продаж|экспорт|satış|ixrac|sales|export|ihracat');
 
 const SURNAME_RE = /фамили|soyad|surname|last\s+name|family\s+name/iu;
+// Последнее слово имени — фамилия на всех четырёх языках.
 const surnameReply = (lang) => {
-  const phone = VERIFIED_COMPANY_CONTACTS.officePhone;
+  const surname = (MANAGEMENT.generalDirector[lang] || MANAGEMENT.generalDirector.ru).split(' ').at(-1);
   return {
-    ru: `Фамилию подскажет офис: ${phone}.`,
-    az: `Soyadını ofisdən öyrənə bilərsiniz: ${phone}.`,
-    en: `Our office can tell you the surname: ${phone}.`,
-    tr: `Soyadını ofisimizden öğrenebilirsiniz: ${phone}.`,
+    ru: `Фамилия генерального директора — ${surname}.`,
+    az: `Baş direktorun soyadı ${surname}dur.`,
+    en: `The General Director's surname is ${surname}.`,
+    tr: `Genel Müdürün soyadı ${surname}.`,
   }[lang];
 };
+const SALES_MANAGER_RE = uRe('менеджер|menecer|manager(?!\\p{L})|satış\\s+temsilcisi');
+const COMMERCIAL_RE = uRe('коммерч|kommers|commercial|ticari');
+const PRODUCTION_HEAD_RE = uRe('производств|технолог|istehsal|texnoloq|production|technolog|üretim|teknolog');
+const QUALITY_RE = uRe('качеств|keyfiyyət|quality|kalite');
 
 export function managementReply(text, lang) {
   const s = String(text || '');
-  if (!WHO_RE.test(s) || !BOSS_RE.test(s)) return '';
+  if (!WHO_RE.test(s)) return '';
+  const boss = BOSS_RE.test(s);
   const c = VERIFIED_COMPANY_CONTACTS;
-  const name = MANAGEMENT.generalDirector[lang] || MANAGEMENT.generalDirector.ru;
-  if (!OTHER_ROLE_RE.test(s)) {
-    if (SURNAME_RE.test(s)) return surnameReply(lang);
+  const nameOf = (person) => person[lang] || person.ru;
+  const manager = nameOf(MANAGEMENT.salesManager);
+  if (!boss && !SALES_MANAGER_RE.test(s)) return '';
+  if (boss && !OTHER_ROLE_RE.test(s)) {
+    const name = nameOf(MANAGEMENT.generalDirector);
     return {
       ru: `Генеральный директор FLAZER — ${name}.`,
-      az: `FLAZER-in baş direktoru ${name} bəydir.`,
+      az: `FLAZER-in baş direktoru ${name}dur.`,
       en: `The General Director of FLAZER is ${name}.`,
-      tr: `FLAZER Genel Müdürü ${name} Bey'dir.`,
+      tr: `FLAZER Genel Müdürü ${name}'dur.`,
     }[lang] || '';
   }
-  if (SALES_HEAD_RE.test(s)) {
+  const contact = `${c.salesPhone}, ${c.salesEmail}`;
+  if (boss && COMMERCIAL_RE.test(s) && !PRODUCTION_HEAD_RE.test(s)) {
     return {
-      ru: `Отдельного руководителя отдела продаж у нас нет: продажи и экспорт ведёт менеджер. Связаться с ним: ${c.officePhone}, ${c.salesEmail}.`,
-      az: `Ayrıca satış şöbəsi rəhbərimiz yoxdur: satış və ixracla menecer məşğul olur. Əlaqə: ${c.officePhone}, ${c.salesEmail}.`,
-      en: `We have no separate head of sales: sales and export are handled by our manager. Contact: ${c.officePhone}, ${c.salesEmail}.`,
-      tr: `Ayrı bir satış müdürümüz yok: satış ve ihracatla yöneticimiz ilgileniyor. İletişim: ${c.officePhone}, ${c.salesEmail}.`,
+      ru: `Должности коммерческого директора у нас нет. По продажам обращайтесь к менеджеру — ${manager}: ${contact}.`,
+      az: `Kommersiya direktoru vəzifəsi bizdə yoxdur. Satışla bağlı menecerə müraciət edin — ${manager}: ${contact}.`,
+      en: `We have no commercial director. For sales, please contact our manager, ${manager}: ${contact}.`,
+      tr: `Ticari direktör pozisyonumuz yok. Satış için yöneticimize başvurun — ${manager}: ${contact}.`,
+    }[lang] || '';
+  }
+  if (!boss || SALES_HEAD_RE.test(s)) {
+    const head = boss
+      ? { ru: 'Отдельного руководителя отдела продаж у нас нет. ', az: 'Ayrıca satış şöbəsi rəhbərimiz yoxdur. ', en: 'We have no separate head of sales. ', tr: 'Ayrı bir satış müdürümüz yok. ' }[lang] || ''
+      : '';
+    return {
+      ru: `${head}Продажи и экспорт ведёт менеджер ${manager}: ${contact}.`,
+      az: `${head}Satış və ixracla menecer ${manager} məşğul olur: ${contact}.`,
+      en: `${head}Sales and export are handled by our manager, ${manager}: ${contact}.`,
+      tr: `${head}Satış ve ihracatla yöneticimiz ${manager} ilgileniyor: ${contact}.`,
+    }[lang] || '';
+  }
+  if (QUALITY_RE.test(s)) return factAnswer(s, lang);
+  if (PRODUCTION_HEAD_RE.test(s)) {
+    // Про директора по производству сначала говорим, что такой должности нет; про технолога и начальника — что имени не знаем.
+    const noDirector = /директор|direkt[oö]r|director/iu.test(s)
+      ? { ru: 'Должности директора по производству у нас нет: п', az: 'İstehsalat direktoru vəzifəsi bizdə yoxdur: i', en: 'We have no production director: p', tr: 'Üretim direktörü pozisyonumuz yok: ü' }
+      : { ru: 'Имени этого сотрудника у меня нет: п', az: 'Bu əməkdaşın adı məndə yoxdur: i', en: "I don't have this employee's name: p", tr: 'Bu çalışanın adı bende yok: ü' };
+    return {
+      ru: `${noDirector.ru}роизводством руководит начальник производства. Вопрос можно передать через менеджера по продажам: ${contact}.`,
+      az: `${noDirector.az}stehsala istehsalat rəisi rəhbərlik edir. Sualınızı satış meneceri vasitəsilə çatdıra bilərsiniz: ${contact}.`,
+      en: `${noDirector.en}roduction is run by the head of production. You can pass your question through our sales manager: ${contact}.`,
+      tr: `${noDirector.tr}retimi üretim şefi yönetiyor. Sorunuzu satış yöneticimiz aracılığıyla iletebilirsiniz: ${contact}.`,
     }[lang] || '';
   }
   return {
-    ru: `Имени этого сотрудника у меня нет. Уточнить можно в офисе: ${c.officePhone}, ${c.email}.`,
-    az: `Bu əməkdaşın adı məndə yoxdur. Ofisdən öyrənə bilərsiniz: ${c.officePhone}, ${c.email}.`,
-    en: `I don't have this employee's name. You can ask our office: ${c.officePhone}, ${c.email}.`,
-    tr: `Bu çalışanın adı bende yok. Ofisimizden öğrenebilirsiniz: ${c.officePhone}, ${c.email}.`,
+    ru: `Имени этого сотрудника у меня нет. Уточнить можно у менеджера: ${contact}.`,
+    az: `Bu əməkdaşın adı məndə yoxdur. Menecerdən öyrənə bilərsiniz: ${contact}.`,
+    en: `I don't have this employee's name. You can ask our manager: ${contact}.`,
+    tr: `Bu çalışanın adı bende yok. Yöneticimizden öğrenebilirsiniz: ${contact}.`,
   }[lang] || '';
 }
 
 /** Темы, где точные данные даёт только менеджер: в ответе обязательно есть его контакты. */
 const NEEDS_MANAGER = {
-  ru: (c) => `Точные данные подтвердит менеджер: ${c.officePhone}, ${c.salesEmail}.`,
-  az: (c) => `Dəqiq məlumatı menecer təsdiqləyir: ${c.officePhone}, ${c.salesEmail}.`,
-  en: (c) => `Our manager will confirm the exact details: ${c.officePhone}, ${c.salesEmail}.`,
-  tr: (c) => `Kesin bilgiyi yöneticimiz onaylar: ${c.officePhone}, ${c.salesEmail}.`,
+  ru: (c) => `Точные данные подтвердит менеджер: ${c.salesPhone}, ${c.salesEmail}.`,
+  az: (c) => `Dəqiq məlumatı menecer təsdiqləyir: ${c.salesPhone}, ${c.salesEmail}.`,
+  en: (c) => `Our manager will confirm the exact details: ${c.salesPhone}, ${c.salesEmail}.`,
+  tr: (c) => `Kesin bilgiyi yöneticimiz onaylar: ${c.salesPhone}, ${c.salesEmail}.`,
 };
 
 // Когда основана и когда запущена: сайт (2018) и проверенные факты (2022) отвечают на разные вопросы — называем оба.
@@ -361,10 +397,10 @@ const PRODUCT_GROUPS = { pizza: PIZZA_RE, fruit: FRUIT_RE, thermo: THERMO_MEAT_R
 const EXPORT_RE = /(?<!\p{L})(?:экспорт|ixrac|export|ihracat)\p{L}*/giu;
 const productGroup = (text) => Object.keys(PRODUCT_GROUPS).find((k) => PRODUCT_GROUPS[k].test(String(text).replace(EXPORT_RE, ' '))) || null;
 /** Товар или изделие, которое фабрика не выпускает: в заказ не записываем. */
-const isExcluded = (text) => [NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE, NOT_PRODUCED_FURNITURE_RE].some((x) => x.test(text));
+const isExcluded = (text) => [NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE, NOT_PRODUCED_THERMO_RE, NOT_PRODUCED_FURNITURE_RE].some((x) => x.test(text));
 // Товары, у которых есть своя ветка ответа (или запрет): их название нужно для выбора темы.
 const PRODUCT_INTENT_RE = new RegExp(
-  [...Object.values(PRODUCT_GROUPS), NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE, NOT_PRODUCED_FURNITURE_RE].map((x) => `(?:${x.source})`).join('|'),
+  [...Object.values(PRODUCT_GROUPS), NOT_PRODUCED_CAKE_RE, NOT_PRODUCED_THIN_RE, NOT_PRODUCED_PALLET_RE, NOT_PRODUCED_ROLL_RE, NOT_PRODUCED_THERMO_RE, NOT_PRODUCED_FURNITURE_RE].map((x) => `(?:${x.source})`).join('|'),
   'iu'
 );
 
@@ -488,18 +524,18 @@ const THINKING = {
 };
 const COMPARE_RE = /(?:чем|почему)\s+(?:вы|ваш\p{L}*|именно\s+вы|у\s+вас)\s+(?:\p{L}+\s+)?лучше|конкурент|почему\s+(?:именно\s+)?вы(?!\p{L})|преимуществ|rəqib|üstünlü|niyə\s+siz|competitor|why\s+(?:choose\s+)?you|advantage|rakip|avantaj|neden\s+siz/iu;
 const COMPARE = {
-  ru: 'Сравнивать с другими не буду, скажу о себе: своё производство в Баку, собственная лаборатория и дизайнер, печать 4+1 и 3+1, бесплатный пробный образец за 10–15 минут до заказа. Что вы хотите упаковать?',
-  az: 'Başqaları ilə müqayisə etməyəcəyəm, özümüz haqqında deyim: Bakıda öz istehsalımız, öz laboratoriyamız və dizaynerimiz, 4+1 və 3+1 çap, sifarişdən əvvəl 10–15 dəqiqəyə pulsuz nümunə. Nə qablaşdırmaq istəyirsiniz?',
-  en: "I won't compare us with others, but here is what we have: our own plant in Baku, in-house laboratory and designer, 4+1 and 3+1 printing, and a free sample in 10–15 minutes before you order. What would you like to pack?",
-  tr: "Başkalarıyla kıyaslamayacağım, kendimizi anlatayım: Bakü'de kendi üretimimiz, laboratuvarımız ve tasarımcımız, 4+1 ve 3+1 baskı, siparişten önce 10–15 dakikada ücretsiz numune. Ne paketlemek istiyorsunuz?",
+  ru: 'Сравнивать с другими не буду, скажу о себе: своё производство в Баку, собственная лаборатория, печать 4+1 и 3+1, бесплатный пробный образец за 10–15 минут до заказа. Что вы хотите упаковать?',
+  az: 'Başqaları ilə müqayisə etməyəcəyəm, özümüz haqqında deyim: Bakıda öz istehsalımız, öz laboratoriyamız, 4+1 və 3+1 çap, sifarişdən əvvəl 10–15 dəqiqəyə pulsuz nümunə. Nə qablaşdırmaq istəyirsiniz?',
+  en: "I won't compare us with others, but here is what we have: our own plant in Baku, in-house laboratory, 4+1 and 3+1 printing, and a free sample in 10–15 minutes before you order. What would you like to pack?",
+  tr: "Başkalarıyla kıyaslamayacağım, kendimizi anlatayım: Bakü'de kendi üretimimiz, laboratuvarımız, 4+1 ve 3+1 baskı, siparişten önce 10–15 dakikada ücretsiz numune. Ne paketlemek istiyorsunuz?",
 };
 const ORDER_STATUS_RE =
   /(?:мой|наш|моего|нашего)\s+заказ|заказ\p{L}*\s+(?:ещё\s+|еще\s+)?не\s+(?:приш|приех|готов|получ)|статус\p{L}*\s+заказ|sifarişim|sifariş(?:in)?\s+(?:statusu|hardadır|haradadır)|(?:my|our)\s+order|order\s+status|siparişim/iu;
 const ORDER_STATUS = {
-  ru: (c) => `Статус заказа я не вижу, его подскажет менеджер: ${c.officePhone}, ${c.salesEmail}. Или оставьте здесь номер заказа и телефон — передам, чтобы вам перезвонили.`,
-  az: (c) => `Sifarişin statusunu görmürəm, onu menecer deyəcək: ${c.officePhone}, ${c.salesEmail}. Və ya sifariş nömrəsini və telefonunuzu burada yazın — sizə zəng etmələri üçün ötürəcəyəm.`,
-  en: (c) => `I can't see order status; our manager can tell you: ${c.officePhone}, ${c.salesEmail}. Or leave your order number and phone here and I will ask them to call you back.`,
-  tr: (c) => `Sipariş durumunu göremiyorum, yöneticimiz söyleyebilir: ${c.officePhone}, ${c.salesEmail}. Ya da sipariş numaranızı ve telefonunuzu buraya yazın, sizi aramaları için ileteyim.`,
+  ru: (c) => `Статус заказа я не вижу, его подскажет менеджер: ${c.salesPhone}, ${c.salesEmail}. Или оставьте здесь номер заказа и телефон — передам, чтобы вам перезвонили.`,
+  az: (c) => `Sifarişin statusunu görmürəm, onu menecer deyəcək: ${c.salesPhone}, ${c.salesEmail}. Və ya sifariş nömrəsini və telefonunuzu burada yazın — sizə zəng etmələri üçün ötürəcəyəm.`,
+  en: (c) => `I can't see order status; our manager can tell you: ${c.salesPhone}, ${c.salesEmail}. Or leave your order number and phone here and I will ask them to call you back.`,
+  tr: (c) => `Sipariş durumunu göremiyorum, yöneticimiz söyleyebilir: ${c.salesPhone}, ${c.salesEmail}. Ya da sipariş numaranızı ve telefonunuzu buraya yazın, sizi aramaları için ileteyim.`,
 };
 const NO_PHONE_RE =
   /не\s+(?:хочу|буду|могу)\s+(?:\p{L}+\s+){0,2}(?:телефон|номер|контакт)|без\s+(?:телефон|номер)|nömrə\p{L}*\s+(?:vermək\s+istəmirəm|verməyəcəyəm)|(?:don.?t|not)\s+(?:want\s+to\s+)?(?:give|leave|share)\s+(?:you\s+)?my\s+(?:phone|number|contact)|numaramı\s+(?:vermek\s+istemiyorum|vermem)/iu;
@@ -594,21 +630,21 @@ function leadFailureReply(code, lang, contacts) {
   if (lang === 'az') {
     return invalid
       ? `Bu nömrəni tanıya bilmədim. Telefonu +994 50 123 45 67 formatında və ya e-mail ünvanınızı yazın. Ofis: ${contacts.officePhone}, ${contacts.salesEmail}.`
-      : `Müraciətinizi indi qəbul edə bilmirəm. Zəhmət olmasa, menecerlə birbaşa əlaqə saxlayın: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+      : `Müraciətinizi indi qəbul edə bilmirəm. Zəhmət olmasa, menecerlə birbaşa əlaqə saxlayın: ${contacts.salesPhone}, ${contacts.salesEmail}.`;
   }
   if (lang === 'en') {
     return invalid
       ? `I couldn't recognise that number. Please write your phone as +994 50 123 45 67 or leave an email. Office: ${contacts.officePhone}, ${contacts.salesEmail}.`
-      : `I can't accept another request right now. Please contact our manager directly: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+      : `I can't accept another request right now. Please contact our manager directly: ${contacts.salesPhone}, ${contacts.salesEmail}.`;
   }
   if (lang === 'tr') {
     return invalid
       ? `Bu numarayı tanıyamadım. Lütfen telefonunuzu +994 50 123 45 67 biçiminde veya e-posta adresinizi yazın. Ofis: ${contacts.officePhone}, ${contacts.salesEmail}.`
-      : `Şu anda yeni bir talep alamıyorum. Lütfen yöneticimizle doğrudan iletişime geçin: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+      : `Şu anda yeni bir talep alamıyorum. Lütfen yöneticimizle doğrudan iletişime geçin: ${contacts.salesPhone}, ${contacts.salesEmail}.`;
   }
   return invalid
     ? `Не получилось распознать номер. Напишите телефон в формате +994 50 123 45 67 или оставьте email. Офис: ${contacts.officePhone}, ${contacts.salesEmail}.`
-    : `Сейчас не могу принять ещё одну заявку. Пожалуйста, свяжитесь с менеджером напрямую: ${contacts.officePhone}, ${contacts.salesEmail}.`;
+    : `Сейчас не могу принять ещё одну заявку. Пожалуйста, свяжитесь с менеджером напрямую: ${contacts.salesPhone}, ${contacts.salesEmail}.`;
 }
 
 /** Повтор: с этим контактом заявка уже есть за последние сутки. */
@@ -682,6 +718,9 @@ export async function generateSalesReply({
     kb && [null, 'catalog', 'company', 'fefco', 'thermo'].includes(intent) && !orderKind && !talk && !scores.price && !scores.stock && !BUYING_RE.test(text)
       ? findSiteAnswer(text, kb, lang)
       : null;
+
+  // Марки, сертификаты, мощность, форматы файлов: ответы фабрики важнее цитаты с сайта.
+  const fact = !scores.price && !management && !BUYING_RE.test(text) ? factAnswer(text, lang) : '';
 
   // 1. Complaint / Defect — ALWAYS empathetic, calm, zero jokes! (TZ Section 06)
   if (isComplaint(text)) {
@@ -820,6 +859,10 @@ export async function generateSalesReply({
       reply = `Личный кабинет и видеоотслеживание производства сейчас в разработке и пока не запущены. Зато я доступен 24/7 и помогу сразу подготовить заявку для менеджера — какую упаковку вы ищете?`;
     }
   }
+  else if (fact && !/^not[A-Z]/.test(intent || '')) {
+    emotion = 'neutral';
+    reply = fact;
+  }
   else if ((intent === null || intent === 'company' || intent === 'catalog') && YEAR_RE.test(text) && FOUNDED_RE.test(text)) {
     reply = FOUNDED[lang] || FOUNDED.ru;
   } else if (siteFact) {
@@ -867,6 +910,17 @@ export async function generateSalesReply({
     } else {
       reply = 'Картонные палеты мы не предлагаем, но готовую упаковку отгружаем аккуратно на стандартных палетах. Подсказать по гофролистам или коробкам?';
     }
+  } else if (intent === 'notThermo') {
+    emotion = 'neutral';
+    if (lang === 'az') {
+      reply = 'Termoqutu istehsal etmirik. Ət, balıq, broyler və dondurulmuş məhsullar üçün 3 və 5 qatlı adi büzməli karton qutular hazırlayırıq. Belə qutu sizə uyğundurmu?';
+    } else if (lang === 'en') {
+      reply = 'We do not make thermo boxes. For meat, fish, broilers and frozen goods we produce regular 3- and 5-ply corrugated boxes. Would those work for you?';
+    } else if (lang === 'tr') {
+      reply = 'Termo kutu üretmiyoruz. Et, balık, tavuk ve donmuş ürünler için standart 3 ve 5 katlı oluklu kutular hazırlıyoruz. Böyle bir kutu işinizi görür mü?';
+    } else {
+      reply = 'Термокоробки мы не производим. Для мяса, рыбы, бройлеров и заморозки делаем обычные 3- и 5-слойные гофрокоробки. Подойдёт такой вариант?';
+    }
   } else if (intent === 'notFurniture') {
     reply = (FURNITURE_REPLY[lang] || FURNITURE_REPLY.ru)(contacts);
   } else if (intent === 'notRoll') {
@@ -894,18 +948,18 @@ export async function generateSalesReply({
       reply = `Минимальный тираж на производстве — 20 000 коробок, поэтому партию на ${quantity.toLocaleString('ru-RU')} штук мы не сможем взять в работу. Зато перед крупным заказом делаем бесплатный пробный образец на SINajet — планируете выход на тираж от 20 000?`;
     }
   }
-  // 10. Pizza boxes — note food-contact confirmation requirement! (Item 46)
+  // 10. Pizza boxes — сертификат AQTA (ответы фабрики, п. 13)
   else if (intent === 'pizza') {
     emotion = 'excited';
     const catNote = formatCatalogSnippet(ragHits, lang);
     if (lang === 'az') {
-      reply = `Pizza qutuları texniki cəhətdən mümkündür, lakin qida ilə birbaşa təmas üçün uyğunluq sənədlərini texnoloqla əvvəlcədən təsdiqləmək lazımdır. ${catNote} Hansı ölçü və tiraj (20 000-dən) planlaşdırırsınız?`;
+      reply = `Bəli, pizza qutuları hazırlayırıq; qida ilə təmas üçün AQTA-nın təsdiqedici sertifikatı var. ${catNote} Hansı ölçü və tiraj (20 000-dən) planlaşdırırsınız?`;
     } else if (lang === 'en') {
-      reply = `Pizza boxes are technically possible, though food-contact compliance must be confirmed by our technologist before quoting for direct food contact. ${catNote} What box dimensions and quantity (from 20,000) are you considering?`;
+      reply = `Yes, we make pizza boxes, and they have a food-contact certificate from AQTA, the Food Safety Agency of Azerbaijan. ${catNote} What box dimensions and quantity (from 20,000) are you considering?`;
     } else if (lang === 'tr') {
-      reply = `Pizza kutuları teknik olarak üretilebilir, ancak gıdayla doğrudan temas için uygunluk belgelerinin önceden teyit edilmesi gerekir. ${catNote} Hangi ölçüler ve kaç adet (en az 20.000) düşünüyorsunuz?`;
+      reply = `Evet, pizza kutusu üretiyoruz; gıda teması için AQTA (Azerbaycan Gıda Güvenliği Ajansı) onay sertifikası var. ${catNote} Hangi ölçüler ve kaç adet (en az 20.000) düşünüyorsunuz?`;
     } else {
-      reply = `Отличная задача! Коробки для пиццы технически возможны, но до предложения для прямого контакта с пищей наш технолог должен подтвердить пищевые допуски. ${catNote} Подскажите желаемые размеры и тираж от 20 000 штук?`;
+      reply = `Да, коробки для пиццы делаем, для контакта с пищей есть подтверждающий сертификат AQTA. ${catNote} Подскажите желаемые размеры и тираж от 20 000 штук?`;
     }
   }
   // 11. Specific FEFCO code inquiry
@@ -937,13 +991,13 @@ export async function generateSalesReply({
   } else if (intent === 'thermo') {
     emotion = 'excited';
     if (lang === 'az') {
-      reply = 'Super seçim! Broyler, ət, balıq və dondurulmuş məhsullar üçün 5 qatlı teleskopik «qapaq-dib» termoqutular istehsal edirik. Hansı ölçü və tiraj (20 000-dən) maraqlandırır?';
+      reply = 'Broyler, ət, balıq və dondurulmuş məhsullar üçün 3 və 5 qatlı büzməli karton qutular istehsal edirik (termoqutu hazırlamırıq). Hansı ölçü və tiraj (20 000-dən) maraqlandırır?';
     } else if (lang === 'en') {
-      reply = 'Great fit! We produce 5-ply telescopic lid-and-base thermo boxes specifically for broilers, meat, fish, and frozen goods. What dimensions and batch size (20,000+) are you looking for?';
+      reply = 'We produce 3- and 5-ply corrugated boxes for broilers, meat, fish, and frozen goods (we do not make thermo boxes). What dimensions and batch size (20,000+) are you looking for?';
     } else if (lang === 'tr') {
-      reply = 'Çok iyi seçim! Broyler, et, balık ve donmuş ürünler için 5 katlı teleskopik kapak-taban termo kutular üretiyoruz. Hangi ölçüler ve adet (20.000+) gerekiyor?';
+      reply = 'Tavuk, et, balık ve donmuş ürünler için 3 ve 5 katlı oluklu kutular üretiyoruz (termo kutu üretmiyoruz). Hangi ölçüler ve adet (20.000+) gerekiyor?';
     } else {
-      reply = 'Супервыбор! Для бройлеров, мяса, рыбы и заморозки мы выпускаем пятислойные телескопические термокоробки «крышка-дно». Подскажите нужные размеры и тираж от 20 000?';
+      reply = 'Для бройлеров, мяса, рыбы и заморозки выпускаем 3- и 5-слойные гофрокоробки (термокоробки не производим). Подскажите нужные размеры и тираж от 20 000?';
     }
   } else if (intent === 'industry') {
     emotion = 'excited';
@@ -987,13 +1041,13 @@ export async function generateSalesReply({
   else if (intent === 'print') {
     emotion = 'excited';
     if (lang === 'az') {
-      reply = 'Bəli! 4+1 və 3+1 çap avadanlıqlarımızla loqo, QR-kod və ştrixkod çap edirik, həmçinin öz laboratoriyamız və dizaynerimiz var. Fərdi klişe və kəsim bıçaqları bir dəfə ödənilir və təkrar sifarişlərdə yenidən istifadə olunur. Hazır maketiniz varmı?';
+      reply = 'Bəli! 4+1 və 3+1 çap avadanlıqlarımızla loqo, QR-kod və ştrixkod çap edirik, həmçinin öz laboratoriyamız var. Fərdi klişe və kəsim bıçaqları bir dəfə ödənilir və təkrar sifarişlərdə yenidən istifadə olunur. Hazır maketiniz varmı?';
     } else if (lang === 'en') {
-      reply = 'Yes! We offer 4+1 and 3+1 printing for logos, QR codes, and barcodes, plus an in-house engineering lab and designer. Custom printing plates and cutting dies are paid once and reused on repeat orders. Do you already have artwork or dimensions ready?';
+      reply = 'Yes! We offer 4+1 and 3+1 printing for logos, QR codes, and barcodes, and we have an in-house lab. Custom printing plates and cutting dies are paid once and reused on repeat orders. Do you already have artwork or dimensions ready?';
     } else if (lang === 'tr') {
-      reply = 'Evet! 4+1 ve 3+1 baskı hatlarımızla logo, QR kod ve barkod basıyoruz; ayrıca kendi laboratuvarımız ve tasarımcımız var. Klişe ve kesim bıçakları bir kez ödenir ve tekrar siparişlerde kullanılır. Hazır tasarımınız veya ölçüleriniz var mı?';
+      reply = 'Evet! 4+1 ve 3+1 baskı hatlarımızla logo, QR kod ve barkod basıyoruz; ayrıca kendi laboratuvarımız var. Klişe ve kesim bıçakları bir kez ödenir ve tekrar siparişlerde kullanılır. Hazır tasarımınız veya ölçüleriniz var mı?';
     } else {
-      reply = 'Да! У нас печать 4+1 и 3+1 — наносим логотип, QR-код и штрихкод, а собственная лаборатория и дизайнер помогают разработать конструкцию с нуля. Клише и высекальные ножи оплачиваются один раз и используются при повторных заказах. У вас уже есть макет или размеры?';
+      reply = 'Да! У нас печать 4+1 и 3+1 — наносим логотип, QR-код и штрихкод, есть собственная лаборатория. Чертёж присылаете вы, мы можем внести в него изменения. Клише и высекальные ножи оплачиваются один раз и используются при повторных заказах. У вас уже есть макет или размеры?';
     }
   }
   // 16. Payment / Contract / Currency
@@ -1022,30 +1076,30 @@ export async function generateSalesReply({
       reply = `Ориентировочный срок изготовления — до одной недели, точная дата фиксируется в договоре. Отгрузка — самовывозом с фабрики на палетах целиком (хранение частями не предусмотрено), предоставляем все документы для внутренних поставок и экспорта. К какому сроку вам нужна партия?`;
     }
   }
-  // 18. Technical specs (ECT/BCT/ISO/grades/moisture/stacking — red guardrail!)
+  // 18. Technical specs: конкретные показатели уже ответил fact-answers.mjs, здесь — общий обзор
   else if (intent === 'tech') {
     emotion = 'neutral';
     if (lang === 'az') {
-      reply = 'Biz 3 və 5 qatlı büzməli karton (B, C, E profilləri, ağ və qəhvəyi, Kraftliner/Testliner/Fluting) istehsal edirik. Dəqiq karton markaları, q/m², ECT/BCT test göstəriciləri, nəmə davamlılıq və ISO sənədləri üzrə təsdiqlənmiş rəqəmləri baş texnoloqumuz təqdim edir — telefon və ya e-mail paylaşın, sorğunu yönləndirim.';
+      reply = '3 qatlı (T21–T27) və 5 qatlı (P31–P37) büzməli karton istehsal edirik: profillər B, C, E, 5 qatlıda BC və BE; ağ və qəhvəyi. Hansı göstərici maraqlandırır?';
     } else if (lang === 'en') {
-      reply = 'We manufacture 3- and 5-ply corrugated board in B, C, and E flutes (white and brown, using Kraftliner, Testliner, and Fluting). Confirmed lab values for specific board grades, gsm, ECT/BCT, moisture resistance, and ISO certificates are provided by our chief technologist — share your contact and requirements so I can forward them right away.';
+      reply = 'We manufacture 3-ply (grades T21–T27) and 5-ply (P31–P37) corrugated board in B, C and E flutes, with BC and BE for 5-ply, in white and brown. Which specification do you need?';
     } else if (lang === 'tr') {
-      reply = 'B, C ve E dalga profillerinde 3 ve 5 katlı oluklu mukavva (beyaz ve kahverengi; Kraftliner, Testliner, Fluting) üretiyoruz. Spesifik karton kalitesi, g/m², ECT/BCT test değerleri, nem dayanımı ve ISO sertifikalarının onaylı verilerini baş teknoloğumuz paylaşıyor — iletişiminizi bırakın hemen iletelim.';
+      reply = '3 katlı (T21–T27) ve 5 katlı (P31–P37) oluklu mukavva üretiyoruz: B, C ve E profilleri, 5 katlıda BC ve BE; beyaz ve kahverengi. Hangi özelliği öğrenmek istersiniz?';
     } else {
-      reply = 'Мы работаем с 3- и 5-слойным гофрокартоном профилей B, C и E (белый и бурый; Kraftliner, Testliner, Fluting). Подтверждённые данные по конкретным маркам картона, г/м², испытаниям ECT/BCT, влагостойкости, ярусам штабелирования и копиям ISO предоставляет наш главный технолог — оставьте телефон или e-mail, и мы сразу передадим запрос.';
+      reply = 'Выпускаем трёхслойный (марки Т21–Т27) и пятислойный (П31–П37) гофрокартон: профили B, C и E, у пятислойного — BC и BE; белый и бурый. Какой показатель вас интересует?';
     }
   }
   // 19. Contacts / Address / Hours
   else if (intent === 'contacts') {
     emotion = 'warm';
     if (lang === 'az') {
-      reply = `Fabrikimizin ünvanı: ${addr}. İş saatları: ${hours}. Ofis telefonu: ${contacts.officePhone}, e-mail: ${contacts.email} (satış: ${contacts.salesEmail}). Görüş və ya nümunə üçün əlaqə nömrənizi qoymaq istəyərdinizmi?`;
+      reply = `Fabrikimizin ünvanı: ${addr}. İş saatları: ${hours}. Ofis telefonu: ${contacts.officePhone}, satış meneceri: ${contacts.salesPhone}, e-mail: ${contacts.email}. Görüş və ya nümunə üçün əlaqə nömrənizi qoymaq istəyərdinizmi?`;
     } else if (lang === 'en') {
-      reply = `Our factory is located at ${addr}, open ${hours}. Office phone: ${contacts.officePhone}, email: ${contacts.email} (sales: ${contacts.salesEmail}). Would you like me to register a callback or quote request for you?`;
+      reply = `Our factory is located at ${addr}, open ${hours}. Office phone: ${contacts.officePhone}, sales manager: ${contacts.salesPhone}, email: ${contacts.email}. Would you like me to register a callback or quote request for you?`;
     } else if (lang === 'tr') {
-      reply = `Fabrika adresimiz: ${addr}. Çalışma saatleri: ${hours}. Ofis telefonu: ${contacts.officePhone}, e-posta: ${contacts.email} (satış: ${contacts.salesEmail}). Sizi aramamız için numaranızı bırakmak ister misiniz?`;
+      reply = `Fabrika adresimiz: ${addr}. Çalışma saatleri: ${hours}. Ofis telefonu: ${contacts.officePhone}, satış yöneticisi: ${contacts.salesPhone}, e-posta: ${contacts.email}. Sizi aramamız için numaranızı bırakmak ister misiniz?`;
     } else {
-      reply = `Наша фабрика находится по адресу: ${addr}. График работы: ${hours}. Телефон офиса: ${contacts.officePhone}, почта: ${contacts.email} (продажи: ${contacts.salesEmail}). Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?`;
+      reply = `Наша фабрика находится по адресу: ${addr}. График работы: ${hours}. Телефон офиса: ${contacts.officePhone}, менеджер по продажам: ${contacts.salesPhone}, почта: ${contacts.email}. Хотите, чтобы я сразу оформил заявку на обратный звонок или расчёт?`;
     }
   }
   // 20. About Company
@@ -1079,13 +1133,13 @@ export async function generateSalesReply({
     emotion = 'excited';
     const catNote = formatCatalogSnippet(ragHits, lang);
     if (lang === 'az') {
-      reply = `Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar, termoqutular və karton arakəsmələr istehsal edirik. ${catNote} Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?`;
+      reply = `Biz 3 və 5 qatlı büzməli karton, dördqapaqlı və özüyığılan qutular, mürəkkəb konstruksiyalar və karton arakəsmələr istehsal edirik. ${catNote} Hansı məhsul üçün ölçü və tiraj (20 000-dən) baxaq?`;
     } else if (lang === 'en') {
-      reply = `We manufacture 3- and 5-ply corrugated cardboard, regular slotted and die-cut boxes, custom structures, telescopic thermo boxes, and partitions. ${catNote} Which product are you looking to pack and what volume (20,000+) do you have in mind?`;
+      reply = `We manufacture 3- and 5-ply corrugated cardboard, regular slotted and die-cut boxes, custom structures, telescopic boxes, and partitions. ${catNote} Which product are you looking to pack and what volume (20,000+) do you have in mind?`;
     } else if (lang === 'tr') {
-      reply = `3 ve 5 katlı oluklu mukavva, standart ve kesimli kutular, özel tasarımlar, termo kutular ve seperatörler üretiyoruz. ${catNote} Hangi ürün için ölçü ve adet (20.000+) bakalım?`;
+      reply = `3 ve 5 katlı oluklu mukavva, standart ve kesimli kutular, özel tasarımlar ve seperatörler üretiyoruz. ${catNote} Hangi ürün için ölçü ve adet (20.000+) bakalım?`;
     } else {
-      reply = `Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции, термокоробки и перегородки. ${catNote} Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?`;
+      reply = `Мы выпускаем 3- и 5-слойный гофрокартон, четырёхклапанные и самосборные коробки, сложные конструкции и перегородки. ${catNote} Для какого товара подобрать упаковку и какой тираж от 20 000 вы планируете?`;
     }
   }
   // 23. Fallback — friendly, energetic intake question
@@ -1102,8 +1156,8 @@ export async function generateSalesReply({
     }
   }
 
-  if (!orderKind && !talk && intent === 'delivery' && !scores.leadtime) reply = PICKUP[lang] || PICKUP.ru;
-  if (!orderKind && !talk && intent === 'delivery' && (WHERE_TO_RE.test(text) || TO_PLACE_RE.test(original))) reply = `${MARKETS[lang] || MARKETS.ru} ${reply}`;
+  if (!orderKind && !talk && !fact && intent === 'delivery' && !scores.leadtime) reply = PICKUP[lang] || PICKUP.ru;
+  if (!orderKind && !talk && !fact && intent === 'delivery' && (WHERE_TO_RE.test(text) || TO_PLACE_RE.test(original))) reply = `${MARKETS[lang] || MARKETS.ru} ${reply}`;
   // Цена, скидка, остатки, марки и сертификаты: точный ответ даёт только человек.
   // Один и тот же абзац дважды подряд не повторяем.
   if (reply === lastReply && scores.sample) reply = SAMPLE_SHORT[lang] || SAMPLE_SHORT.ru;
@@ -1111,7 +1165,7 @@ export async function generateSalesReply({
   if (!leadCard && reply && isPitch(reply) && (isPitch(lastReply) || (pitched && intent === null))) {
     reply = lastReply.includes(nudge(lang)) ? `${nudge(lang)} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}` : nudge(lang);
   }
-  if (!leadCard && !orderKind && !talk && ['price', 'tech', 'fefco'].includes(intent) && (scores.price || scores.stock || TECH_RED_RE.test(text)) && !reply.includes(contacts.officePhone)) {
+  if (!leadCard && !orderKind && !talk && ['price', 'tech', 'fefco'].includes(intent) && (scores.price || scores.stock || TECH_RED_RE.test(text)) && !fact && !reply.includes(contacts.salesPhone)) {
     reply = `${reply} ${(NEEDS_MANAGER[lang] || NEEDS_MANAGER.ru)(contacts)}`;
   }
 

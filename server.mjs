@@ -243,7 +243,7 @@ export function createAssistantApp({
   function sendVisitorError(req, res, status, key, lang, { code = key, vars = {}, headers = {}, detail = null } = {}) {
     if (detail) console.warn(`${req.method} ${req.url}: ${code}: ${detail}`);
     const text = t(key, lang, {
-      phone: VERIFIED_COMPANY_CONTACTS.officePhone,
+      phone: VERIFIED_COMPANY_CONTACTS.salesPhone,
       email: VERIFIED_COMPANY_CONTACTS.salesEmail,
       ...vars,
     });
@@ -663,6 +663,7 @@ export function createAssistantApp({
             companyName: VERIFIED_COMPANY_CONTACTS.companyName,
             address: VERIFIED_COMPANY_CONTACTS.address[lang] || VERIFIED_COMPANY_CONTACTS.address.ru,
             officePhone: VERIFIED_COMPANY_CONTACTS.officePhone,
+            salesPhone: VERIFIED_COMPANY_CONTACTS.salesPhone,
             email: VERIFIED_COMPANY_CONTACTS.email,
             salesEmail: VERIFIED_COMPANY_CONTACTS.salesEmail,
             workingHours: VERIFIED_COMPANY_CONTACTS.workingHours[lang] || VERIFIED_COMPANY_CONTACTS.workingHours.ru,

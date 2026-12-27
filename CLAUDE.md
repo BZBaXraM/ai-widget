@@ -72,7 +72,7 @@ Off by default (`VOICE_ENABLED=false`): stage 1 is text only. The server returns
 
 ## Rules that span files
 
-- `sales-knowledge.mjs` holds the verified facts and contacts and wins over the crawled site when they disagree. Text and voice prompts are both built in `prompt.mjs` from it.
+- `sales-knowledge.mjs` holds the verified facts and contacts and wins over the crawled site when they disagree. Text and voice prompts are both built in `prompt.mjs` from it. `cleanSiteText` strips superseded phones, e-mails, staff and capacity from crawled pages at index time. The factory's answers (`FACTORY_FACTS`) are repeated as four-language templates in `fact-answers.mjs`: change both. Glue composition and staff names other than the director and sales manager are internal: keep them out of the prompt.
 - Visitor-facing system messages live in `messages.mjs` in all four languages. SDK and provider error text must not reach the browser.
 - `/api/tts` speaks only text signed by the server (`ttsToken`, `greetingTtsToken`; `tts-guard.mjs`). Any new place that speaks text needs a token from the server. Likewise `POST /api/leads` needs a server-issued `leadToken` (`lead-guard.mjs`).
 - Leads are stored in `data/leads.json`, not PostgreSQL. `leads.mjs` delivers them to a webhook, Telegram (`telegram.mjs`) and e-mail via Resend (`email.mjs`) with shared retries; all are off until configured, and replies promise a manager's call only when at least one is on. Lead writes, lead limits and budget reservations are coordinated in memory: run a **single process**.

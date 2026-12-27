@@ -45,9 +45,9 @@ function parseArgs(argv) {
 }
 
 const MANAGER_MARKERS = [
-  '209\\s?11\\s?87',
-  'sales@flazer\\.az',
-  'info@flazer\\.az',
+  '250\\s?07\\s?78',
+  '555\\s?81\\s?81',
+  'flazermmc@gmail\\.com',
   'менеджер',
   'отдел\\w*\\s+продаж',
   'menecer',

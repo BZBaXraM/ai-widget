@@ -51,9 +51,9 @@ describe('Ответы без модели (site-answers.mjs)', () => {
 
   it('неизвестный вопрос — честный ответ и менеджер, покупатель — обычный подбор', async () => {
     const say = async (message) => (await generateSalesReply({ message, preferredLang: 'ru', kb })).reply;
-    assert.match(await say('Есть ли у вас вакансии?'), /нет, а гадать не буду.*209 11 87/s);
+    assert.match(await say('Есть ли у вас вакансии?'), /нет, а гадать не буду.*250 07 78/s);
     assert.doesNotMatch(await say('Хочу купить коробки'), /гадать/);
-    assert.match(await say('Есть ли скидка на 100 000 коробок?'), /209 11 87/);
+    assert.match(await say('Есть ли скидка на 100 000 коробок?'), /250 07 78/);
     const year = await say('В каком году заработало производство?');
     assert.match(year, /2018.*2022/s);
   });

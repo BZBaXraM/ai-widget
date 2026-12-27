@@ -105,7 +105,7 @@ export function normalizeLeadPayload(raw = {}, trusted = {}) {
           .filter((t) => t.content)
       : [],
     managerContacts: {
-      phone: VERIFIED_COMPANY_CONTACTS.officePhone,
+      phone: VERIFIED_COMPANY_CONTACTS.salesPhone,
       email: VERIFIED_COMPANY_CONTACTS.salesEmail,
       officeEmail: VERIFIED_COMPANY_CONTACTS.email,
       quoteTurnaround: `до ${SALES_FACTS.customQuoteBusinessDays} рабочих дней`,

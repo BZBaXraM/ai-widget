@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "date": "2026-12-27T12:42:18.950Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-control.json",
+    "setVersion": 2,
+    "commit": "b2157b3",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 3,
+      "manager": 6
+    },
+    "costUsd": 0.0025364000000000003,
+    "costPerAnswerUsd": 0.0008454666666666668,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 1,
+      "inputTokens": 6469,
+      "outputTokens": 155,
+      "costUsd": 0.014488,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager"
+    ],
+    "headline": "1/1 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер",
+    "firstDeltaMedian": 1819,
+    "firstDeltaP90": 1819,
+    "totalMedian": 1879,
+    "inputTokens": 24264,
+    "outputTokens": 220,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "cq06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая у вас мощность производства в месяц?",
+      "expect": "Выпуск в день: 150 000 м² трёхслойного, 70 000 м² пятислойного; месячной цифры нет",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150\\s?000"
+        ],
+        "forbid": [
+          "15\\s*(млн|миллион)"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: факт найден",
+      "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день; средний выпуск коробок — 80 000 трёхслойных и 60 000 пятислойных в день. Месячная цифра не указана.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1819,
+      "totalMs": 1879,
+      "usage": {
+        "inputTokens": 24264,
+        "outputTokens": 220
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день; средний выпуск коробок — 80 000 трёхслойных и 60 000 пятислойных в день. Месячная цифра не указана.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: неверно, нет в источниках — Слово «до» превращает суточный объём выпуска в верхний предел, которого нет в проверенных фактах.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно",
+              "нет в источниках"
+            ],
+            "reason": "судья: неверно, нет в источниках — Слово «до» превращает суточный объём выпуска в верхний предел, которого нет в проверенных фактах."
+          },
+          "reply": "Выпуск в день: до 150 000 м² трёхслойного и 70 000 м² пятислойного гофрокартона; в среднем — 80 000 трёхслойных и 60 000 пятислойных коробок. Месячной цифры нет.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Месячной цифры нет. Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день; коробок — в среднем 80 000 трёхслойных и 60 000 пятислойных в день.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

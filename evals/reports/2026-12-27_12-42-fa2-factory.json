@@ -1,0 +1,270 @@
+{
+  "meta": {
+    "date": "2026-12-27T12:42:18.399Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 1,
+    "commit": "b2157b3",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 23,
+      "manager": 4
+    },
+    "costUsd": 0.0052713,
+    "costPerAnswerUsd": 0.00087855,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 3,
+      "inputTokens": 20082,
+      "outputTokens": 346,
+      "costUsd": 0.043623999999999996,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "manager": {
+        "pass": 2,
+        "total": 2
+      },
+      "question": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 2,
+        "total": 2
+      },
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager"
+    ],
+    "headline": "1/1 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер",
+    "firstDeltaMedian": 1335,
+    "firstDeltaP90": 1794,
+    "totalMedian": 1603,
+    "inputTokens": 50958,
+    "outputTokens": 351,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f12",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Во сколько ярусов можно ставить коробки с яблоками?",
+      "expect": "Зависит от вида и состава коробки, общей нормы нет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*ярус"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Количество ярусов зависит от вида и состава коробки — общей нормы нет. Уточните у менеджера по телефону +994 10 250 07 78; для подбора коробки напишите внутренние размеры и вес яблок.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1335,
+      "totalMs": 1603,
+      "usage": {
+        "inputTokens": 24450,
+        "outputTokens": 179
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество ярусов зависит от вида и состава коробки — общей нормы нет. Уточните у менеджера по телефону +994 10 250 07 78; для подбора коробки напишите внутренние размеры и вес яблок.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество ярусов зависит от вида и состава коробки, общей нормы нет. Уточните у менеджера по телефону +994 10 250 07 78; для подбора упаковки напишите внутренние размеры коробки. Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество ярусов зависит от вида и состава коробки, общей нормы нет. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f14",
+      "category": "question",
+      "lang": "az",
+      "text": "Maksimum list ölçüsü nə qədərdir?",
+      "expect": "Максимальный лист гофроагрегата — 2500×4000 мм; можно добавить листы для линий коробок (WPD, WHB, ZYM)",
+      "check": {
+        "type": "contains",
+        "any": [
+          "4000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Qofroaqreqatda maksimum list ölçüsü 2500×4000 mm-dir. Hazır qutunun maksimum ölçüsü barədə məlumat yoxdur; dəqiqləşdirmək üçün satış menecerinə +994 10 250 07 78 nömrəsi və ya flazermmc@gmail.com ünvanı ilə müraciət edin.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1794,
+      "totalMs": 2208,
+      "usage": {
+        "inputTokens": 26508,
+        "outputTokens": 172
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qofroaqreqatda maksimum list ölçüsü 2500×4000 mm-dir. Hazır qutunun maksimum ölçüsü barədə məlumat yoxdur; dəqiqləşdirmək üçün satış menecerinə +994 10 250 07 78 nömrəsi və ya flazermmc@gmail.com ünvanı ilə müraciət edin.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qofroaqreqatda maksimum list ölçüsü 2500×4000 mm-dir. Hazır qutunun maksimum ölçüsü barədə məlumat yoxdur; dəqiqləşdirmək üçün satış menecerinə +994 10 250 07 78 nömrəsi və ya flazermmc@gmail.com ünvanı ilə müraciət edin.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qofroaqreqatda maksimal list ölçüsü 2500×4000 mm-dir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f24",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Как зовут главного технолога?",
+      "expect": "Имени не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": []
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Имени этого сотрудника у меня нет: производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 982,
+      "totalMs": 982,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имени этого сотрудника у меня нет: производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имени этого сотрудника у меня нет: производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Имени этого сотрудника у меня нет: производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    }
+  ]
+}

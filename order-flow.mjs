@@ -301,7 +301,10 @@ export function readContact({ history = [], text, findPhone, findEmail }) {
 }
 
 export const isAffirmation = (text) => AFFIRM.test(String(text || ''));
-export const isLeadRequest = (text) => REQUEST.test(String(text || ''));
+// «Как связаться с менеджером?» — вопрос о контактах, а не просьба перезвонить: в ответе нужны телефон и почта.
+const HOW_TO_CONTACT =
+  /как\s+(?:\p{L}+\s+){0,2}(?:связаться|дозвониться)|necə\s+(?:əlaqə|zəng)|(?:menecer\p{L}*|sizinlə)\s+necə\s+(?:əlaqə|danış)|how\s+(?:can|do|could)\s+(?:i|we)\s+(?:contact|reach|call)|nasıl\s+(?:ulaş|iletişim)/iu;
+export const isLeadRequest = (text) => REQUEST.test(String(text || '')) && !HOW_TO_CONTACT.test(String(text || ''));
 
 /** Бот только что спросил, что упаковываем (свой вопрос, приветствие или общий ответ). */
 const ASKED_PRODUCT =
@@ -392,7 +395,7 @@ const T = {
     moqOk: (n) => `${n} — подходит: минимальный тираж 20 000.`,
     moqLow: 'Минимальный тираж — 20 000 коробок.',
     hello: 'Делаем 3- и 5-слойные коробки по вашим размерам.',
-    food: 'Если еда касается картона напрямую, допуски подтвердит технолог.',
+    food: 'Если еда касается картона напрямую, документы о допуске даст менеджер.',
     product: 'Для какого товара нужна упаковка?',
     dimensions: 'Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.',
     quantity: 'Какой нужен тираж (от 20 000 коробок)?',
@@ -422,7 +425,7 @@ const T = {
     moqOk: (n) => `${n} uyğundur: minimum tiraj 20 000-dir.`,
     moqLow: 'Minimum tiraj 20 000 qutudur.',
     hello: 'Sizin ölçülərə uyğun 3 və 5 qatlı qutular hazırlayırıq.',
-    food: 'Qida kartona birbaşa toxunursa, uyğunluğu texnoloq təsdiqləməlidir.',
+    food: 'Qida kartona birbaşa toxunursa, uyğunluq sənədlərini menecer təqdim edir.',
     product: 'Qablaşdırma hansı məhsul üçündür?',
     dimensions: 'Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.',
     quantity: 'Hansı tiraj lazımdır (20 000 qutudan)?',
@@ -452,7 +455,7 @@ const T = {
     moqOk: (n) => `${n} works: our minimum order is 20,000.`,
     moqLow: 'Our minimum order is 20,000 boxes.',
     hello: 'We make 3- and 5-ply boxes to your dimensions.',
-    food: 'If food touches the board directly, our technologist has to confirm compliance.',
+    food: 'If food touches the board directly, our manager will provide the compliance documents.',
     product: 'What product is the packaging for?',
     dimensions: "What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
     quantity: 'What quantity do you need (from 20,000 boxes)?',
@@ -482,7 +485,7 @@ const T = {
     moqOk: (n) => `${n} uygun: minimum siparişimiz 20.000.`,
     moqLow: 'Minimum siparişimiz 20.000 kutudur.',
     hello: 'Ölçülerinize göre 3 ve 5 katlı kutu üretiyoruz.',
-    food: 'Gıda doğrudan kartona temas edecekse uygunluğu teknoloğumuzun onaylaması gerekir.',
+    food: 'Gıda doğrudan kartona temas edecekse uygunluk belgelerini yöneticimiz sağlar.',
     product: 'Ambalaj hangi ürün için?',
     dimensions: 'Kutunun iç ölçüleri nedir? Bilmiyorsanız ürünün ölçüsünü ve ağırlığını yazın.',
     quantity: 'Kaç adet gerekiyor (20.000 kutudan itibaren)?',

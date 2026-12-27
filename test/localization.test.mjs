@@ -71,7 +71,7 @@ describe('Маршруты голоса и заявок отвечают на я
   it('заявка без токена — язык из Accept-Language', async () => {
     const data = await (await post('/api/leads', { phone: '+994501234567' }, { 'Accept-Language': 'tr-TR,tr;q=0.9' })).json();
     assert.equal(data.code, 'lead_token_invalid');
-    assert.equal(data.error, t('lead_token_invalid', 'tr', { phone: VERIFIED_COMPANY_CONTACTS.officePhone }));
+    assert.equal(data.error, t('lead_token_invalid', 'tr', { phone: VERIFIED_COMPANY_CONTACTS.salesPhone }));
   });
 
   it('ошибка SDK при запуске голоса: текст SDK не уходит в браузер', async () => {

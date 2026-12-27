@@ -1,4 +1,4 @@
-import { stripUnconfirmedStaff } from './sales-knowledge.mjs';
+import { cleanSiteText } from './sales-knowledge.mjs';
 import { chunkPages, CHUNK_DEFAULTS } from './chunker.mjs';
 
 const SUPPORTED_LANGS = ['az', 'ru', 'en', 'tr'];
@@ -161,12 +161,12 @@ const SOURCE_MIN_SCORE = 16;
 export class SiteKnowledgeBase {
   constructor(knowledge, options = {}) {
     this.knowledge = knowledge;
-    // Имена сотрудников с сайта не подтверждены опросником: ни модель, ни шаблоны их не видят.
-    let staffRemoved = false;
+    // Прежние сотрудники, контакты и мощность с сайта фабрикой отменены: ни модель, ни шаблоны их не видят.
+    let cleaned = false;
     this.pages = (knowledge?.pages || []).map((p) => {
-      const text = stripUnconfirmedStaff(p.text);
+      const text = cleanSiteText(p.text);
       if (!p.text || text === p.text) return p;
-      staffRemoved = true;
+      cleaned = true;
       return { ...p, text };
     });
     this.options = {
@@ -180,7 +180,7 @@ export class SiteKnowledgeBase {
     // Фрагменты: из базы/knowledge.chunks, иначе нарезаем страницы на лету.
     // Фрагменты, нарезанные прежней версией крупнее нынешнего предела, тоже нарезаем заново.
     const stored = Array.isArray(knowledge?.chunks) ? knowledge.chunks : [];
-    const outdated = staffRemoved || stored.some((c) => (c.tokens || 0) > CHUNK_DEFAULTS.maxTokens * 1.5);
+    const outdated = cleaned || stored.some((c) => (c.tokens || 0) > CHUNK_DEFAULTS.maxTokens * 1.5);
     this.chunks =
       stored.length > 0 && !outdated
         ? knowledge.chunks.filter((c) => this.pageByUrl.has(c.pageUrl))

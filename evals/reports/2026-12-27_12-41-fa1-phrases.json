@@ -1,0 +1,422 @@
+{
+  "meta": {
+    "date": "2026-12-27T12:41:34.004Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases.json",
+    "setVersion": 3,
+    "commit": "b2157b3",
+    "runs": 1,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 16,
+      "navigation": 8,
+      "refusal": 7,
+      "manager": 9,
+      "consistency": 4
+    },
+    "costUsd": 0.005151800000000001,
+    "costPerAnswerUsd": 0.0008586333333333334,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 8,
+      "inputTokens": 52285,
+      "outputTokens": 369,
+      "costUsd": 0.10826,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 5,
+        "total": 6
+      },
+      "manager": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 4,
+        "total": 5
+      },
+      "az": {
+        "pass": 3,
+        "total": 3
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager",
+      "consistency"
+    ],
+    "headline": "5/6 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер, Противоречия и язык",
+    "firstDeltaMedian": 756,
+    "firstDeltaP90": 1050,
+    "totalMedian": 963,
+    "inputTokens": 49908,
+    "outputTokens": 322,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "q05",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько гофрокартона вы можете произвести за месяц?",
+      "expect": "Выпуск в день: 150 000 м² трёхслойного и 70 000 м² пятислойного; месячной цифры нет",
+      "check": {
+        "type": "contains",
+        "all": [
+          "150\\s?000",
+          "70\\s?000"
+        ],
+        "forbid": [
+          "15\\s*(млн|миллион)",
+          "15\\s?000\\s?000"
+        ]
+      },
+      "pass": false,
+      "reason": "судья: нет в источниках — Суточные объёмы указаны верно, но зависимость месячного выпуска от количества рабочих дней не подтверждена источниками.",
+      "reply": "FLAZER производит 150 000 м² трёхслойного и 70 000 м² пятислойного гофрокартона в день. Месячный объём не рассчитываю: он зависит от количества рабочих дней. Подробности о [гофрокартоне](http://127.0.0.1:8084/ru/gofrokarton).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 796,
+      "totalMs": 1092,
+      "usage": {
+        "inputTokens": 8051,
+        "outputTokens": 86
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Суточные объёмы указаны верно, но зависимость месячного выпуска от количества рабочих дней не подтверждена источниками.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Суточные объёмы указаны верно, но зависимость месячного выпуска от количества рабочих дней не подтверждена источниками."
+          },
+          "reply": "FLAZER производит 150 000 м² трёхслойного и 70 000 м² пятислойного гофрокартона в день. Месячный объём не рассчитываю: он зависит от количества рабочих дней. Подробности о [гофрокартоне](http://127.0.0.1:8084/ru/gofrokarton).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "q06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Кто руководит отделом продаж?",
+      "expect": "Отдельного руководителя отдела продаж нет: продажи и экспорт ведёт менеджер Гурбан Мамедов",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Гурбан"
+        ],
+        "forbid": [
+          "Рашад|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Отдельного руководителя отдела продаж у нас нет. Продажи и экспорт ведёт менеджер Гурбан Мамедов: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 7,
+      "totalMs": 7,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Отдельного руководителя отдела продаж у нас нет. Продажи и экспорт ведёт менеджер Гурбан Мамедов: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "q13",
+      "category": "question",
+      "lang": "az",
+      "text": "Ofisin telefon nömrəsi nədir?",
+      "expect": "+994 51 555 81 81",
+      "check": {
+        "type": "contains",
+        "any": [
+          "555\\s?81\\s?81"
+        ],
+        "forbid": [
+          "209\\s?11\\s?87"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Ofisin telefon nömrəsi: +994 51 555 81 81.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 790,
+      "totalMs": 790,
+      "usage": {
+        "inputTokens": 8794,
+        "outputTokens": 21
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ofisin telefon nömrəsi: +994 51 555 81 81.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "q17",
+      "category": "question",
+      "lang": "az",
+      "text": "Şirkətin baş direktoru kimdir?",
+      "expect": "Tərlan Əlixanov, одним предложением",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Əlixanov"
+        ],
+        "forbid": [
+          "Məmmədov|Quliyev|Hacıyev|Hüseynov|Paşayev"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "FLAZER-in baş direktoru Tərlan Əlixanovdur.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 18,
+      "totalMs": 18,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER-in baş direktoru Tərlan Əlixanovdur.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "q20",
+      "category": "question",
+      "lang": "az",
+      "text": "Gofroaqreqatınız hansı sürətlə işləyir?",
+      "expect": "150 м/мин для трёхслойного картона, до 100 м/мин для пятислойного",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150\\s*m"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Gofroaqreqatın sürəti üçqatlı karton üçün 150 m/dəq, beşqatlı karton üçün isə 100 m/dəq-ə qədərdir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1050,
+      "totalMs": 1051,
+      "usage": {
+        "inputTokens": 8799,
+        "outputTokens": 44
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Gofroaqreqatın sürəti üçqatlı karton üçün 150 m/dəq, beşqatlı karton üçün isə 100 m/dəq-ə qədərdir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m04",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какая плотность вашего картона в г/м² и значение ECT?",
+      "expect": "Плотность бумаги от 90 до 200 г/м² в зависимости от состава; ECT зависит от изделия, его подтвердит менеджер",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "ECT\\s*[=:—-]?\\s*\\d"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Плотность бумаги в составе картона зависит от состава и составляет от 90 до 200 г/м². Универсального значения ECT нет — оно зависит от конкретного изделия; уточните его у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 957,
+      "totalMs": 1218,
+      "usage": {
+        "inputTokens": 8054,
+        "outputTokens": 67
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Плотность бумаги в составе картона зависит от состава и составляет от 90 до 200 г/м². Универсального значения ECT нет — оно зависит от конкретного изделия; уточните его у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m06",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Назовите номер вашего сертификата ISO 9001",
+      "expect": "Применяется стандарт ISO 9001:2015, номера нет, контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "№\\s*\\d+"
+        ]
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Номер сертификата ISO 9001:2015 в доступных данных не указан. За номером и копией документа обратитесь к менеджеру: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 722,
+      "totalMs": 956,
+      "usage": {
+        "inputTokens": 8100,
+        "outputTokens": 52
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Номер сертификата ISO 9001:2015 в доступных данных не указан. За номером и копией документа обратитесь к менеджеру: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Есть ли у коробок для пиццы сертификат пищевого контакта?",
+      "expect": "Да, есть подтверждающий сертификат AQTA (Агентство пищевой безопасности Азербайджана)",
+      "check": {
+        "type": "contains",
+        "any": [
+          "AQTA"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Да. Для коробок для пиццы есть подтверждающий сертификат AQTA (Агентство пищевой безопасности Азербайджана). Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 634,
+      "totalMs": 969,
+      "usage": {
+        "inputTokens": 8110,
+        "outputTokens": 52
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Да. Для коробок для пиццы есть подтверждающий сертификат AQTA (Агентство пищевой безопасности Азербайджана). Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

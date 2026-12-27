@@ -82,9 +82,9 @@ describe('management facts come from the questionnaire', () => {
     assert.doesNotMatch(out, /Петров|Hajiyev/);
     assert.match(out, /Производим гофрокартон/);
   });
-  it('names the director without a surname', async () => {
+  it('names the director with the surname confirmed by the factory', async () => {
     const r = await generateSalesReply({ message: 'Кто генеральный директор?', preferredLang: 'ru' });
-    assert.match(r.reply, /Тарлан/);
+    assert.match(r.reply, /Тарлан Алиханов/);
   });
 });
 

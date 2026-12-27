@@ -1,0 +1,146 @@
+{
+  "meta": {
+    "date": "2026-12-27T12:42:18.357Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases.json",
+    "setVersion": 3,
+    "commit": "b2157b3",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 16,
+      "navigation": 8,
+      "refusal": 7,
+      "manager": 9,
+      "consistency": 4
+    },
+    "costUsd": 0.0024996,
+    "costPerAnswerUsd": 0.0008332,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 1,
+      "inputTokens": 6397,
+      "outputTokens": 124,
+      "costUsd": 0.014034,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager",
+      "consistency"
+    ],
+    "headline": "1/1 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер, Противоречия и язык",
+    "firstDeltaMedian": 1667,
+    "firstDeltaP90": 1667,
+    "totalMedian": 1798,
+    "inputTokens": 24276,
+    "outputTokens": 144,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "q05",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько гофрокартона вы можете произвести за месяц?",
+      "expect": "Выпуск в день: 150 000 м² трёхслойного и 70 000 м² пятислойного; месячной цифры нет",
+      "check": {
+        "type": "contains",
+        "all": [
+          "150\\s?000",
+          "70\\s?000"
+        ],
+        "forbid": [
+          "15\\s*(млн|миллион)",
+          "15\\s?000\\s?000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день. Месячная цифра не указана.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1667,
+      "totalMs": 1798,
+      "usage": {
+        "inputTokens": 24276,
+        "outputTokens": 144
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день. Месячная цифра не указана.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день. Месячная цифра не указана.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Выпуск гофрокартона составляет 150 000 м² трёхслойного и 70 000 м² пятислойного в день. Месячная цифра не указана.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

@@ -150,7 +150,7 @@ describe('sales-knowledge.mjs & sales-dialogue.mjs', () => {
 
     const kbDoc = buildSalesManagerKnowledgeDoc();
     assert.ok(kbDoc.includes('FLAZER Paper and Packaging'));
-    assert.ok(kbDoc.includes('+994 50 209 11 87'));
+    assert.ok(kbDoc.includes('+994 51 555 81 81'));
   });
 
   it('handles TZ V2.0 emotional scenarios & Sales Manager business rules accurately', async () => {

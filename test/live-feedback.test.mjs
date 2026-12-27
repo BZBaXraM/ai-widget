@@ -95,9 +95,10 @@ describe('Вопрос о директоре', () => {
       assert.equal(calls.length, 0, lang);
     }
   });
-  it('фамилия — телефон офиса; составной вопрос — модели', async () => {
+  it('фамилия — без телефона; составной вопрос — модели', async () => {
     const r = await talk(service().svc, 'az', 'Direktor kimdi?', 'soyadı nədir?');
-    assert.match(r[1].reply, /ofis[\s\S]*209 11 87/);
+    assert.match(r[1].reply, /Əlixanov/);
+    assert.doesNotMatch(r[1].reply, /\d{3}|@/);
     assert.equal(directReply({ message: 'Кто у вас директор, какой минимальный тираж и сколько стоит доставка в Гянджу, если заказывать осенью?', lang: 'ru' }), '');
   });
 });
@@ -267,7 +268,8 @@ describe('Промахи eval 24.12.2026', () => {
   it('имени директора по производству нет: офис не обещает соединить', () => {
     for (const [lang, q] of [['ru', 'Кто директор по производству?'], ['az', 'İstehsal üzrə direktor kimdir?']]) {
       const reply = directReply({ message: q, lang });
-      assert.match(reply, /209 11 87/);
+      assert.match(reply, /250 07 78/);
+      assert.match(reply, /начальник производства|istehsalat rəisi/);
       assert.doesNotMatch(reply, /соединит|əlaqələndir/);
     }
   });

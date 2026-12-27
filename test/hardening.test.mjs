@@ -192,7 +192,12 @@ describe('Проверка ответа модели', () => {
       'It costs $2 per box.': 'price',
       'Сделаем скидка 10% на заказ.': 'discount',
       'Плотность 450 г/м².': 'tech',
-      'У нас есть сертификат ISO 9001.': 'certificate',
+      'У нас есть сертификат ISO 14001.': 'certificate',
+      'У нас есть сертификат HACCP.': 'certificate',
+      'Марка картона Т40.': 'tech',
+      'Марка картона П40.': 'tech',
+      'Звоните +994 50 209 11 87.': 'phone',
+      'Пишите info@flazer.az': 'email',
       'На складе 5000 коробок.': 'stock',
       'Минимальный тираж 5 000 штук.': 'min_order',
       'Звоните +994 12 555 44 33.': 'phone',
@@ -200,7 +205,10 @@ describe('Проверка ответа модели', () => {
       'Оплата в AZN, предоплата 50%.': null,
       'Минимальный тираж: 20 000 коробок.': null,
       'Минимальный заказ — 20 тыс. коробок.': null,
-      'Звоните 050 209 11 87 или +994 50 209 11 87.': null,
+      'Звоните 051 555 81 81 или +994 51 555 81 81.': null,
+      'Применяется стандарт ISO 9001:2015.': null,
+      'Плотность бумаги — от 90 г/м² до 200 г/м².': null,
+      'Марки Т21–Т27 и П31–П37, например Т24 и P35.': null,
       'Размер 400 300 200 мм.': null,
       'Данных об ISO 9001 на сайте нет.': null,
       'Производство запущено в 2022 году.': null,
@@ -226,7 +234,7 @@ describe('Проверка ответа модели', () => {
       assert.doesNotMatch(raw, /0,45|0,30/);
       const done = JSON.parse(raw.split('event: done\ndata: ')[1]);
       assert.match(done.reply, /делаем такие коробки/);
-      assert.match(done.reply, /209 11 87/);
+      assert.match(done.reply, /250 07 78/);
       assert.match(done.reply, /Напишите размеры/);
       const t = await store.getTranscript(done.conversationId);
       assert.deepEqual(t.messages[1].meta.guard, ['price', 'price']);
@@ -423,7 +431,7 @@ describe('Защита расходов', () => {
       assert.equal(res.status, 429);
       const body = await res.json();
       assert.equal(body.code, 'daily_limit');
-      assert.match(body.error, /209 11 87/);
+      assert.match(body.error, /250 07 78/);
       assert.equal(calls.length, 5);
       assert.ok((await chat('Меня зовут Анар, перезвоните мне: +994 50 123 45 67')).leadCard.leadId);
       assert.equal((await chat('Вопрос про коробки', { ip: '198.51.100.9' })).engine, 'llm', 'другой посетитель не задет');

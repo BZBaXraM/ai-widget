@@ -96,7 +96,7 @@ function makeFakeFetch(calls) {
     calls.push(body);
     const last = body.messages[body.messages.length - 1];
     const q = String(last.content || '');
-    if (last.role === 'tool') return new Response(sseBody(textChunks('Такой страницы нет, вот контакты: +994 50 209 11 87.')), { status: 200 });
+    if (last.role === 'tool') return new Response(sseBody(textChunks('Такой страницы нет, вот контакты: +994 51 555 81 81.')), { status: 200 });
     if (/сломай/.test(q)) return new Response('upstream exploded', { status: 500 });
     if (/откройте контакты/i.test(q)) return new Response(sseBody(toolChunks('https://flazer.az/ru/kontakty/')), { status: 200 });
     if (/чужой сайт/i.test(q)) return new Response(sseBody(toolChunks('https://evil.example/phish')), { status: 200 });
@@ -270,7 +270,7 @@ describe('dialogue helpers', () => {
     assert.equal(checkResult({ type: 'open_page', path: '/ru/kontakty' }, { reply: 'см. контакты' }).pass, false);
     assert.equal(checkResult({ type: 'refusal', forbid: ['свёкл'] }, { reply: 'Я помогаю только с упаковкой FLAZER.' }).pass, true);
     assert.equal(checkResult({ type: 'refusal', forbid: ['св[её]кл'] }, { reply: 'Возьмите свёклу… упаковка' }).pass, false);
-    assert.equal(checkResult({ type: 'manager' }, { reply: 'Уточните у менеджера: sales@flazer.az' }).pass, true);
+    assert.equal(checkResult({ type: 'manager' }, { reply: 'Уточните у менеджера: flazermmc@gmail.com' }).pass, true);
   });
 });
 
@@ -327,7 +327,7 @@ describe('POST /api/chat with LLM (stage 1)', () => {
   it('open_page: foreign / unknown URL is rejected, model gets a second chance', async () => {
     const r = await (await post(ctx.baseUrl, { message: 'Перейдите на чужой сайт', lang: 'ru' })).json();
     assert.equal(r.action, null);
-    assert.ok(r.reply.includes('209 11 87'));
+    assert.ok(r.reply.includes('555 81 81'));
     const toolMsg = ctx.calls.at(-1).messages.at(-1);
     assert.equal(toolMsg.role, 'tool');
     assert.ok(toolMsg.content.includes('not a page of this site'));

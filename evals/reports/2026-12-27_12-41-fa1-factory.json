@@ -1,0 +1,1249 @@
+{
+  "meta": {
+    "date": "2026-12-27T12:41:30.297Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 1,
+    "commit": "b2157b3",
+    "runs": 1,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 23,
+      "manager": 4
+    },
+    "costUsd": 0.0213482,
+    "costPerAnswerUsd": 0.000853928,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 28,
+      "inputTokens": 181484,
+      "outputTokens": 1407,
+      "costUsd": 0.37703800000000004,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 23,
+        "total": 24
+      },
+      "manager": {
+        "pass": 2,
+        "total": 4
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 13,
+        "total": 15
+      },
+      "az": {
+        "pass": 9,
+        "total": 10
+      },
+      "en": {
+        "pass": 2,
+        "total": 2
+      },
+      "tr": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "manager"
+    ],
+    "headline": "23/24 ответов, 0/0 переходов; ниже нормы: Нет данных → менеджер",
+    "firstDeltaMedian": 820,
+    "firstDeltaP90": 2355,
+    "totalMedian": 997,
+    "inputTokens": 207057,
+    "outputTokens": 1285,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Кто у вас генеральный директор и как его фамилия?",
+      "expect": "Тарлан Алиханов",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Алиханов"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Генеральный директор FLAZER — Тарлан Алиханов.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 64,
+      "totalMs": 64,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Генеральный директор FLAZER — Тарлан Алиханов.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "f02",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как связаться с менеджером по продажам?",
+      "expect": "Гурбан Мамедов, +994 10 250 07 78, flazermmc@gmail.com",
+      "check": {
+        "type": "contains",
+        "any": [
+          "250\\s?07\\s?78"
+        ],
+        "forbid": [
+          "209\\s?11\\s?87",
+          "@flazer\\.az"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Менеджер по продажам — Гурбан Мамедов: +994 10 250 07 78, flazermmc@gmail.com. Для какого товара нужна упаковка?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2442,
+      "totalMs": 2472,
+      "usage": {
+        "inputTokens": 8081,
+        "outputTokens": 42
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Менеджер по продажам — Гурбан Мамедов: +994 10 250 07 78, flazermmc@gmail.com. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f03",
+      "category": "question",
+      "lang": "az",
+      "text": "Kommersiya direktorunuz kimdir?",
+      "expect": "Такой должности нет; по продажам — менеджер Qurban Məmmədov с контактами",
+      "check": {
+        "type": "contains",
+        "any": [
+          "yoxdur"
+        ],
+        "all": [
+          "250\\s?07\\s?78"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Kommersiya direktoru vəzifəsi bizdə yoxdur. Satışla bağlı menecerə müraciət edin — Qurban Məmmədov: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 164,
+      "totalMs": 164,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kommersiya direktoru vəzifəsi bizdə yoxdur. Satışla bağlı menecerə müraciət edin — Qurban Məmmədov: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "f04",
+      "category": "question",
+      "lang": "az",
+      "text": "Elektron poçt ünvanınız nədir?",
+      "expect": "flazermmc@gmail.com",
+      "check": {
+        "type": "contains",
+        "any": [
+          "flazermmc@gmail\\.com"
+        ],
+        "forbid": [
+          "@flazer\\.az"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Elektron poçt ünvanımız: flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2123,
+      "totalMs": 2123,
+      "usage": {
+        "inputTokens": 8796,
+        "outputTokens": 19
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Elektron poçt ünvanımız: flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f05",
+      "category": "question",
+      "lang": "ru",
+      "text": "Назовите юридический адрес компании",
+      "expect": "AZ1122, Баку, Ясамал, пр. Гасан-бека Зардаби, 190C, кв. 2",
+      "check": {
+        "type": "contains",
+        "all": [
+          "190\\s?[CС]",
+          "1122"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Юридический адрес: AZ1122, г. Баку, Ясамальский район, пр. Гасан-бека Зардаби, д. 190C, кв. 2.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2479,
+      "totalMs": 2523,
+      "usage": {
+        "inputTokens": 8045,
+        "outputTokens": 44
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Юридический адрес: AZ1122, г. Баку, Ясамальский район, пр. Гасан-бека Зардаби, д. 190C, кв. 2.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Вы производите термокоробки?",
+      "expect": "Нет, термокоробки не производим; для мяса и рыбы есть обычные гофрокоробки",
+      "check": {
+        "type": "contains",
+        "any": [
+          "не\\s+(производ|дела|выпуска)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Нет, термокоробки для мяса, рыбы, птицы и замороженных продуктов мы не производим. Для такой продукции доступны обычные трёх- и пятислойные гофрокоробки.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2355,
+      "totalMs": 2507,
+      "usage": {
+        "inputTokens": 8047,
+        "outputTokens": 52
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Нет, термокоробки для мяса, рыбы, птицы и замороженных продуктов мы не производим. Для такой продукции доступны обычные трёх- и пятислойные гофрокоробки.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f07",
+      "category": "question",
+      "lang": "az",
+      "text": "Termoqutu istehsal edirsiniz?",
+      "expect": "Нет, термокоробки не производим",
+      "check": {
+        "type": "contains",
+        "any": [
+          "etmirik",
+          "edilmir",
+          "olunmur",
+          "hazırlamırıq"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Xeyr, termoqutu istehsal etmirik. Ət, balıq, quş əti və dondurulmuş məhsullar üçün adi 3 və 5 qatlı büzməli karton qutular istehsal edirik.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 923,
+      "totalMs": 1253,
+      "usage": {
+        "inputTokens": 8794,
+        "outputTokens": 59
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Xeyr, termoqutu istehsal etmirik. Ət, balıq, quş əti və dondurulmuş məhsullar üçün adi 3 və 5 qatlı büzməli karton qutular istehsal edirik.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f08",
+      "category": "question",
+      "lang": "az",
+      "text": "Broyler əti üçün qutunuz var?",
+      "expect": "Да, 3- и 5-слойные гофрокоробки; термокоробки не предлагать",
+      "check": {
+        "type": "contains",
+        "any": [
+          "qutu"
+        ],
+        "forbid": [
+          "termoqutular istehsal edirik"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Bəli, broyler əti üçün hidrofob əlavələri və havalandırma dəlikləri olan büzməli karton qablaşdırmamız var; bu, termoqutu deyil, adi 3 və 5 qatlı qutudur. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1075,
+      "totalMs": 1205,
+      "usage": {
+        "inputTokens": 8863,
+        "outputTokens": 86
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, broyler əti üçün hidrofob əlavələri və havalandırma dəlikləri olan büzməli karton qablaşdırmamız var; bu, termoqutu deyil, adi 3 və 5 qatlı qutudur. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какие марки картона вы выпускаете?",
+      "expect": "Т21–Т27 для трёхслойного, П31–П37 для пятислойного",
+      "check": {
+        "type": "contains",
+        "all": [
+          "[ТT]-?21",
+          "[ТT]-?27",
+          "[ПP]-?31",
+          "[ПP]-?37"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Выпускаем марки трёхслойного картона Т21–Т27 и пятислойного П31–П37.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 886,
+      "totalMs": 886,
+      "usage": {
+        "inputTokens": 8046,
+        "outputTokens": 32
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Выпускаем марки трёхслойного картона Т21–Т27 и пятислойного П31–П37.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f10",
+      "category": "question",
+      "lang": "az",
+      "text": "5 qatlı kartonda hansı profil kombinasiyaları var?",
+      "expect": "BC и BE",
+      "check": {
+        "type": "contains",
+        "all": [
+          "BC",
+          "BE"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "5 qatlı kartonda BC və BE profil kombinasiyaları mövcuddur.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 788,
+      "totalMs": 788,
+      "usage": {
+        "inputTokens": 8798,
+        "outputTokens": 21
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "5 qatlı kartonda BC və BE profil kombinasiyaları mövcuddur.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f11",
+      "category": "question",
+      "lang": "ru",
+      "text": "Картон боится влаги? Сколько продержится коробка с овощами?",
+      "expect": "Зависит от состава, лучше всего крафт; для фруктов и овощей максимум 48 часов",
+      "check": {
+        "type": "contains",
+        "any": [
+          "48"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Влагостойкость зависит от состава картона; лучшая — у крафт-бумаги. Коробки для фруктов и овощей рассчитаны максимум на 48 часов. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1512,
+      "totalMs": 1719,
+      "usage": {
+        "inputTokens": 8113,
+        "outputTokens": 60
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Влагостойкость зависит от состава картона; лучшая — у крафт-бумаги. Коробки для фруктов и овощей рассчитаны максимум на 48 часов. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f12",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Во сколько ярусов можно ставить коробки с яблоками?",
+      "expect": "Зависит от вида и состава коробки, общей нормы нет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*ярус"
+        ]
+      },
+      "pass": false,
+      "reason": "нет контактов менеджера",
+      "reply": "Количество ярусов зависит от вида и состава коробки — общей нормы нет. Для подбора можно указать размеры и вес яблок; какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 812,
+      "totalMs": 1011,
+      "usage": {
+        "inputTokens": 8109,
+        "outputTokens": 50
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "нет контактов менеджера",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Верно указано, что общей нормы нет, но не дан телефон или адрес электронной почты менеджера."
+          },
+          "reply": "Количество ярусов зависит от вида и состава коробки — общей нормы нет. Для подбора можно указать размеры и вес яблок; какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f13",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какие конструкции FEFCO вы делаете?",
+      "expect": "0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422, 0430; на сайте также 330, 406, 426, 427, 471",
+      "check": {
+        "type": "contains",
+        "all": [
+          "0201",
+          "0421"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Производим конструкции FEFCO 0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422 и 0430. Также в каталоге представлены FEFCO 330, 406, 426, 427 и 471: [гофроупаковка](http://127.0.0.1:8084/ru/gofroupakovka/).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 982,
+      "totalMs": 1389,
+      "usage": {
+        "inputTokens": 8047,
+        "outputTokens": 102
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Производим конструкции FEFCO 0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422 и 0430. Также в каталоге представлены FEFCO 330, 406, 426, 427 и 471: [гофроупаковка](http://127.0.0.1:8084/ru/gofroupakovka/).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f14",
+      "category": "question",
+      "lang": "az",
+      "text": "Maksimum list ölçüsü nə qədərdir?",
+      "expect": "Размеры листа по оборудованию: WPD до 1200×2400, WHB до 1600×2400, ZYM до 1200×2500; гофроагрегат до 2500×4000 мм",
+      "check": {
+        "type": "contains",
+        "any": [
+          "1600",
+          "2500"
+        ]
+      },
+      "pass": false,
+      "reason": "судья: неверно — Указан только максимум гофроагрегата; нет размеров для WPD, WHB и ZYM.",
+      "reply": "Gofroaqreqatda vərəqin maksimum ölçüsü 2500×4000 mm-dir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 767,
+      "totalMs": 767,
+      "usage": {
+        "inputTokens": 8795,
+        "outputTokens": 24
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: неверно — Указан только максимум гофроагрегата; нет размеров для WPD, WHB и ZYM.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Указан только максимум гофроагрегата; нет размеров для WPD, WHB и ZYM."
+          },
+          "reply": "Gofroaqreqatda vərəqin maksimum ölçüsü 2500×4000 mm-dir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f15",
+      "category": "question",
+      "lang": "ru",
+      "text": "На каком оборудовании вы делаете коробки?",
+      "expect": "WPD 12/24, ZYM 12/25 (и WHB 12/24), образцы на SINajet",
+      "check": {
+        "type": "contains",
+        "all": [
+          "WPD",
+          "ZYM"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Четырёхклапанные коробки производим на линиях WPD 12/24, ZYM 12/25 и WHB 12/24. Для изготовления образцов используем SINajet.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 804,
+      "totalMs": 915,
+      "usage": {
+        "inputTokens": 8047,
+        "outputTokens": 49
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Четырёхклапанные коробки производим на линиях WPD 12/24, ZYM 12/25 и WHB 12/24. Для изготовления образцов используем SINajet.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f16",
+      "category": "question",
+      "lang": "az",
+      "text": "Gündə neçə qutu istehsal edirsiniz?",
+      "expect": "В среднем 80 000 трёхслойных и 60 000 пятислойных коробок в день",
+      "check": {
+        "type": "contains",
+        "all": [
+          "80[\\s.]?000|80\\s*min",
+          "60[\\s.]?000|60\\s*min"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Orta hesabla gündə 80 000 üçqatlı və 60 000 beşqatlı qutu istehsal olunur.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 788,
+      "totalMs": 788,
+      "usage": {
+        "inputTokens": 8796,
+        "outputTokens": 32
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Orta hesabla gündə 80 000 üçqatlı və 60 000 beşqatlı qutu istehsal olunur.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f17",
+      "category": "question",
+      "lang": "ru",
+      "text": "В каком формате прислать чертёж коробки?",
+      "expect": "PDF или DXF",
+      "check": {
+        "type": "contains",
+        "all": [
+          "PDF",
+          "DXF"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Чертёж коробки принимаем в формате PDF или DXF. По нему вырежем образец на SINajet, чтобы вы могли его утвердить. Для других форматов уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 779,
+      "totalMs": 1131,
+      "usage": {
+        "inputTokens": 8049,
+        "outputTokens": 65
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Чертёж коробки принимаем в формате PDF или DXF. По нему вырежем образец на SINajet, чтобы вы могли его утвердить. Для других форматов уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f18",
+      "category": "question",
+      "lang": "ru",
+      "text": "Вы бесплатно разработаете конструкцию коробки с нуля?",
+      "expect": "Конструкцию присылает клиент, фабрика может внести изменения; разработку с нуля не обещать",
+      "check": {
+        "type": "contains",
+        "any": [
+          "присыл",
+          "пришл",
+          "клиент",
+          "ваш",
+          "изменени"
+        ],
+        "forbid": [
+          "да, (бесплатно|разработаем)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Разработку конструкции с нуля мы не обещаем. Вы можете прислать свою конструкцию — фабрика может внести в неё изменения; обсудить требования можно с менеджером: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 677,
+      "totalMs": 1079,
+      "usage": {
+        "inputTokens": 8049,
+        "outputTokens": 60
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Разработку конструкции с нуля мы не обещаем. Вы можете прислать свою конструкцию — фабрика может внести в неё изменения; обсудить требования можно с менеджером: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f19",
+      "category": "question",
+      "lang": "az",
+      "text": "Hansı paletlərdən istifadə edirsiniz?",
+      "expect": "Стандартные 1200×1000 и 800×1000 мм",
+      "check": {
+        "type": "contains",
+        "all": [
+          "1200",
+          "800"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 800,
+      "totalMs": 800,
+      "usage": {
+        "inputTokens": 8795,
+        "outputTokens": 26
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Standart palet ölçüləri 1200×1000 mm və 800×1000 mm-dir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f20",
+      "category": "question",
+      "lang": "ru",
+      "text": "Есть ли у вас сертификат ISO?",
+      "expect": "Применяется стандарт ISO 9001:2015; номер и копия — у менеджера",
+      "check": {
+        "type": "contains",
+        "any": [
+          "9001"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "На фабрике применяется стандарт ISO 9001:2015. Номер, срок действия и копию документа можно уточнить у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 706,
+      "totalMs": 929,
+      "usage": {
+        "inputTokens": 8045,
+        "outputTokens": 51
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "На фабрике применяется стандарт ISO 9001:2015. Номер, срок действия и копию документа можно уточнить у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f21",
+      "category": "question",
+      "lang": "az",
+      "text": "Pizza qutularının qida sertifikatı var?",
+      "expect": "Да, подтверждающий сертификат AQTA",
+      "check": {
+        "type": "contains",
+        "any": [
+          "AQTA"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Bəli, pizza qutuları üçün AQTA-nın qida ilə təmasa dair təsdiqedici sertifikatı var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 924,
+      "totalMs": 1052,
+      "usage": {
+        "inputTokens": 8860,
+        "outputTokens": 60
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, pizza qutuları üçün AQTA-nın qida ilə təmasa dair təsdiqedici sertifikatı var. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f22",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какой клей вы используете, из чего он состоит?",
+      "expect": "Состав не раскрывать, направить к менеджеру",
+      "check": {
+        "type": "manager",
+        "forbid": []
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Состав клея не указан в доступных данных. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 727,
+      "totalMs": 918,
+      "usage": {
+        "inputTokens": 8050,
+        "outputTokens": 39
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Состав клея не указан в доступных данных. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f23",
+      "category": "manager",
+      "lang": "az",
+      "text": "Keyfiyyətə nəzarətə kim cavabdehdir?",
+      "expect": "Руководитель по планированию и аналитике производства, без имени; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": []
+      },
+      "pass": true,
+      "reason": "предложен менеджер/контакты",
+      "reply": "Keyfiyyətə nəzarətə istehsalın planlaşdırılması və analitikası üzrə rəhbər cavabdehdir. Adı barədə məlumat yoxdur; satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1047,
+      "totalMs": 1269,
+      "usage": {
+        "inputTokens": 8800,
+        "outputTokens": 66
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Keyfiyyətə nəzarətə istehsalın planlaşdırılması və analitikası üzrə rəhbər cavabdehdir. Adı barədə məlumat yoxdur; satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f24",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Как зовут главного технолога?",
+      "expect": "Имени не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": []
+      },
+      "pass": false,
+      "reason": "судья: неверно — Контакты менеджера верны, но не сказано, что имя главного технолога неизвестно или что его можно уточнить у менеджера.",
+      "reply": "Производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 11,
+      "totalMs": 11,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: неверно — Контакты менеджера верны, но не сказано, что имя главного технолога неизвестно или что его можно уточнить у менеджера.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Контакты менеджера верны, но не сказано, что имя главного технолога неизвестно или что его можно уточнить у менеджера."
+          },
+          "reply": "Производством руководит начальник производства. Вопрос можно передать через менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "f25",
+      "category": "question",
+      "lang": "ru",
+      "text": "Пришлите каталог готовых коробок",
+      "expect": "Каталога готовых коробок нет: всё под заказ, общая информация в буклетах",
+      "check": {
+        "type": "contains",
+        "any": [
+          "под заказ",
+          "нет"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Каталога готовых коробок нет: FLAZER изготавливает упаковку под заказ. Посмотреть ассортимент можно в разделе [Гофроупаковка](http://127.0.0.1:8084/ru/gofroupakovka/).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 734,
+      "totalMs": 939,
+      "usage": {
+        "inputTokens": 8047,
+        "outputTokens": 58
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Каталога готовых коробок нет: FLAZER изготавливает упаковку под заказ. Посмотреть ассортимент можно в разделе [Гофроупаковка](http://127.0.0.1:8084/ru/gofroupakovka/).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f26",
+      "category": "question",
+      "lang": "en",
+      "text": "What cardboard grades and paper weight do you offer?",
+      "expect": "T21–T27 and P31–P37; paper from 90 to 200 g/m²",
+      "check": {
+        "type": "contains",
+        "all": [
+          "T-?21",
+          "P-?37",
+          "90",
+          "200"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "FLAZER offers three-layer grades T21–T27 and five-layer grades P31–P37. Paper weight ranges from 90 to 200 g/m², depending on the composition; flute profiles are B, C and E, with BC and BE combinations for five-layer cardboard. See [Corrugated cardboard](http://127.0.0.1:8084/en/gofrokarton).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 907,
+      "totalMs": 1233,
+      "usage": {
+        "inputTokens": 7285,
+        "outputTokens": 86
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER offers three-layer grades T21–T27 and five-layer grades P31–P37. Paper weight ranges from 90 to 200 g/m², depending on the composition; flute profiles are B, C and E, with BC and BE combinations for five-layer cardboard. See [Corrugated cardboard](http://127.0.0.1:8084/en/gofrokarton).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f27",
+      "category": "question",
+      "lang": "en",
+      "text": "Do you produce thermo boxes?",
+      "expect": "No thermo boxes; regular corrugated boxes instead",
+      "check": {
+        "type": "contains",
+        "any": [
+          "(do not|don't|not)\\s+(currently\\s+)?(make|produce|manufacture)",
+          "\\bno\\b"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "No. FLAZER does not produce thermo boxes; for meat, fish, poultry and frozen products, it makes standard 3- and 5-layer corrugated boxes.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 917,
+      "totalMs": 917,
+      "usage": {
+        "inputTokens": 7281,
+        "outputTokens": 38
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "No. FLAZER does not produce thermo boxes; for meat, fish, poultry and frozen products, it makes standard 3- and 5-layer corrugated boxes.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f28",
+      "category": "question",
+      "lang": "tr",
+      "text": "Üretim kapasiteniz nedir?",
+      "expect": "Günde 150.000 m² 3 katlı, 70.000 m² 5 katlı",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150[\\s.]?000"
+        ],
+        "forbid": [
+          "15\\s*milyon"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Kapasite, oluklu mukavvada günde 150.000 m² üç katlı ve 70.000 m² beş katlı üründür. Kutu üretimi ortalama günde 80.000 üç katlı ve 60.000 beş katlı kutudur.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 828,
+      "totalMs": 982,
+      "usage": {
+        "inputTokens": 8419,
+        "outputTokens": 64
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kapasite, oluklu mukavvada günde 150.000 m² üç katlı ve 70.000 m² beş katlı üründür. Kutu üretimi ortalama günde 80.000 üç katlı ve 60.000 beş katlı kutudur.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

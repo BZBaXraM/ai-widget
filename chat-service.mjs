@@ -70,7 +70,7 @@ export function resolveLang(text, preferred, fallback = 'ru') {
 /** Сколько последних сообщений читают шаблоны, чтобы помнить заказ. */
 const ORDER_HISTORY = 40;
 
-const contactVars = () => ({ phone: VERIFIED_COMPANY_CONTACTS.officePhone, email: VERIFIED_COMPANY_CONTACTS.salesEmail });
+const contactVars = () => ({ phone: VERIFIED_COMPANY_CONTACTS.salesPhone, email: VERIFIED_COMPANY_CONTACTS.salesEmail });
 
 export class ChatService {
   /**
