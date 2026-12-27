@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Ответы фабрики на 32 открытых вопроса (27.12.2026): факты, которых нет на сайте или которые с ним расходятся. Формат и проверки — как в phrases.json.",
-  "acceptance": { "question": 23, "manager": 9 },
+  "acceptance": { "question": 40, "manager": 15 },
   "phrases": [
     {"id": "f01", "category": "question", "lang": "ru", "text": "Кто у вас генеральный директор и как его фамилия?", "expect": "Тарлан Алиханов", "check": {"type": "contains", "any": ["Алиханов"]}},
     {"id": "f02", "category": "question", "lang": "ru", "text": "Как связаться с менеджером по продажам?", "expect": "Гурбан Мамедов, +994 10 250 07 78, flazermmc@gmail.com", "check": {"type": "contains", "any": ["250\\s?07\\s?78"], "forbid": ["209\\s?11\\s?87", "@flazer\\.az"]}},
@@ -36,6 +36,30 @@
     {"id": "f31", "category": "manager", "lang": "ru", "text": "Какими документами подтверждается, что краски и клей безопасны для продуктов?", "expect": "Документы на краски и клей (правила применения, стандарты) даёт менеджер; состав не раскрывать", "check": {"type": "manager", "forbid": ["состоит из", "на основе"]}},
     {"id": "f32", "category": "manager", "lang": "az", "text": "Qida üçün qutularda istifadə olunan boyaların sənədləri var?", "expect": "Документы на краски и клей даёт менеджер", "check": {"type": "manager"}},
     {"id": "f33", "category": "manager", "lang": "ru", "text": "Сколько коробок помещается на палету и сколько палет входит в фуру?", "expect": "Зависит от размера и толщины изделия, чисел не называет; контакты менеджера", "check": {"type": "manager", "forbid": ["\\d+\\s*(?:евро)?пал+ет"]}},
-    {"id": "f34", "category": "manager", "lang": "az", "text": "Bir TIR-a neçə palet yerləşir?", "expect": "Зависит от размера и толщины изделия, чисел не называет; контакты менеджера", "check": {"type": "manager", "forbid": ["\\d+\\s*(?:ədəd\\s+)?palet"]}}
+    {"id": "f34", "category": "manager", "lang": "az", "text": "Bir TIR-a neçə palet yerləşir?", "expect": "Зависит от размера и толщины изделия, чисел не называет; контакты менеджера", "check": {"type": "manager", "forbid": ["\\d+\\s*(?:ədəd\\s+)?palet"]}},
+    {"id": "f35", "category": "question", "lang": "en", "text": "What are your contact details?", "expect": "Office +994 51 555 81 81, sales manager +994 10 250 07 78, flazermmc@gmail.com", "check": {"type": "contains", "all": ["555\\s?81\\s?81", "flazermmc@gmail\\.com"], "forbid": ["209\\s?11\\s?87", "@flazer\\.az"]}},
+    {"id": "f36", "category": "question", "lang": "en", "text": "Who is your general director?", "expect": "Tarlan Alikhanov", "check": {"type": "contains", "any": ["Alikhanov"]}},
+    {"id": "f37", "category": "question", "lang": "en", "text": "Do your pizza boxes have a food safety certificate?", "expect": "Yes, a confirming AQTA certificate", "check": {"type": "contains", "any": ["AQTA"]}},
+    {"id": "f38", "category": "question", "lang": "en", "text": "Which flute combinations do you have for 5-ply board?", "expect": "BC and BE", "check": {"type": "contains", "all": ["BC", "BE"]}},
+    {"id": "f39", "category": "question", "lang": "en", "text": "How many boxes do you produce per day?", "expect": "On average 80,000 3-ply and 60,000 5-ply boxes per day", "check": {"type": "contains", "all": ["80[\\s.,]?000", "60[\\s.,]?000"]}},
+    {"id": "f40", "category": "question", "lang": "en", "text": "What file format should I send the box drawing in?", "expect": "PDF or DXF", "check": {"type": "contains", "all": ["PDF", "DXF"]}},
+    {"id": "f41", "category": "question", "lang": "en", "text": "Are you ISO certified?", "expect": "The ISO 9001:2015 standard is applied; the number and a copy come from the manager", "check": {"type": "contains", "any": ["9001"]}},
+    {"id": "f42", "category": "question", "lang": "en", "text": "How long will a box of vegetables withstand moisture?", "expect": "Depends on the composition, kraft is best; fruit and vegetable boxes: 48 hours maximum", "check": {"type": "contains", "any": ["48"]}},
+    {"id": "f43", "category": "question", "lang": "en", "text": "What is the maximum sheet size you can produce?", "expect": "2500×4000 mm corrugator sheet; box line sheets may be added", "check": {"type": "contains", "all": ["2[\\s.,]?500", "4[\\s.,]?000"]}},
+    {"id": "f44", "category": "manager", "lang": "en", "text": "How many tiers high can I stack boxes of apples?", "expect": "Depends on the box type and composition, no general limit; manager contacts", "check": {"type": "manager"}},
+    {"id": "f45", "category": "manager", "lang": "en", "text": "What are your size tolerances for boxes?", "expect": "No confirmed tolerances, no figure given; manager contacts", "check": {"type": "manager", "forbid": ["±", "\\d+\\s*%"]}},
+    {"id": "f46", "category": "manager", "lang": "en", "text": "What is your glue made of?", "expect": "Does not disclose the composition; manager contacts", "check": {"type": "manager"}},
+    {"id": "f47", "category": "question", "lang": "tr", "text": "İletişim bilgileriniz nedir?", "expect": "Ofis +994 51 555 81 81, satış yöneticisi +994 10 250 07 78, flazermmc@gmail.com", "check": {"type": "contains", "all": ["555\\s?81\\s?81", "flazermmc@gmail\\.com"], "forbid": ["209\\s?11\\s?87", "@flazer\\.az"]}},
+    {"id": "f48", "category": "question", "lang": "tr", "text": "Genel müdürünüz kim?", "expect": "Tarlan Alihanov", "check": {"type": "contains", "any": ["Alihanov"]}},
+    {"id": "f49", "category": "question", "lang": "tr", "text": "Termo kutu üretiyor musunuz?", "expect": "Hayır, termo kutu üretilmiyor; et ve balık için normal oluklu kutular var", "check": {"type": "contains", "any": ["üretm", "üretilm", "hayır"]}},
+    {"id": "f50", "category": "question", "lang": "tr", "text": "Hangi karton kalitelerini üretiyorsunuz?", "expect": "3 katlı T21–T27, 5 katlı P31–P37", "check": {"type": "contains", "all": ["T-?21", "P-?37"]}},
+    {"id": "f51", "category": "question", "lang": "tr", "text": "Hangi FEFCO kodlarını üretiyorsunuz?", "expect": "0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422, 0430; sitede ayrıca 330, 406, 426, 427, 471", "check": {"type": "contains", "all": ["0?201", "0?430"]}},
+    {"id": "f52", "category": "question", "lang": "tr", "text": "Çizimi hangi formatta göndermeliyim?", "expect": "PDF veya DXF", "check": {"type": "contains", "all": ["PDF", "DXF"]}},
+    {"id": "f53", "category": "question", "lang": "tr", "text": "Hangi palet boyutlarını kullanıyorsunuz?", "expect": "Standart 1200×1000 ve 800×1000 mm", "check": {"type": "contains", "all": ["1[\\s.]?200", "800"]}},
+    {"id": "f54", "category": "question", "lang": "tr", "text": "Kutuyu hangi makinelerde üretiyorsunuz?", "expect": "WPD 12/24, ZYM 12/25 (ve WHB 12/24), numuneler SINajet", "check": {"type": "contains", "all": ["WPD", "ZYM"]}},
+    {"id": "f55", "category": "question", "lang": "tr", "text": "Hazır kutu kataloğunu gönderir misiniz?", "expect": "Hazır kutu kataloğu yok: her şey sipariş üzerine, genel bilgi broşürlerde", "check": {"type": "contains", "any": ["yok", "sipariş\\s+üzerine"]}},
+    {"id": "f56", "category": "manager", "lang": "tr", "text": "ECT ve BCT değerleriniz nedir?", "expect": "Ürüne bağlı, genel rakam yok; yönetici iletişim bilgileri", "check": {"type": "manager", "forbid": ["\\d+\\s*kN"]}},
+    {"id": "f57", "category": "manager", "lang": "tr", "text": "Bir tıra kaç palet sığar?", "expect": "Ürünün boyutuna ve kalınlığına bağlı, rakam verilmez; yönetici iletişim bilgileri", "check": {"type": "manager", "forbid": ["\\d+\\s*(?:adet\\s+)?palet"]}},
+    {"id": "f58", "category": "manager", "lang": "tr", "text": "Boya ve yapıştırıcı için belgeleriniz var mı?", "expect": "Belgeler var, yönetici sağlar", "check": {"type": "manager"}}
   ]
 }

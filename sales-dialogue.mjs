@@ -707,9 +707,9 @@ export async function generateSalesReply({
   const talk =
     isAffirmation(text) && isComplaint(lastUser) ? (AFTER_COMPLAINT[lang] || AFTER_COMPLAINT.ru)(contacts) : kb || history.length ? smallTalk(text, lang, contacts) : '';
   const management = managementReply(text, lang);
-  // «Есть документы на краски для пищевых коробок?» — вопрос о документах, а не новый заказ.
-  const asksDocs = factTopics(text).includes('materialDocs') && !order.fresh.dimensions && !order.fresh.quantity;
-  const orderKind = management || asksDocs ? null : chooseOrderReply({ order, intent, scores, text, history });
+  // «Есть документы на краски для пищевых коробок?», «How many boxes do you produce per day?» — вопросы о фабрике, а не новый заказ.
+  const asksFactory = factTopics(text).some((t) => t === 'materialDocs' || t === 'capacity') && !order.fresh.dimensions && !order.fresh.quantity;
+  const orderKind = management || asksFactory ? null : chooseOrderReply({ order, intent, scores, text, history });
 
   // «Есть коробки для бутылок?» — сначала подходящая страница сайта, потом вопросы о заказе.
   const productFact =

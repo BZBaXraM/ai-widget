@@ -133,10 +133,10 @@ const TOPICS = [
       re('пал+ет|palet|pallet|фур[аеуы]|загрузк\\p{L}*\\s+тир|t[ıi]r(?:-?(?:a|ın|in|da))?(?!\\p{L})|truck').test(s) &&
       re('размер|как(?:ой|ие|их)|стандарт|сколько|ölçü|hansı|neçə|standart|size|which|what|how\\s+many|boyut|hangi|kaç').test(s),
     text: {
-      ru: 'Палеты стандартные: 1200×1000 мм и 800×1000 мм. Сколько коробок войдёт на палету и в фуру, зависит от размера и толщины изделия.',
-      az: 'Standart paletlərdən istifadə edirik: 1200×1000 mm və 800×1000 mm. Paletə və tıra neçə qutu yerləşəcəyi məhsulun ölçüsündən və qalınlığından asılıdır.',
-      en: 'We use standard pallets: 1200×1000 mm and 800×1000 mm. How many boxes fit on a pallet or truck depends on the product size and thickness.',
-      tr: 'Standart palet kullanıyoruz: 1200×1000 mm ve 800×1000 mm. Palete ve tıra kaç kutu sığacağı ürünün boyutuna ve kalınlığına bağlıdır.',
+      ru: 'Палеты стандартные: 1200×1000 мм и 800×1000 мм. Сколько коробок войдёт на палету и сколько палет в фуру, зависит от размера и толщины изделия: общей цифры нет.',
+      az: 'Standart paletlərdən istifadə edirik: 1200×1000 mm və 800×1000 mm. Paletə neçə qutu, tıra isə neçə palet yerləşəcəyi məhsulun ölçüsündən və qalınlığından asılıdır: ümumi rəqəm yoxdur.',
+      en: 'We use standard pallets: 1200×1000 mm and 800×1000 mm. How many boxes fit on a pallet and how many pallets fit in a truck depends on the product size and thickness, so there is no general figure.',
+      tr: 'Standart palet kullanıyoruz: 1200×1000 mm ve 800×1000 mm. Palete kaç kutu, tıra kaç palet sığacağı ürünün boyutuna ve kalınlığına bağlıdır: genel bir rakam yok.',
     },
   },
   {
@@ -262,7 +262,7 @@ const TOPICS = [
   {
     id: 'brochure',
     manager: true,
-    test: (s) => re('буклет|брошюр|каталог\\p{L}*\\s+(?:готов|в\\s+pdf|pdf|скач|присл)|(?:присл|скач|скин)\\p{L}*\\s+(?:\\p{L}+\\s+)?каталог|buklet|broşür|kataloq\\p{L}*\\s+(?:göndər|yüklə|var)|brochure|(?:send|download)\\s+(?:\\p{L}+\\s+)*catalog|katalog\\p{L}*\\s+(?:gönder|indir)').test(s),
+    test: (s) => re('буклет|брошюр|каталог\\p{L}*\\s+(?:готов|в\\s+pdf|pdf|скач|присл)|(?:присл|скач|скин)\\p{L}*\\s+(?:\\p{L}+\\s+)?каталог|buklet|broşür|kataloq\\p{L}*\\s+(?:göndər|yüklə|var)|brochure|(?:send|download)\\s+(?:\\p{L}+\\s+)*catalog|katalo[gğ]\\p{L}*\\s+(?:gönder|indir)').test(s),
     text: {
       ru: 'Каталога готовых коробок нет: всё делаем под заказ. Общая информация о фабрике есть в буклетах.',
       az: 'Hazır qutuların kataloqu yoxdur: hər şey sifarişlə istehsal olunur. Fabrik haqqında ümumi məlumat bukletlərdədir.',

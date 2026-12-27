@@ -86,6 +86,8 @@ describe('Ответы без модели', () => {
     ['az', 'Qida üçün qutularda istifadə olunan boyaların sənədləri var?', /^İstifadə etdiyimiz boya.*250 07 78/s],
     ['ru', 'Сколько коробок помещается на палету и сколько палет входит в фуру?', /зависит от размера и толщины.*250 07 78/s],
     ['az', 'Bir TIR-a neçə palet yerləşir?', /qalınlığından asılıdır.*250 07 78/s],
+    ['en', 'How many boxes do you produce per day?', /80,000.*60,000/],
+    ['tr', 'Hazır kutu kataloğunu gönderir misiniz?', /kataloğumuz yok/],
     ['ru', 'Какие у вас контакты?', /555 81 81.*250 07 78.*flazermmc@gmail\.com/s],
   ];
   for (const [lang, q, want] of cases) {

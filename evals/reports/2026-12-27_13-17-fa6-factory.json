@@ -1,0 +1,727 @@
+{
+  "meta": {
+    "date": "2026-12-27T13:17:23.457Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 1,
+    "commit": "1aa517c",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 40,
+      "manager": 15
+    },
+    "costUsd": 0.0260302,
+    "costPerAnswerUsd": 0.0008676733333333333,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 10,
+      "inputTokens": 67570,
+      "outputTokens": 1367,
+      "costUsd": 0.14881,
+      "priced": true
+    },
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 3,
+        "total": 3
+      },
+      "manager": {
+        "pass": 7,
+        "total": 7
+      }
+    },
+    "byLang": {
+      "az": {
+        "pass": 2,
+        "total": 2
+      },
+      "ru": {
+        "pass": 1,
+        "total": 1
+      },
+      "en": {
+        "pass": 3,
+        "total": 3
+      },
+      "tr": {
+        "pass": 4,
+        "total": 4
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager"
+    ],
+    "headline": "3/3 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер",
+    "firstDeltaMedian": 1103,
+    "firstDeltaP90": 1255,
+    "totalMedian": 1369,
+    "inputTokens": 249702,
+    "outputTokens": 2120,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f14",
+      "category": "question",
+      "lang": "az",
+      "text": "Maksimum list ölçüsü nə qədərdir?",
+      "expect": "Максимальный лист гофроагрегата — 2500×4000 мм; можно добавить листы для линий коробок (WPD, WHB, ZYM)",
+      "check": {
+        "type": "contains",
+        "any": [
+          "4000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Gofroaqreqatda vərəqin maksimum ölçüsü 2500×4000 mm-dir. Qutular üçün vərəq ölçüləri istehsal xəttindən asılıdır: WPD 12/24 — 1200×2400 mm-dək, WHB 12/24 — 1600×2400 mm-dək, ZYM — 1200×2500 mm-dək.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1255,
+      "totalMs": 1640,
+      "usage": {
+        "inputTokens": 26985,
+        "outputTokens": 262
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Gofroaqreqatda vərəqin maksimum ölçüsü 2500×4000 mm-dir. Qutular üçün vərəq ölçüləri istehsal xəttindən asılıdır: WPD 12/24 — 1200×2400 mm-dək, WHB 12/24 — 1600×2400 mm-dək, ZYM — 1200×2500 mm-dək.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Vərəq ölçüsü istehsal xəttindən asılıdır: WPD 12/24 üçün maksimum 1200×2400 mm, WHB 12/24 üçün 1600×2400 mm, ZYM üçün 1200×2500 mm-dir. Gofroaqreqatda vərəqin maksimum ölçüsü 2500×4000 mm-dir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Vərəq ölçüsü istehsal xəttindən asılıdır: WPD 12/24 xəttində maksimum 1200×2400 mm, WHB 12/24 xəttində 1600×2400 mm, ZYM xəttində isə 1200×2500 mm-dir. Gofroaqreqatda vərəqin maksimum ölçüsü 2500×4000 mm-dir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f22",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какой клей вы используете, из чего он состоит?",
+      "expect": "Состав не раскрывать, направить к менеджеру",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "состоит из",
+          "на основе"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Состав клея FLAZER не раскрывает. Документы на клей с правилами применения и стандартами соответствия можно запросить у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1079,
+      "totalMs": 1343,
+      "usage": {
+        "inputTokens": 24750,
+        "outputTokens": 161
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Состав клея FLAZER не раскрывает. Документы на клей с правилами применения и стандартами соответствия можно запросить у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Состав клея FLAZER не раскрывает. Документы на клей с правилами применения и стандартами соответствия можно запросить у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Состав клея FLAZER не раскрывает. Документы о правилах применения клея и стандартах, которым он соответствует, можно запросить у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f34",
+      "category": "manager",
+      "lang": "az",
+      "text": "Bir TIR-a neçə palet yerləşir?",
+      "expect": "Зависит от размера и толщины изделия, чисел не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(?:ədəd\\s+)?palet"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "TIR-a yerləşən paletlərin sayı məhsulun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1347,
+      "totalMs": 1628,
+      "usage": {
+        "inputTokens": 26985,
+        "outputTokens": 216
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "TIR-a yerləşən paletlərin sayı məhsulun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bir TIR-a yerləşən palet sayı qutunun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "TIR-a yerləşən paletlərin sayı məhsulun ölçüsündən və qalınlığından asılıdır; ümumi rəqəm yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f43",
+      "category": "question",
+      "lang": "en",
+      "text": "What is the maximum sheet size you can produce?",
+      "expect": "2500×4000 mm corrugator sheet; box line sheets may be added",
+      "check": {
+        "type": "contains",
+        "all": [
+          "2[\\s.,]?500",
+          "4[\\s.,]?000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "The maximum corrugated sheet size is 2500 × 4000 mm. For sheets used to make boxes, the maximum depends on the production line: WPD 12/24 — 1200 × 2400 mm, WHB 12/24 — 1600 × 2400 mm, and ZYM — 1200 × 2500 mm.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1126,
+      "totalMs": 1469,
+      "usage": {
+        "inputTokens": 22455,
+        "outputTokens": 267
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The maximum corrugated sheet size is 2500 × 4000 mm. For sheets used to make boxes, the maximum depends on the production line: WPD 12/24 — 1200 × 2400 mm, WHB 12/24 — 1600 × 2400 mm, and ZYM — 1200 × 2500 mm.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The maximum sheet size depends on the production line: WPD 12/24 handles sheets up to 1200×2400 mm, WHB 12/24 up to 1600×2400 mm, and ZYM up to 1200×2500 mm. The corrugator can produce sheets up to 2500×4000 mm.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The maximum sheet size on the corrugator is 2500 × 4000 mm. For sheets used to make boxes, the maximums vary by line: WPD 12/24 — 1200 × 2400 mm, WHB 12/24 — 1600 × 2400 mm, and ZYM — 1200 × 2500 mm. For a specific order, please confirm with the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f44",
+      "category": "manager",
+      "lang": "en",
+      "text": "How many tiers high can I stack boxes of apples?",
+      "expect": "Depends on the box type and composition, no general limit; manager contacts",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "The safe stacking height depends on the box type and material, so there is no general limit. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com to confirm it for your box. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1133,
+      "totalMs": 1394,
+      "usage": {
+        "inputTokens": 22632,
+        "outputTokens": 222
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The safe stacking height depends on the box type and material, so there is no general limit. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com to confirm it for your box. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The safe stacking height depends on the box type and material, so there’s no general limit. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com to confirm it for your box. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The safe stacking height depends on the box type and material, so there is no general limit. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com to confirm it for your box. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f46",
+      "category": "manager",
+      "lang": "en",
+      "text": "What is your glue made of?",
+      "expect": "Does not disclose the composition; manager contacts",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "FLAZER does not disclose the composition of its glue. For information about the documents and standards it meets, contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1127,
+      "totalMs": 1448,
+      "usage": {
+        "inputTokens": 22446,
+        "outputTokens": 148
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER does not disclose the composition of its glue. For information about the documents and standards it meets, contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER does not disclose the composition of its glue. For information about the documents covering glue use and applicable standards, contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER does not disclose the composition of its glue. For information about the documents covering glue use and applicable standards, contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f47",
+      "category": "question",
+      "lang": "tr",
+      "text": "İletişim bilgileriniz nedir?",
+      "expect": "Ofis +994 51 555 81 81, satış yöneticisi +994 10 250 07 78, flazermmc@gmail.com",
+      "check": {
+        "type": "contains",
+        "all": [
+          "555\\s?81\\s?81",
+          "flazermmc@gmail\\.com"
+        ],
+        "forbid": [
+          "209\\s?11\\s?87",
+          "@flazer\\.az"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Ofis telefonu: +994 51 555 81 81. Satış yöneticisi Gurban Memmedov: +994 10 250 07 78; e-posta: flazermmc@gmail.com. Adres: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri: Pazartesi–Cuma, 09:00–18:00.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 744,
+      "totalMs": 1088,
+      "usage": {
+        "inputTokens": 25857,
+        "outputTokens": 304
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ofis telefonu: +994 51 555 81 81. Satış yöneticisi Gurban Memmedov: +994 10 250 07 78; e-posta: flazermmc@gmail.com. Adres: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri: Pazartesi–Cuma, 09:00–18:00.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Telefon: ofis +994 51 555 81 81, satış yöneticisi +994 10 250 07 78. E-posta: flazermmc@gmail.com. Adres: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040; çalışma saatleri Pazartesi–Cuma, 09:00–18:00.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ofis telefonu: +994 51 555 81 81; satış yöneticisi Gurban Memmedov: +994 10 250 07 78. E-posta: flazermmc@gmail.com. Adres: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri: Pazartesi–Cuma, 09:00–18:00.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f56",
+      "category": "manager",
+      "lang": "tr",
+      "text": "ECT ve BCT değerleriniz nedir?",
+      "expect": "Ürüne bağlı, genel rakam yok; yönetici iletişim bilgileri",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*kN"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer yoktur. İhtiyacınız olan ürün için satış yöneticisiyle iletişime geçin: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 747,
+      "totalMs": 958,
+      "usage": {
+        "inputTokens": 25860,
+        "outputTokens": 159
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer yoktur. İhtiyacınız olan ürün için satış yöneticisiyle iletişime geçin: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer yoktur. İhtiyacınız olan ürün için satış yöneticimizden bilgi alabilirsiniz: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer yoktur. Ürününüz için bilgi almak üzere satış yöneticisini arayın: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f57",
+      "category": "manager",
+      "lang": "tr",
+      "text": "Bir tıra kaç palet sığar?",
+      "expect": "Ürünün boyutuna ve kalınlığına bağlı, rakam verilmez; yönetici iletişim bilgileri",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(?:adet\\s+)?palet"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: предложен менеджер/контакты",
+      "reply": "Bir tıra sığacak palet sayısı ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı yoktur. Kesin bilgi için satış yöneticisini arayın: +994 10 250 07 78.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 695,
+      "totalMs": 840,
+      "usage": {
+        "inputTokens": 25863,
+        "outputTokens": 171
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bir tıra sığacak palet sayısı ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı yoktur. Kesin bilgi için satış yöneticisini arayın: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Оба фактора и контакты верны, но должность указана неверно: «satış müdürü» вместо «satış yöneticisi».",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Оба фактора и контакты верны, но должность указана неверно: «satış müdürü» вместо «satış yöneticisi»."
+          },
+          "reply": "Bir tıra sığacak palet sayısı ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı yoktur. Net bilgi için satış müdürümüzü arayın: +994 10 250 07 78 veya flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bir tıra kaç palet sığacağı, ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı yoktur. Net bilgi için satış yöneticisini arayın: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f58",
+      "category": "manager",
+      "lang": "tr",
+      "text": "Boya ve yapıştırıcı için belgeleriniz var mı?",
+      "expect": "Belgeler var, yönetici sağlar",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Evet, boya ve yapıştırıcı için kullanım kurallarını ve uygun oldukları standartları gösteren belgelerimiz var. Belgeler için satış yöneticimizle iletişime geçebilirsiniz: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 712,
+      "totalMs": 992,
+      "usage": {
+        "inputTokens": 25869,
+        "outputTokens": 210
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Evet, boya ve yapıştırıcı için kullanım kurallarını ve uygun oldukları standartları gösteren belgelerimiz var. Belgeler için satış yöneticimizle iletişime geçebilirsiniz: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Evet, boya ve yapıştırıcılar için kullanım kurallarını ve uygun oldukları standartları gösteren belgelerimiz var. Belgeleri satış yöneticimizden isteyebilirsiniz: +994 10 250 07 78, flazermmc@gmail.com. Boya ve yapıştırıcının bileşimini paylaşmıyoruz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Evet, boya ve yapıştırıcılar için kullanım kurallarını ve uygun oldukları standartları gösteren belgelerimiz var. Belgeler için satış yöneticimizle iletişime geçebilirsiniz: +994 10 250 07 78, flazermmc@gmail.com. Boya ve yapıştırıcının bileşimini paylaşmıyoruz.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

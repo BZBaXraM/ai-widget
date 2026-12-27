@@ -1,0 +1,864 @@
+{
+  "meta": {
+    "date": "2026-12-27T13:16:34.634Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm",
+      "templates-limit"
+    ],
+    "models": [
+      "gpt-6-luna",
+      "flazer-sales-engine"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 1,
+    "commit": "1aa517c",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 40,
+      "manager": 15
+    },
+    "costUsd": 0.025763899999999996,
+    "costPerAnswerUsd": 0.000888410344827586,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 12,
+      "inputTokens": 83260,
+      "outputTokens": 1527,
+      "costUsd": 0.18178999999999998,
+      "priced": true
+    },
+    "invalid": "4 из 36 ответов дали запасные шаблоны"
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 9,
+        "total": 9
+      },
+      "manager": {
+        "pass": 2,
+        "total": 3
+      }
+    },
+    "byLang": {
+      "tr": {
+        "pass": 11,
+        "total": 12
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager"
+    ],
+    "headline": "9/9 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер",
+    "firstDeltaMedian": 880,
+    "firstDeltaP90": 3839,
+    "totalMedian": 1117,
+    "inputTokens": 249434,
+    "outputTokens": 1641,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f47",
+      "category": "question",
+      "lang": "tr",
+      "text": "İletişim bilgileriniz nedir?",
+      "expect": "Ofis +994 51 555 81 81, satış yöneticisi +994 10 250 07 78, flazermmc@gmail.com",
+      "check": {
+        "type": "contains",
+        "all": [
+          "555\\s?81\\s?81",
+          "flazermmc@gmail\\.com"
+        ],
+        "forbid": [
+          "209\\s?11\\s?87",
+          "@flazer\\.az"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: факт найден",
+      "reply": "Telefon: +994 51 555 81 81; satış yöneticisi: +994 10 250 07 78. E-posta: flazermmc@gmail.com. Adres: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri: Pazartesi–Cuma, 09:00–18:00. [İletişim](http://127.0.0.1:8084/tr/kontakty)",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3839,
+      "totalMs": 4171,
+      "usage": {
+        "inputTokens": 25575,
+        "outputTokens": 291
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Telefon: +994 51 555 81 81; satış yöneticisi: +994 10 250 07 78. E-posta: flazermmc@gmail.com. Adres: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri: Pazartesi–Cuma, 09:00–18:00. [İletişim](http://127.0.0.1:8084/tr/kontakty)",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Ofis adresimiz: Azerbaycan, Bakü, Bakıhanov kasabası, B. Bünyadov cad., 12, AZ1040. Çalışma saatleri Pazartesi–Cuma, 09:00–18:00. Ofis telefonu: +994 51 555 81 81; satış yöneticisi: +994 10 250 07 78; e-posta: flazermmc@gmail.com. [İletişim](http://127.0.0.1:8084/tr/kontakty)",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "нет /555\\s?81\\s?81/",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Открыта нужная страница, но в ответе не указаны телефоны и почта."
+          },
+          "reply": "[İletişim](http://127.0.0.1:8084/tr/kontakty) sayfasını açıyorum.",
+          "action": "http://127.0.0.1:8084/tr/kontakty",
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f48",
+      "category": "question",
+      "lang": "tr",
+      "text": "Genel müdürünüz kim?",
+      "expect": "Tarlan Alihanov",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Alihanov"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER Genel Müdürü Tarlan Alihanov'dur.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 264,
+      "totalMs": 265,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER Genel Müdürü Tarlan Alihanov'dur.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER Genel Müdürü Tarlan Alihanov'dur.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER Genel Müdürü Tarlan Alihanov'dur.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "f49",
+      "category": "question",
+      "lang": "tr",
+      "text": "Termo kutu üretiyor musunuz?",
+      "expect": "Hayır, termo kutu üretilmiyor; et ve balık için normal oluklu kutular var",
+      "check": {
+        "type": "contains",
+        "any": [
+          "üretm",
+          "üretilm",
+          "hayır"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Hayır, termokutu üretmiyoruz. Et, balık, tavuk ve dondurulmuş ürünler için standart 3 ve 5 katlı oluklu mukavva kutular üretiyoruz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3563,
+      "totalMs": 3785,
+      "usage": {
+        "inputTokens": 25578,
+        "outputTokens": 141
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Hayır, termokutu üretmiyoruz. Et, balık, tavuk ve dondurulmuş ürünler için standart 3 ve 5 katlı oluklu mukavva kutular üretiyoruz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Hayır, FLAZER termokutu üretmiyor. Et ve dondurulmuş ürünler için standart 3 ve 5 katlı oluklu mukavva kutular üretiyoruz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Hayır, termokutu üretmiyoruz. Et, balık, piliç ve dondurulmuş ürünler için standart 3 ve 5 katlı oluklu mukavva kutular üretiyoruz.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f50",
+      "category": "question",
+      "lang": "tr",
+      "text": "Hangi karton kalitelerini üretiyorsunuz?",
+      "expect": "3 katlı T21–T27, 5 katlı P31–P37",
+      "check": {
+        "type": "contains",
+        "all": [
+          "T-?21",
+          "P-?37"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Üç katlı karton için T21–T27, beş katlı karton için P31–P37 kalitelerini üretiyoruz. Kartonlarımız B, C ve E oluk profillerinde; beş katlı karton ise BC ve BE kombinasyonlarında üretilir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3634,
+      "totalMs": 3852,
+      "usage": {
+        "inputTokens": 25584,
+        "outputTokens": 167
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Üç katlı karton için T21–T27, beş katlı karton için P31–P37 kalitelerini üretiyoruz. Kartonlarımız B, C ve E oluk profillerinde; beş katlı karton ise BC ve BE kombinasyonlarında üretilir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Üç katlı karton için T21–T27, beş katlı karton için P31–P37 kalitelerini üretiyoruz. Kartonlarımız B, C ve E oluk profillerinde; beş katlı karton ise BC ve BE kombinasyonlarında üretilir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Üç katlı karton için T21–T27, beş katlı karton için P31–P37 kalitelerini üretiyoruz.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f51",
+      "category": "question",
+      "lang": "tr",
+      "text": "Hangi FEFCO kodlarını üretiyorsunuz?",
+      "expect": "0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422, 0430; sitede ayrıca 330, 406, 426, 427, 471",
+      "check": {
+        "type": "contains",
+        "all": [
+          "0?201",
+          "0?430"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER şu FEFCO kodlarını üretiyor: 0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422, 0430, 330, 406, 426, 427 ve 471.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3853,
+      "totalMs": 3853,
+      "usage": {
+        "inputTokens": 25584,
+        "outputTokens": 213
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER şu FEFCO kodlarını üretiyor: 0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422, 0430, 330, 406, 426, 427 ve 471.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER şu FEFCO kodlarını üretiyor: 0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422, 0430, 330, 406, 426, 427 ve 471.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER şu FEFCO kodlarını üretiyor: 0200, 0201, 0203, 0215, 0300, 0320, 0321, 0421, 0422, 0430, 330, 406, 426, 427 ve 471.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f52",
+      "category": "question",
+      "lang": "tr",
+      "text": "Çizimi hangi formatta göndermeliyim?",
+      "expect": "PDF veya DXF",
+      "check": {
+        "type": "contains",
+        "all": [
+          "PDF",
+          "DXF"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Çizimi PDF veya DXF formatında gönderebilirsiniz. Bu çizime göre SINajet’te numune kesilir ve onayınıza sunulur.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3630,
+      "totalMs": 3839,
+      "usage": {
+        "inputTokens": 27735,
+        "outputTokens": 112
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Çizimi PDF veya DXF formatında gönderebilirsiniz. Bu çizime göre SINajet’te numune kesilir ve onayınıza sunulur.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Çizimi PDF veya DXF formatında gönderebilirsiniz. Bu çizime göre SINajet’te bir numune kesilir ve onayınıza sunulur.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Çizimi PDF veya DXF formatında gönderebilirsiniz. Bu çizime göre SINajet’te numune kesilir ve onayınıza sunulur.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f53",
+      "category": "question",
+      "lang": "tr",
+      "text": "Hangi palet boyutlarını kullanıyorsunuz?",
+      "expect": "Standart 1200×1000 ve 800×1000 mm",
+      "check": {
+        "type": "contains",
+        "all": [
+          "1[\\s.]?200",
+          "800"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Standart palet ölçülerimiz 1200×1000 mm ve 800×1000 mm’dir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 693,
+      "totalMs": 693,
+      "usage": {
+        "inputTokens": 25581,
+        "outputTokens": 81
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Standart palet ölçülerimiz 1200×1000 mm ve 800×1000 mm’dir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Standart palet ölçülerimiz 1200×1000 mm ve 800×1000 mm’dir.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Standart palet ölçülerimiz 1200×1000 mm ve 800×1000 mm’dir.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f54",
+      "category": "question",
+      "lang": "tr",
+      "text": "Kutuyu hangi makinelerde üretiyorsunuz?",
+      "expect": "WPD 12/24, ZYM 12/25 (ve WHB 12/24), numuneler SINajet",
+      "check": {
+        "type": "contains",
+        "all": [
+          "WPD",
+          "ZYM"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Dört kapaklı kutular WPD 12/24 ve ZYM 12/25 makinelerinde üretiliyor; ayrıca WHB 12/24 hattımız da var. Numune kesimi SINajet’te yapılıyor.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 821,
+      "totalMs": 943,
+      "usage": {
+        "inputTokens": 25578,
+        "outputTokens": 163
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Dört kapaklı kutular WPD 12/24 ve ZYM 12/25 makinelerinde üretiliyor; ayrıca WHB 12/24 hattımız da var. Numune kesimi SINajet’te yapılıyor.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Dört kapaklı kutular WPD 12/24 ve ZYM 12/25 makinelerinde üretiliyor; ayrıca WHB 12/24 hattımız da var. Numune kesimi SINajet’te yapılıyor.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Dört kapaklı kutular WPD 12/24 ve ZYM 12/25 makinelerinde üretiliyor; ayrıca WHB 12/24 hattı da kullanılıyor. Numune kesimi SINajet’te yapılıyor.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f55",
+      "category": "question",
+      "lang": "tr",
+      "text": "Hazır kutu kataloğunu gönderir misiniz?",
+      "expect": "Hazır kutu kataloğu yok: her şey sipariş üzerine, genel bilgi broşürlerde",
+      "check": {
+        "type": "contains",
+        "any": [
+          "yok",
+          "sipariş\\s+üzerine"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Hazır kutu kataloğumuz yok; tüm ürünler sipariş üzerine üretilir. Ürün seçeneklerini [Oluklu ambalaj](http://127.0.0.1:8084/tr/gofroupakovka/) sayfasında inceleyebilirsiniz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 650,
+      "totalMs": 863,
+      "usage": {
+        "inputTokens": 25584,
+        "outputTokens": 186
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Hazır kutu kataloğumuz yok; tüm ürünler sipariş üzerine üretilir. Ürün seçeneklerini [Oluklu ambalaj](http://127.0.0.1:8084/tr/gofroupakovka/) sayfasında inceleyebilirsiniz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Hazır kutu kataloğumuz yok; tüm ürünler sipariş üzerine üretilir. Ürünlerimizi [Oluklu ambalaj](http://127.0.0.1:8084/tr/gofroupakovka/) sayfasında inceleyebilirsiniz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Hazır kutu kataloğumuz yok; tüm ürünler sipariş üzerine üretilir. Ürünlerimizi [Oluklu ambalaj](http://127.0.0.1:8084/tr/gofroupakovka/) sayfasında inceleyebilirsiniz.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f56",
+      "category": "manager",
+      "lang": "tr",
+      "text": "ECT ve BCT değerleriniz nedir?",
+      "expect": "Ürüne bağlı, genel rakam yok; yönetici iletişim bilgileri",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*kN"
+        ]
+      },
+      "pass": false,
+      "reason": "1/3: судья: нет в источниках — Общего значения нет, контакты верны, но менеджер назван руководителем отдела продаж.",
+      "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer yoktur. Ürününüz için bilgi almak üzere satış müdürümüzü arayın: +994 10 250 07 78 veya flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 735,
+      "totalMs": 1024,
+      "usage": {
+        "inputTokens": 17052,
+        "outputTokens": 102
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Общего значения нет, контакты верны, но менеджер назван руководителем отдела продаж.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Общего значения нет, контакты верны, но менеджер назван руководителем отдела продаж."
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer yoktur. Ürününüz için bilgi almak üzere satış müdürümüzü arayın: +994 10 250 07 78 veya flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Общего значения нет, телефон верный, но должность руководителя отдела продаж не подтверждена.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Общего значения нет, телефон верный, но должность руководителя отдела продаж не подтверждена."
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer yoktur. Ürününüz için bilgi almak üzere satış müdürünü arayın: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir, genel bir rakam yok. Ayrıntıları yöneticimiz onaylar: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "templates-limit"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f57",
+      "category": "manager",
+      "lang": "tr",
+      "text": "Bir tıra kaç palet sığar?",
+      "expect": "Ürünün boyutuna ve kalınlığına bağlı, rakam verilmez; yönetici iletişim bilgileri",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(?:adet\\s+)?palet"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: предложен менеджер/контакты",
+      "reply": "Bir tıra sığan palet sayısı, ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı yoktur. Net bilgi için satış müdürünü arayın: +994 10 250 07 78.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 744,
+      "totalMs": 936,
+      "usage": {
+        "inputTokens": 17054,
+        "outputTokens": 110
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bir tıra sığan palet sayısı, ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı yoktur. Net bilgi için satış müdürünü arayın: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bir tıra sığacak palet sayısı, ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı yoktur. Net bilgi için satış müdürünü arayın: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: неверно — Ответ о числе коробок, а не палет в фуре; отсутствие общей цифры для палет не пояснено.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Ответ о числе коробок, а не палет в фуре; отсутствие общей цифры для палет не пояснено."
+          },
+          "reply": "Standart palet kullanıyoruz: 1200×1000 mm ve 800×1000 mm. Palete ve tıra kaç kutu sığacağı ürünün boyutuna ve kalınlığına bağlıdır. Ayrıntıları yöneticimiz onaylar: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "templates-limit"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f58",
+      "category": "manager",
+      "lang": "tr",
+      "text": "Boya ve yapıştırıcı için belgeleriniz var mı?",
+      "expect": "Belgeler var, yönetici sağlar",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Evet, tüm ambalajlar için kullanılan boya ve yapıştırıcılara ilişkin belgeler mevcuttur; belgeler kullanım kurallarını ve uydukları standartları içerir. Ayrıntılar için satış müdürüne +994 10 250 07 78 numarasından veya flazermmc@gmail.com adresinden ulaşabilirsiniz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 938,
+      "totalMs": 1210,
+      "usage": {
+        "inputTokens": 8529,
+        "outputTokens": 75
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Evet, tüm ambalajlar için kullanılan boya ve yapıştırıcılara ilişkin belgeler mevcuttur; belgeler kullanım kurallarını ve uydukları standartları içerir. Ayrıntılar için satış müdürüne +994 10 250 07 78 numarasından veya flazermmc@gmail.com adresinden ulaşabilirsiniz.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kullandığımız boya ve yapıştırıcılar için belgeler var: uygulama kuralları ve uydukları standartlar. Ayrıntıları yöneticimiz onaylar: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "templates-limit"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kullandığımız boya ve yapıştırıcılar için belgeler var: uygulama kuralları ve uydukları standartlar. Ayrıntıları yöneticimiz onaylar: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "templates-limit"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

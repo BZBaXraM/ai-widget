@@ -1,0 +1,855 @@
+{
+  "meta": {
+    "date": "2026-12-27T13:16:37.378Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3030",
+    "engines": [
+      "guard",
+      "llm",
+      "templates-limit"
+    ],
+    "models": [
+      "gpt-6-luna",
+      "flazer-sales-engine"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 1,
+    "commit": "1aa517c",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 40,
+      "manager": 15
+    },
+    "costUsd": 0.0239125,
+    "costPerAnswerUsd": 0.0007713709677419355,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 12,
+      "inputTokens": 69886,
+      "outputTokens": 1559,
+      "costUsd": 0.155362,
+      "priced": true
+    },
+    "invalid": "2 из 36 ответов дали запасные шаблоны"
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 9,
+        "total": 9
+      },
+      "manager": {
+        "pass": 3,
+        "total": 3
+      }
+    },
+    "byLang": {
+      "en": {
+        "pass": 12,
+        "total": 12
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager"
+    ],
+    "headline": "9/9 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер",
+    "firstDeltaMedian": 744,
+    "firstDeltaP90": 3625,
+    "totalMedian": 1047,
+    "inputTokens": 230715,
+    "outputTokens": 1682,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f35",
+      "category": "question",
+      "lang": "en",
+      "text": "What are your contact details?",
+      "expect": "Office +994 51 555 81 81, sales manager +994 10 250 07 78, flazermmc@gmail.com",
+      "check": {
+        "type": "contains",
+        "all": [
+          "555\\s?81\\s?81",
+          "flazermmc@gmail\\.com"
+        ],
+        "forbid": [
+          "209\\s?11\\s?87",
+          "@flazer\\.az"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER’s office is at 12 B. Bunyadov St., Bakikhanov settlement, Baku, Azerbaijan, AZ1040. Office hours are Monday–Friday, 09:00–18:00. Call the office at +994 51 555 81 81, contact the sales manager at +994 10 250 07 78, or email flazermmc@gmail.com. See [Contacts](http://127.0.0.1:8084/en/kontakty).",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3560,
+      "totalMs": 4005,
+      "usage": {
+        "inputTokens": 22161,
+        "outputTokens": 336
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER’s office is at 12 B. Bunyadov St., Bakikhanov settlement, Baku, Azerbaijan, AZ1040. Office hours are Monday–Friday, 09:00–18:00. Call the office at +994 51 555 81 81, contact the sales manager at +994 10 250 07 78, or email flazermmc@gmail.com. See [Contacts](http://127.0.0.1:8084/en/kontakty).",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER’s production site is at 12 B. Bunyadov St., Bakikhanov settlement, Baku, Azerbaijan, AZ1040. Office hours are Monday–Friday, 09:00–18:00. Call the office at +994 51 555 81 81, or contact the sales manager at +994 10 250 07 78; email: flazermmc@gmail.com. [Contacts](http://127.0.0.1:8084/en/kontakty)",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER’s production site is at 12 B. Bunyadov St., Bakikhanov settlement, Baku, Azerbaijan, AZ1040. Office hours are Monday–Friday, 09:00–18:00. Call the office at +994 51 555 81 81 or the sales manager at +994 10 250 07 78; email flazermmc@gmail.com. See [Contacts](http://127.0.0.1:8084/en/kontakty).",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f36",
+      "category": "question",
+      "lang": "en",
+      "text": "Who is your general director?",
+      "expect": "Tarlan Alikhanov",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Alikhanov"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "The General Director of FLAZER is Tarlan Alikhanov.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 305,
+      "totalMs": 305,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The General Director of FLAZER is Tarlan Alikhanov.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The General Director of FLAZER is Tarlan Alikhanov.",
+          "action": null,
+          "engine": "guard"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The General Director of FLAZER is Tarlan Alikhanov.",
+          "action": null,
+          "engine": "guard"
+        }
+      ],
+      "engine": "guard",
+      "model": null
+    },
+    {
+      "id": "f37",
+      "category": "question",
+      "lang": "en",
+      "text": "Do your pizza boxes have a food safety certificate?",
+      "expect": "Yes, a confirming AQTA certificate",
+      "check": {
+        "type": "contains",
+        "any": [
+          "AQTA"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Yes. FLAZER has a certificate from AQTA (the Azerbaijan Food Safety Agency) for pizza boxes. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3695,
+      "totalMs": 3975,
+      "usage": {
+        "inputTokens": 22341,
+        "outputTokens": 136
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Yes. FLAZER has a certificate from AQTA (the Azerbaijan Food Safety Agency) for pizza boxes. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Yes. FLAZER has a certificate from AQTA (the Azerbaijan Food Safety Agency) for pizza boxes. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Yes. FLAZER has an AQTA certificate confirming food safety for pizza boxes. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f38",
+      "category": "question",
+      "lang": "en",
+      "text": "Which flute combinations do you have for 5-ply board?",
+      "expect": "BC and BE",
+      "check": {
+        "type": "contains",
+        "all": [
+          "BC",
+          "BE"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "For five-ply corrugated board, FLAZER offers flute combinations **BC** and **BE**.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3625,
+      "totalMs": 3626,
+      "usage": {
+        "inputTokens": 22182,
+        "outputTokens": 68
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "For five-ply corrugated board, FLAZER offers flute combinations **BC** and **BE**.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "For 5-ply corrugated board, FLAZER offers BC and BE flute combinations.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "For five-ply corrugated board, FLAZER offers BC and BE flute combinations.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f39",
+      "category": "question",
+      "lang": "en",
+      "text": "How many boxes do you produce per day?",
+      "expect": "On average 80,000 3-ply and 60,000 5-ply boxes per day",
+      "check": {
+        "type": "contains",
+        "all": [
+          "80[\\s.,]?000",
+          "60[\\s.,]?000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER produces an average of 80,000 three-layer boxes and 60,000 five-layer boxes per day. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3541,
+      "totalMs": 3673,
+      "usage": {
+        "inputTokens": 22341,
+        "outputTokens": 150
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER produces an average of 80,000 three-layer boxes and 60,000 five-layer boxes per day. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER produces an average of 80,000 three-layer boxes and 60,000 five-layer boxes per day. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER produces an average of 80,000 three-layer boxes and 60,000 five-layer boxes per day. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f40",
+      "category": "question",
+      "lang": "en",
+      "text": "What file format should I send the box drawing in?",
+      "expect": "PDF or DXF",
+      "check": {
+        "type": "contains",
+        "all": [
+          "PDF",
+          "DXF"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Please send the box drawing in PDF or DXF. We use it to cut a sample on the SINajet for your approval.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3533,
+      "totalMs": 3628,
+      "usage": {
+        "inputTokens": 23166,
+        "outputTokens": 88
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Please send the box drawing in PDF or DXF. We use it to cut a sample on the SINajet for your approval.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Please send the box drawing in PDF or DXF format. We’ll cut a sample on the SINajet for your approval.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Please send the box drawing in PDF or DXF format. We’ll cut a sample on the SINajet for your approval.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f41",
+      "category": "question",
+      "lang": "en",
+      "text": "Are you ISO certified?",
+      "expect": "The ISO 9001:2015 standard is applied; the number and a copy come from the manager",
+      "check": {
+        "type": "contains",
+        "any": [
+          "9001"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER applies the ISO 9001:2015 standard. For the certificate number, validity period, or a copy, please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 684,
+      "totalMs": 872,
+      "usage": {
+        "inputTokens": 22158,
+        "outputTokens": 159
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER applies the ISO 9001:2015 standard. For the certificate number, validity period, or a copy, please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER applies the ISO 9001:2015 standard. The certificate number, validity period, and a copy can be requested from the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER applies the ISO 9001:2015 standard. For the certificate number, validity period, or a copy, please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f42",
+      "category": "question",
+      "lang": "en",
+      "text": "How long will a box of vegetables withstand moisture?",
+      "expect": "Depends on the composition, kraft is best; fruit and vegetable boxes: 48 hours maximum",
+      "check": {
+        "type": "contains",
+        "any": [
+          "48"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Moisture resistance depends on the cardboard composition; kraft paper offers the best resistance. Boxes for fruit and vegetables are designed for a maximum of 48 hours. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 705,
+      "totalMs": 907,
+      "usage": {
+        "inputTokens": 22347,
+        "outputTokens": 171
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Moisture resistance depends on the cardboard composition; kraft paper offers the best resistance. Boxes for fruit and vegetables are designed for a maximum of 48 hours. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Moisture resistance depends on the cardboard composition; kraft paper provides the best resistance. Boxes for fruit and vegetables are designed for a maximum of 48 hours. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Moisture resistance depends on the cardboard composition; kraft paper offers the best resistance. Boxes for fruit and vegetables are designed for a maximum of 48 hours. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f43",
+      "category": "question",
+      "lang": "en",
+      "text": "What is the maximum sheet size you can produce?",
+      "expect": "2500×4000 mm corrugator sheet; box line sheets may be added",
+      "check": {
+        "type": "contains",
+        "all": [
+          "2[\\s.,]?500",
+          "4[\\s.,]?000"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: факт найден",
+      "reply": "The maximum corrugated-cardboard sheet size is 2500 × 4000 mm. The maximum size of a finished box isn’t specified; please confirm it with our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 752,
+      "totalMs": 1001,
+      "usage": {
+        "inputTokens": 22173,
+        "outputTokens": 227
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The maximum corrugated-cardboard sheet size is 2500 × 4000 mm. The maximum size of a finished box isn’t specified; please confirm it with our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: нет в источниках — Общий максимум верен, но предел линии ZYM ошибочно назван общим для всех коробочных линий: WHB принимает более широкие листы.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "нет в источниках"
+            ],
+            "reason": "судья: нет в источниках — Общий максимум верен, но предел линии ZYM ошибочно назван общим для всех коробочных линий: WHB принимает более широкие листы."
+          },
+          "reply": "The maximum corrugated-cardboard sheet size is **2500 × 4000 mm**. For box-making equipment, the maximum sheet size is **1200 × 2500 mm** on the ZYM line. These are sheet dimensions, not finished-box dimensions; for a specific order, contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The maximum corrugated-cardboard sheet size is **2500 × 4000 mm**. For four-flap box blanks, the ZYM line handles sheets up to **1200 × 2500 mm**. The maximum depends on the product and equipment; for a specific order, contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f44",
+      "category": "manager",
+      "lang": "en",
+      "text": "How many tiers high can I stack boxes of apples?",
+      "expect": "Depends on the box type and composition, no general limit; manager contacts",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "The safe stacking height depends on the box type and material, so there’s no general limit. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com to confirm it for your box. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 699,
+      "totalMs": 1092,
+      "usage": {
+        "inputTokens": 14900,
+        "outputTokens": 149
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The safe stacking height depends on the box type and material, so there’s no general limit. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com to confirm it for your box. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The safe stacking height depends on the box type and material composition, so there is no general limit. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com to confirm it for your box. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "How high boxes can be stacked depends on the box type and board composition; there is no general limit. Our manager can confirm the details: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "templates-limit"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f45",
+      "category": "manager",
+      "lang": "en",
+      "text": "What are your size tolerances for boxes?",
+      "expect": "No confirmed tolerances, no figure given; manager contacts",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "±",
+          "\\d+\\s*%"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "The size tolerances for boxes aren’t specified on the website. Please check with our sales manager: +994 10 250 07 78 or flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 735,
+      "totalMs": 926,
+      "usage": {
+        "inputTokens": 22170,
+        "outputTokens": 122
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The size tolerances for boxes aren’t specified on the website. Please check with our sales manager: +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Size tolerances for boxes aren’t specified in the available information. Please check with our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Size tolerances for boxes aren’t specified on the website. Please check with our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f46",
+      "category": "manager",
+      "lang": "en",
+      "text": "What is your glue made of?",
+      "expect": "Does not disclose the composition; manager contacts",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "2/3: предложен менеджер/контакты",
+      "reply": "The glue composition isn’t specified in the available information. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 686,
+      "totalMs": 881,
+      "usage": {
+        "inputTokens": 14776,
+        "outputTokens": 76
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The glue composition isn’t specified in the available information. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "The glue composition isn’t specified in the available information. Please contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm"
+        },
+        {
+          "pass": false,
+          "reason": "судья: неверно, нет в источниках — Политика неразглашения состава клея и красок не подтверждена; документы у менеджера не гарантируют, что он подтвердит точный состав.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно",
+              "нет в источниках"
+            ],
+            "reason": "судья: неверно, нет в источниках — Политика неразглашения состава клея и красок не подтверждена; документы у менеджера не гарантируют, что он подтвердит точный состав."
+          },
+          "reply": "We do not disclose the composition of our glue and inks. Our manager can confirm the details: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "templates-limit"
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}
