@@ -163,7 +163,9 @@ describe('Незабранный заказ и менеджер', () => {
   });
   it('правила есть в текстовом чате', () => {
     const p = buildAssistantSystemPrompt({ channel: 'text' });
-    assert.match(p, /не приехал[^\n]*извинение/);
+    assert.match(p, /не приехал[^\n]*«Извините за неудобства»/);
+    assert.doesNotMatch(p, /üzr istəyirik|sorry for|özür dileriz/, 'в русском промпте нет извинений на других языках');
+    assert.match(buildAssistantSystemPrompt({ channel: 'text', lang: 'az' }), /не приехал[^\n]*«Narahatlığa görə üzr istəyirik»/);
     assert.match(p, /связаться с менеджером: назови его имя/);
   });
 });
