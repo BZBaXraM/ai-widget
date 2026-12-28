@@ -9,7 +9,9 @@ export function formatLeadMessage(lead) {
   const c = lead.contact || {};
   const s = lead.specification || {};
   const row = (label, value) => (value ? `${label}: ${value}` : null);
-  const when = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Baku', dateStyle: 'short', timeStyle: 'short' }).format(new Date(lead.createdAt));
+  // Дата в файле могла испортиться: заявку всё равно нужно отправить.
+  const created = Number.isNaN(Date.parse(lead.createdAt)) ? new Date() : new Date(lead.createdAt);
+  const when = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Baku', dateStyle: 'short', timeStyle: 'short' }).format(created);
   return [
     `Новая заявка ${lead.leadId}`,
     '',

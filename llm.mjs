@@ -192,10 +192,16 @@ export function reasoningEffortFor(cfg, model, tier) {
   return /gemini-2\.5/.test(model) ? 'none' : 'minimal';
 }
 
+/** Столько повторяемых сбоев подряд — и модель пропускается: посетитель не ждёт таймаут на каждом вопросе. */
+const BREAKER_FAILURES = 3;
+const BREAKER_PAUSE_MS = 60_000;
+
 export class LlmClient {
-  constructor(config = {}, { fetchImpl = globalThis.fetch } = {}) {
+  constructor(config = {}, { fetchImpl = globalThis.fetch, now = Date.now } = {}) {
     this.cfg = { ...loadLlmConfig({}), ...config };
     this.fetchImpl = fetchImpl;
+    this.now = now;
+    this.breakers = new Map(); // модель → { failures, openUntil, trial }
     this.noReasoningParam = new Set(); // модели, которые отвергли reasoning_effort
   }
 
@@ -230,6 +236,27 @@ export class LlmClient {
     return (inputTokens * input + outputTokens * output) / 1_000_000;
   }
 
+  /** Можно ли обращаться к модели; после паузы пропускает один пробный запрос. */
+  #admit(model) {
+    const b = this.breakers.get(model);
+    if (!b || b.failures < BREAKER_FAILURES) return true;
+    if (b.trial || this.now() < b.openUntil) return false;
+    b.trial = true;
+    return true;
+  }
+
+  /** outcome: 'ok' — модель ответила (в том числе отказом 4xx), 'fail' — повторяемый сбой, 'aborted' — посетитель ушёл. */
+  #settle(model, outcome) {
+    if (outcome === 'ok') return void this.breakers.delete(model);
+    const b = this.breakers.get(model) || { failures: 0, openUntil: 0, trial: false };
+    b.trial = false;
+    if (outcome === 'fail') {
+      b.failures += 1;
+      if (b.failures >= BREAKER_FAILURES) b.openUntil = this.now() + BREAKER_PAUSE_MS;
+    }
+    this.breakers.set(model, b);
+  }
+
   /**
    * Один логический запрос к модели с резервной моделью.
    * @param {object} p
@@ -251,6 +278,10 @@ export class LlmClient {
 
     let lastErr = null;
     for (const m of chain) {
+      if (!this.#admit(m)) {
+        lastErr ||= new LlmError(`${m} is paused after repeated failures`, { code: 'circuit_open', retryable: true });
+        continue;
+      }
       let emitted = false;
       const startedAt = Date.now();
       try {
@@ -267,10 +298,12 @@ export class LlmClient {
               }
             : null,
         });
+        this.#settle(m, 'ok');
         onAttempt?.({ ...result, ok: true });
         return result;
       } catch (err) {
         const e = err instanceof LlmError ? err : new LlmError(redact(err?.message, this.cfg.apiKey), { code: err?.name === 'AbortError' ? 'aborted' : 'internal' });
+        this.#settle(m, e.code === 'aborted' || signal?.aborted ? 'aborted' : e.retryable ? 'fail' : 'ok');
         onAttempt?.({
           ok: false,
           model: m,

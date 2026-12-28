@@ -260,6 +260,46 @@ const TOPICS = [
     },
   },
   {
+    id: 'color',
+    test: (s) => re('цвет|rəng|colou?r|renk|renginde').test(s) && re('картон|короб|бумаг|karton|qutu|kağız|board|box|kutu|mukavva').test(s) && !re('печат|çap|print|baskı').test(s),
+    text: {
+      ru: 'Картон бывает белый и коричневый (бурый).',
+      az: 'Karton ağ və qəhvəyi rəngdə olur.',
+      en: 'The board comes in white and brown.',
+      tr: 'Karton beyaz ve kahverengi olur.',
+    },
+  },
+  {
+    id: 'centralOffice',
+    test: (s) => re('(?:центральн|главн|головн)\\p{L}*\\s+офис|(?:mərkəzi|baş)\\s+ofis|(?:head|main|central)\\s+office|(?:merkez|genel)\\s+ofis').test(s),
+    text: {
+      ru: (c) => `Отдельного центрального офиса у нас нет, приезжайте на фабрику: ${c.address.ru}. График: ${c.workingHours.ru}.`,
+      az: (c) => `Ayrıca mərkəzi ofisimiz yoxdur, fabrikin ünvanı: ${c.address.az}. İş saatları: ${c.workingHours.az}.`,
+      en: (c) => `We have no separate head office; the factory address is ${c.address.en}. Working hours: ${c.workingHours.en}.`,
+      tr: (c) => `Ayrı bir merkez ofisimiz yok, fabrikanın adresi: ${c.address.tr}. Çalışma saatleri: ${c.workingHours.tr}.`,
+    },
+  },
+  {
+    id: 'overview',
+    test: (s) => re('(?:вс[её]|все),?\\s+(?:\\p{L}+\\s+){0,2}(?:что\\s+(?:ты\\s+|вы\\s+)?зна|информаци)|(?:bütün|butun|hər\\s+şeyi?)\\s+(?:nə\\s+)?(?:bildiy|bilirsən|məlumat)|(?:everything|all)\\s+you\\s+know|bildiğin\\s+her\\s+şey').test(s),
+    text: {
+      ru: 'FLAZER делает в Баку 3- и 5-слойный гофрокартон и коробки под заказ. Минимальный тираж — 20 000 коробок, изготовление — до одной недели, предоплата 50%, заказ забирают с фабрики сами. Что рассказать подробнее: продукцию, условия заказа, производство или контакты?',
+      az: 'FLAZER Bakıda 3 və 5 qatlı büzməli karton və sifarişlə qutular istehsal edir. Minimum tiraj 20 000 qutudur, istehsal 1 həftəyə qədər çəkir, 50% əvvəlcədən ödənilir, sifarişi fabrikdən özünüz götürürsünüz. Hansını ətraflı danışım: məhsullar, sifariş şərtləri, istehsal, yoxsa əlaqə?',
+      en: 'FLAZER makes 3- and 5-ply corrugated board and custom boxes in Baku. The minimum order is 20,000 boxes, production takes up to one week, 50% is prepaid, and orders are picked up from the factory. What would you like to know more about: products, order terms, production or contacts?',
+      tr: "FLAZER Bakü'de 3 ve 5 katlı oluklu mukavva ve sipariş üzerine kutu üretir. Minimum sipariş 20.000 kutu, üretim 1 haftaya kadar, %50 peşin; sipariş fabrikadan teslim alınır. Hangisini ayrıntılı anlatayım: ürünler, sipariş koşulları, üretim veya iletişim?",
+    },
+  },
+  {
+    id: 'products',
+    test: (s) => re('(?:расскаж|что\\s+зна)\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:о|об|про)\\s+(?:\\p{L}+\\s+)?(?:продук|ассортимент)|məhsul\\p{L}*\\s+(?:haqda|haqqında|barədə)|tell\\s+me\\s+about\\s+(?:your\\s+)?products|ürünler\\p{L}*\\s+hakkında').test(s),
+    text: {
+      ru: 'Выпускаем 3- и 5-слойный гофрокартон (профили B, C, E) и листы, четырёхклапанные и самосборные коробки, коробки «крышка-дно» и перегородки, с печатью и без. Всё — под заказ, коробки — от 20 000 штук. Для какого товара подбираете упаковку?',
+      az: '3 və 5 qatlı büzməli karton (B, C, E profilləri) və vərəqlər, dördqapaqlı və özüyığılan qutular, qapaqlı-altlıqlı qutular və arakəsmələr istehsal edirik, çapla və çapsız. Hamısı sifarişlə, qutular 20 000 ədəddən. Hansı məhsul üçün qablaşdırma seçirsiniz?',
+      en: 'We make 3- and 5-ply corrugated board (B, C, E flutes) and sheets, regular slotted and die-cut boxes, lid-and-base boxes and dividers, printed or plain. Everything is made to order; boxes start at 20,000 pcs. What product do you need packaging for?',
+      tr: '3 ve 5 katlı oluklu mukavva (B, C, E profilleri) ve levha, standart ve kesimli kutular, kapaklı kutular ve seperatörler üretiyoruz, baskılı veya baskısız. Hepsi sipariş üzerine; kutular 20.000 adetten başlar. Hangi ürün için ambalaj arıyorsunuz?',
+    },
+  },
+  {
     id: 'brochure',
     manager: true,
     test: (s) => re('буклет|брошюр|каталог\\p{L}*\\s+(?:готов|в\\s+pdf|pdf|скач|присл)|(?:присл|скач|скин)\\p{L}*\\s+(?:\\p{L}+\\s+)?каталог|buklet|broşür|kataloq\\p{L}*\\s+(?:göndər|yüklə|var)|brochure|(?:send|download)\\s+(?:\\p{L}+\\s+)*catalog|katalo[gğ]\\p{L}*\\s+(?:gönder|indir)').test(s),

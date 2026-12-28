@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, getPublicConfig, configProblems } from './config.mjs';
+import { loadConfig, getPublicConfig, configProblems, configWarnings } from './config.mjs';
 import { crawlSite } from './crawler.mjs';
 import { SiteKnowledgeBase, detectLanguage } from './rag.mjs';
 import { ElevenLabsService } from './elevenlabs-service.mjs';
@@ -204,9 +204,7 @@ export function createAssistantApp({
       email: cfg.leadEmail,
       dedupHours: cfg.leadDedupHours ?? 24,
     });
-  if (Boolean(cfg.telegramBotToken) !== Boolean(cfg.telegramChatId)) console.warn('Telegram is off: set both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID');
-  const mail = cfg.leadEmail || {};
-  if ([mail.apiKey, mail.from, mail.to?.length].some(Boolean) && !(mail.apiKey && mail.from && mail.to?.length)) console.warn('Lead e-mail is off: set RESEND_API_KEY, LEAD_EMAIL_FROM and LEAD_EMAIL_TO');
+  for (const w of configWarnings(cfg)) console.warn(w);
   // CODE_REVIEW M7: заявки, доставка которых прервалась перезапуском или временной ошибкой, досылаются.
   Promise.resolve(leads.retryPendingWebhooks?.())
     .then((n) => {
@@ -1113,6 +1111,12 @@ export function createAssistantApp({
       if (n.conversations || n.llmRequests) console.log(`Retention: removed ${n.conversations} dialogues, ${n.llmRequests} journal rows`);
     } catch (err) {
       console.error(`Retention job failed: ${err.message}`);
+    }
+    try {
+      const n = await leads.purgeOld?.({ leadDays: cfg.leadRetentionDays, transcriptDays: cfg.conversationRetentionDays });
+      if (n?.leads || n?.transcripts) console.log(`Retention: removed ${n.leads} leads, ${n.transcripts} lead transcripts`);
+    } catch (err) {
+      console.error(`Lead retention job failed: ${err.message}`);
     }
   }
   function startMaintenanceSchedule() {

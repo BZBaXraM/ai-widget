@@ -32,6 +32,7 @@ const AZ_LATIN = [
   [/(?<!\p{L})laz[ıi]md[ıi]r?(?!\p{L})/giu, 'lazımdır'],
   [/(?<!\p{L})[uü]nvan/giu, 'ünvan'],
   [/(?<!\p{L})harada?d[ıi]r?(?!\p{L})/giu, 'haradadır'],
+  [/(?<!\p{L})[cç]atd[ıi]r[ıi]l/giu, 'çatdırıl'],
   [/(?<!\p{L})[cç]atd[ıi]r/giu, 'çatdır'],
   [/(?<!\p{L})[oö]l[cç][uü]/giu, 'ölçü'],
   [/(?<!\p{L})sifari[sş]/giu, 'sifariş'],
@@ -76,7 +77,7 @@ export function isTranslitRussian(text) {
 const BOX = re('короб|упаков|тар[аыу](?!\\p{L})|лот[ок]|ящик|qutu|qablaşdırma|yeşik|box|packag|carton|kutu|ambalaj|koli');
 // «для вас», «для перевозки», «для расчёта» — не товар.
 const NOT_PRODUCT =
-  /^(?:вас|нас|меня|него|них|чего|этого|того|начала|заявк|расч|заказ|печат|доставк|компани|фирм|бизнес|наш|ваш|как|склад|образ|чего-то|всего|sizin|bizim|mənim|nə|hansı|hesabla|sifariş|çap|şirkət|you|us|me|our|your|what|this|that|it|them|order|quote|delivery|company|export$|siz|biz|ben|ne|hangi|teklif|sipariş|baskı|şirket|qablaş|ambalaj)/iu;
+  /^(?:вас|нас|меня|него|них|чего|этого|того|начала|заявк|расч|заказ|печат|доставк|компани|фирм|бизнес|наш|ваш|как|склад|образ|чего-то|всего|sizin|bizim|mənim|nə|hansı|hesabla|sifariş|çap|şirkət|you|us|me|our|your|what|this|that|it|them|order|quote|delivery|company|export$|siz|biz|ben|ne|hangi|teklif|sipariş|baskı|şirket|qablaş|ambalaj|qutu|kutu|короб|box|təmas|temas|əlaqə|контакт|contact|yapışqan|boya|karton|kağız|картон|бумаг|sertifikat|сертификат)/iu;
 const LEAD_IN = /^(?:перевозк|упаковк|хранени|экспорт|отправк|транспортировк|мо(?:ей|их|его)|наш(?:ей|их|его)|разн|packing|shipping|storing|transporting|exporting|the|our|my)\p{L}*\s+/iu;
 const STOP_AFTER =
   /^(?:(?:что|какой|какая|какие|какую|есть|можете|можно|и|на|в|во|с|со|по|от|до|или|под|для|очень|срочно|лучше|примерно|qutu|kutu|var|with|from|and|in|of|that|which|to|please)(?!\p{L})|нужн|надо|делает|подойд|посовет|размер|тираж|пожалуйста|box|lazım|size|deliver|ship|\d)/iu;
@@ -317,7 +318,7 @@ const addToSize = (size, height, unit) => {
 };
 
 /** Собирает заказ из реплик посетителя. history — прежние реплики обеих сторон, text — новая (уже нормализованная). */
-export function readOrder({ history = [], text, lang, extractQuantity, classify, isExcluded = () => false, isFreeProduct = () => false }) {
+export function readOrder({ history = [], text, lang, extractQuantity, classify, isExcluded = () => false, isFreeProduct = () => false, isReference = () => false }) {
   const order = { product: null, dimensions: '', weight: '', quantity: null, active: false, leadDone: false, sheet: false, unitQuestion: false };
   let fresh = { product: false, dimensions: false, quantity: false };
   let previousQuantity = null;
@@ -361,14 +362,17 @@ export function readOrder({ history = [], text, lang, extractQuantity, classify,
       const group = classify(s);
       if (group && !isExcluded(s) && (BOX.test(s) || order.active)) product = { group };
     }
-    fresh = { product: Boolean(product), dimensions: Boolean(dimensions || weight), quantity: quantity !== null };
+    // «Какой сертификат у коробок для пиццы?» — вопрос о фабрике, а не заказ: заказ он не начинает.
+    const reference = isReference(s);
+    if (reference && (order.product || !product?.group)) product = null;
+    fresh = { product: Boolean(product) && !reference, dimensions: Boolean(dimensions || weight), quantity: quantity !== null };
     if (m.last) previousQuantity = order.quantity;
     if (product) order.product = product;
     if (dimensions) order.dimensions = dimensions;
     if (weight) order.weight = weight;
     if (DONT_KNOW.test(s) && asked('dimensions')) order.sizeUnknown = true;
     if (quantity !== null) order.quantity = quantity;
-    if (product || dimensions || (weight && order.active) || quantity !== null || REQUEST.test(s)) order.active = true;
+    if (!reference && (product || dimensions || (weight && order.active) || quantity !== null || REQUEST.test(s))) order.active = true;
   }
   return { ...order, fresh, previousQuantity };
 }

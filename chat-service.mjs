@@ -12,7 +12,7 @@
  *
  * События для потоковой выдачи: meta, delta, action, done, error.
  */
-import { detectLanguage, turkicByWords } from './rag.mjs';
+import { detectLanguage, turkicByWords, turkicScores } from './rag.mjs';
 import { buildAssistantSystemPrompt, buildChatMessages, buildRewriteMessages, OPEN_PAGE_TOOL } from './prompt.mjs';
 import { estimateMessagesTokens } from './llm.mjs';
 import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
@@ -48,6 +48,15 @@ export function hasNoLanguage(text) {
   return !/\p{L}/u.test(rest);
 }
 
+const ENGLISH_WORDS =
+  /(?<!\p{L})(?:hello|hi|hey|price|prices|pricing|cost|order|orders|delivery|deliver|shipping|terms|payment|box|boxes|cardboard|corrugated|packaging|samples?|quantity|catalogue?|products?|address|phone|contacts?|manager|website|thanks|thank|please|yes|help|open|show|page|the|how|what|when|where|why|who|which|is|are|do|does|can|you|your|we|need|want|for|and|have|with|about|working|hours|free|lead|time)(?!\p{L})/giu;
+/** «price?», «Hello», «delivery terms?»: латиница без букв и слов других языков, и английских слов не меньше половины. */
+function isShortEnglish(s) {
+  const words = s.match(/\p{L}+/gu) || [];
+  if (!words.length || /[^\x00-\x7f]/.test(words.join('')) || turkicByWords(s)) return false;
+  return (s.match(ENGLISH_WORDS) || []).length * 2 >= words.length;
+}
+
 /**
  * Язык ответа: явные признаки в тексте важнее языка интерфейса
  * (кириллица → ru, ə → az), иначе — язык интерфейса, иначе — определение по словам.
@@ -62,6 +71,13 @@ export function resolveLang(text, preferred, fallback = 'ru') {
     const turkic = turkicByWords(s);
     if (turkic) return turkic;
   }
+  // Азербайджанский и турецкий делят много слов: язык страницы меняем только при явном перевесе другого.
+  else {
+    const score = turkicScores(s.replace(/(?<!\p{L})(?:ambalaj|nedir)(?!\p{L})/giu, ' '));
+    const other = preferred === 'az' ? 'tr' : 'az';
+    if (score[other] - score[preferred] >= 4) return other;
+  }
+  if (preferred !== 'en' && isShortEnglish(s)) return 'en';
   if (preferred !== 'en' && (s.match(/(?<![\p{L}])(?:the|how|much|many|what|do|does|you|need|we|is|are|can|for|boxes|price|where|your|have|deliver|want)(?![\p{L}])/giu) || []).length >= 2) return 'en';
   if (['ru', 'az', 'en', 'tr'].includes(preferred)) return preferred;
   return detectLanguage(s, 'auto', fallback);
@@ -145,7 +161,7 @@ export class ChatService {
     // умножает расход, поэтому следующий вопрос принимается после ответа на предыдущий.
     const keys = [];
     if (isConversationId(conversationId)) keys.push({ key: `conv:${conversationId}`, max: 1 });
-    if (enforceLimits && clientHash) keys.push({ key: `client:${clientHash}`, max: this.cfg.chatMaxConcurrent ?? 1 });
+    if (enforceLimits && clientHash) keys.push({ key: `client:${clientHash}`, max: this.cfg.chatMaxConcurrent ?? 4 });
     const leave = this._enter(keys);
     if (!leave) {
       const lang = resolveLang(message, uiLang, this.cfg.defaultLang);
@@ -189,7 +205,7 @@ export class ChatService {
       const previous = recent.find((m) => m.role === 'user' && m.meta?.lang);
       if (previous && (hasNoLanguage(text) || isBareAnswer(text, recent.find((m) => m.role === 'assistant')?.content))) lang = previous.meta.lang;
     }
-    if (convId && (await this.store.countMessages(convId)) >= (this.cfg.maxConversationMessages || 40)) {
+    if (convId && (await this.store.countMessages(convId)) >= (this.cfg.maxConversationMessages || 100)) {
       throw new ChatError('conversation_too_long', 409, t('conversation_too_long', lang), { conversationId: convId });
     }
 
@@ -199,9 +215,11 @@ export class ChatService {
 
     // Жалобы и контакты для заявки отвечают шаблоны: это бесплатно и не должно теряться из-за лимита.
     const templateOnly = isComplaint(text) || hasContactDetails(text) || answersNameQuestion({ message: text, history: fullHistory });
-    if (enforceLimits && !templateOnly) {
-      const admitted = await this.limits.admitMessage({ client: clientHash, subnet: subnetHash, newConversation: !convId });
-      if (!admitted.ok) throw new ChatError('daily_limit', 429, t('daily_limit', lang, contactVars()));
+    // Свой, отдельный предел у них всё же есть: иначе телефон в тексте снимал бы дневной лимит совсем.
+    if (enforceLimits) {
+      const visitor = { client: clientHash, subnet: subnetHash };
+      const admitted = templateOnly ? await this.limits.admitContact(visitor) : await this.limits.admitMessage({ ...visitor, newConversation: !convId });
+      if (!admitted.ok) throw new ChatError('daily_limit', 429, t(templateOnly || !this._leadsNotify() ? 'daily_limit_no_call' : 'daily_limit', lang, contactVars()));
     }
     if (!convId) {
       convId = await this.store.createConversation({ lang, channel: 'text', clientHash, userAgent, siteUrl: this.cfg.publicSiteUrl });
@@ -291,10 +309,15 @@ export class ChatService {
       emit('delta', { text: r.reply });
       return { ...base, reply: r.reply, followUpChips: r.followUpChips };
     }
-    const key = { thanks: 'guard_thanks', identity: 'guard_identity', gibberish: 'guard_gibberish', injection: 'guard_offtopic', offtopic: 'guard_offtopic' }[hit.kind];
-    const reply = t(key, lang);
+    const key = { thanks: 'guard_thanks', identity: this._leadsNotify() ? 'guard_identity' : 'guard_identity_no_call', gibberish: 'guard_gibberish', injection: 'guard_offtopic', offtopic: 'guard_offtopic' }[hit.kind];
+    const reply = t(key, lang, contactVars());
     emit('delta', { text: reply });
     return { ...base, reply, emotion: hit.kind === 'thanks' ? 'warm' : 'neutral' };
+  }
+
+  /** Заявки кому-то отправляются: только тогда можно обещать звонок менеджера. */
+  _leadsNotify() {
+    return Boolean(this.leadStore?.channels?.length);
   }
 
   /** Заявки из чата: лимиты LeadGuard, переписка и диалог — с сервера (CODE_REVIEW H2). */
@@ -303,7 +326,7 @@ export class ChatService {
     const guard = this.leadGuard;
     const ref = `conv:${convId}`;
     return {
-      notifies: Boolean(this.leadStore.channels?.length),
+      notifies: this._leadsNotify(),
       create: async (payload, trusted = {}) => {
         const check = guard ? guard.check({ clientKey: clientHash, ref }) : { ok: true };
         if (!check.ok) {

@@ -92,6 +92,16 @@ export class UsageLimits {
     return this.#take(items.map((i) => ({ ...i, amount: 1, expiresAt })));
   }
 
+  /** Сообщение с контактом для заявки, жалоба или имя: модель не вызывается, предел отдельный. */
+  admitContact({ client, subnet }) {
+    const { day, expiresAt } = this.#day();
+    const limit = this.cfg.contactMessagesPerDay ?? 0;
+    return this.#take([
+      { key: `lead-msg:${day}:c:${client}`, limit, amount: 1, expiresAt, code: 'daily_limit' },
+      { key: `lead-msg:${day}:n:${subnet}`, limit: limit * 10, amount: 1, expiresAt, code: 'daily_limit' },
+    ]);
+  }
+
   /** Запрос к модели: общий потолок в минуту и час и дневные токены посетителя (резерв до запроса). */
   admitModel({ client = null, tokens = 0 }) {
     const { day, expiresAt } = this.#day();

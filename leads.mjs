@@ -21,7 +21,8 @@ function leadError(message, statusCode, code) {
 
 function cleanStr(val, maxLen = 500) {
   if (val === undefined || val === null) return '';
-  return String(val).trim().slice(0, maxLen);
+  // Перевод строки в поле подделал бы лишнюю строку («Телефон: …») в письме или Telegram.
+  return String(val).replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, ' ').trim().slice(0, maxLen);
 }
 
 function parseQuantity(val) {
@@ -111,6 +112,15 @@ export function normalizeLeadPayload(raw = {}, trusted = {}) {
       quoteTurnaround: `до ${SALES_FACTS.customQuoteBusinessDays} рабочих дней`,
     },
   };
+}
+
+/** Тот же контакт, но назван другой товар, размер или тираж: это новый заказ, менеджер должен о нём узнать. */
+function isAnotherOrder(previous, lead) {
+  const norm = (v) => String(v ?? '').toLowerCase().replace(/[\s.,]+/g, ' ').trim();
+  return ['product', 'dimensions', 'quantity'].some((key) => {
+    const next = norm(lead.specification?.[key]);
+    return next && next !== norm(previous.specification?.[key]);
+  });
 }
 
 /** Сколько заявок держать в leads.json; более старые переносятся в архив (leads-archive.jsonl), не удаляются. */
@@ -217,7 +227,7 @@ export class LeadStore {
     const saved = await run;
     if (saved.duplicate) return saved;
 
-    for (const channel of this.channels) this.#deliver(channel, lead);
+    for (const channel of this.channels) this.#deliverInBackground(channel, lead);
 
     return lead;
   }
@@ -228,6 +238,7 @@ export class LeadStore {
       (l) =>
         l &&
         Date.parse(l.createdAt) >= since &&
+        !isAnotherOrder(l, lead) &&
         ((lead.contact.phone && l.contact?.phone === lead.contact.phone) ||
           (lead.contact.email && l.contact?.email === lead.contact.email))
     );
@@ -279,6 +290,55 @@ export class LeadStore {
     }
   }
 
+  /**
+   * Срок хранения: переписка внутри заявки удаляется через transcriptDays, сама заявка (и в архиве) — через leadDays.
+   * 0 — хранить всегда. Заявка с нечитаемой датой не трогается.
+   * @returns {Promise<{leads: number, transcripts: number}>}
+   */
+  purgeOld({ leadDays = 365, transcriptDays = 90, now = Date.now() } = {}) {
+    const removed = { leads: 0, transcripts: 0 };
+    const older = (l, days) => days > 0 && now - Date.parse(l?.createdAt) > days * 24 * 3600_000;
+    const sweep = (leads) =>
+      leads.filter((l) => {
+        if (older(l, leadDays)) {
+          removed.leads += 1;
+          return false;
+        }
+        if (l?.transcript?.length && older(l, transcriptDays)) {
+          l.transcript = [];
+          removed.transcripts += 1;
+        }
+        return true;
+      });
+    const run = this.#queue.then(async () => {
+      if (!this.filePath) {
+        this.memory = sweep(this.memory);
+        return removed;
+      }
+      const kept = sweep(await this.#read());
+      if (removed.leads || removed.transcripts) await this.#write(kept);
+      const before = removed.leads + removed.transcripts;
+      const raw = await fs.readFile(this.archivePath, 'utf8').catch((err) => (err.code === 'ENOENT' ? '' : Promise.reject(err)));
+      if (raw) {
+        const lines = raw.split('\n').filter(Boolean).flatMap((line) => {
+          try {
+            return sweep([JSON.parse(line)]).map((l) => JSON.stringify(l));
+          } catch {
+            return [line]; // повреждённую строку не теряем
+          }
+        });
+        if (removed.leads + removed.transcripts > before) {
+          const tmp = `${this.archivePath}.${process.pid}.tmp`;
+          await fs.writeFile(tmp, lines.length ? `${lines.join('\n')}\n` : '', 'utf8');
+          await fs.rename(tmp, this.archivePath);
+        }
+      }
+      return removed;
+    });
+    this.#queue = run.catch(() => {});
+    return run;
+  }
+
   /** Обновляет статус доставки у заявки (через ту же очередь записи). */
   #setStatus(leadId, channel, status) {
     const run = this.#queue.then(async () => {
@@ -309,6 +369,10 @@ export class LeadStore {
     return this.#deliver('webhook', lead);
   }
 
+  #deliverInBackground(channel, lead) {
+    this.#deliver(channel, lead).catch((err) => this.logger.error(`Lead ${channel} delivery crashed (${lead?.leadId}): ${err.message}`));
+  }
+
   async #deliver(channel, lead) {
     const flight = `${channel}:${lead.leadId}`;
     if (!this.channels.includes(channel) || this.inFlight.has(flight)) return lead[channel] || null;
@@ -322,8 +386,8 @@ export class LeadStore {
       for (let i = 0; i < maxAttempts; i += 1) {
         if (i > 0) await new Promise((r) => setTimeout(r, this.webhookRetryDelaysMs[i - 1]).unref?.());
         attempts += 1;
-        const result =
-          channel === 'telegram' ? await this.#postTelegram(payload) : channel === 'email' ? await this.#postEmail(payload) : await this.#postWebhook(lead.leadId, body, attempts);
+        const send = async () => (channel === 'telegram' ? this.#postTelegram(payload) : channel === 'email' ? this.#postEmail(payload) : this.#postWebhook(lead.leadId, body, attempts));
+        const result = await send().catch((err) => ({ ok: false, error: err.message, retryable: false }));
         const at = new Date().toISOString();
         if (result.ok) {
           status = { status: 'delivered', attempts, deliveredAt: at };
@@ -401,7 +465,7 @@ export class LeadStore {
       for (const channel of this.channels) {
         const s = l[channel];
         if (s?.status !== 'pending' && !(s?.status === 'failed' && s.retryable)) continue;
-        this.#deliver(channel, l);
+        this.#deliverInBackground(channel, l);
         count += 1;
       }
     }

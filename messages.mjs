@@ -20,6 +20,19 @@ const TEXTS = {
     en: "I'm FLAZER's AI assistant, not a person. I can help with packaging and corrugated cardboard; if you need a manager, leave your phone number and they will call you back.",
     tr: "Ben FLAZER'in yapay zekâ asistanıyım, insan değilim. Ambalaj ve oluklu mukavva konusunda yardımcı olurum; yönetici gerekiyorsa telefonunuzu yazın, sizi arasın.",
   },
+  // Те же тексты без обещания звонка: заявки никому не отправляются (второе ревью этапа 1, M6).
+  guard_identity_no_call: {
+    ru: 'Я AI-помощник FLAZER, не человек. Подскажу по упаковке и гофрокартону, а если нужен менеджер — вот его контакты: {phone}, {email}.',
+    az: 'Mən FLAZER-in AI köməkçisiyəm, insan deyiləm. Qablaşdırma və büzməli karton üzrə kömək edirəm; menecer lazımdırsa, əlaqə: {phone}, {email}.',
+    en: "I'm FLAZER's AI assistant, not a person. I can help with packaging and corrugated cardboard; if you need a manager, here are the contacts: {phone}, {email}.",
+    tr: "Ben FLAZER'in yapay zekâ asistanıyım, insan değilim. Ambalaj ve oluklu mukavva konusunda yardımcı olurum; yönetici gerekiyorsa iletişim: {phone}, {email}.",
+  },
+  daily_limit_no_call: {
+    ru: 'На сегодня лимит сообщений исчерпан. Свяжитесь с нами напрямую: {phone}, {email}.',
+    az: 'Bu gün üçün mesaj limiti bitib. Bizimlə birbaşa əlaqə saxlayın: {phone}, {email}.',
+    en: "You've reached today's message limit. Contact us directly: {phone}, {email}.",
+    tr: 'Bugünkü mesaj sınırına ulaşıldı. Bize doğrudan ulaşın: {phone}, {email}.',
+  },
   guard_gibberish: {
     ru: 'Не получилось понять сообщение. Напишите вопрос словами — например, какая коробка нужна и для какого товара.',
     az: 'Mesajı başa düşmədim. Sualınızı sözlə yazın — məsələn, hansı məhsul üçün qutu lazımdır.',

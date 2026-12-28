@@ -69,6 +69,10 @@ services:
         sync: false
       - key: LEAD_EMAIL_PREFIX # пометка в теме письма, например [ТЕСТ]
         sync: false
+      - key: VISITOR_IP_SECRET # нужен, если сайт обращается через PHP-прокси: то же значение, что ASSISTANT_VISITOR_SECRET
+        sync: false
+      - key: ALERT_WEBHOOK_URL # необязательно: куда сообщить о расходе 50, 80 и 100 %
+        sync: false
       - key: LEAD_WEBHOOK_URL # необязательно: куда отправлять заявки (CRM, Make, n8n …)
         sync: false
 
@@ -86,8 +90,9 @@ services:
         value: gpt-6-luna
       - key: LLM_MODEL_STRONG
         value: gpt-6-luna
+      # Расход ограничивает DAILY_BUDGET_USD; второй предел в токенах срабатывал бы раньше (около $0.20 в день)
       - key: DAILY_TOKEN_LIMIT
-        value: '2000000'
+        value: '0'
       # Бюджет в долларах считается по ценам модели (USD за 1 млн токенов) — сверяйте их при смене модели
       - key: DAILY_BUDGET_USD
         value: '2'

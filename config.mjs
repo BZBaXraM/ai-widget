@@ -8,7 +8,7 @@ import {
   DEFAULT_VOICE_ID,
   VOICE_DESIGN_TARGETS,
 } from './voice-profile.mjs';
-import { loadLlmConfig } from './llm.mjs';
+import { loadLlmConfig, MODEL_PRICES } from './llm.mjs';
 
 export const ALL_SUPPORTED_LANGS = ['ru', 'az', 'en', 'tr'];
 
@@ -316,16 +316,18 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     dailyBudgetUsd: parseFloatClamped(env.DAILY_BUDGET_USD, 0, { min: 0, max: 100000 }),
     usageUtcOffsetHours: parsePositiveInt(env.USAGE_UTC_OFFSET_HOURS, 4, { min: 0, max: 14 }),
     historyMaxMessages: parsePositiveInt(env.HISTORY_MAX_MESSAGES, 10, { min: 0, max: 50 }),
-    maxConversationMessages: parsePositiveInt(env.MAX_CONVERSATION_MESSAGES, 40, { min: 4, max: 5000 }),
+    maxConversationMessages: parsePositiveInt(env.MAX_CONVERSATION_MESSAGES, 100, { min: 4, max: 5000 }),
     maxMessageChars: parsePositiveInt(env.MAX_MESSAGE_CHARS, 1000, { min: 50, max: 10000 }),
     ragTopK: parsePositiveInt(env.RAG_TOP_K, 20, { min: 1, max: 40 }),
     siteDataMaxTokens: parsePositiveInt(env.SITE_DATA_MAX_TOKENS, 5000, { min: 500, max: 20_000 }),
     clientHashSalt: (env.CLIENT_HASH_SALT || 'flazer').trim(),
 
     // Дневные лимиты посетителя и подсети и общий потолок запросов к модели (usage-limits.mjs). 0 — без лимита.
-    chatMaxConcurrent: parsePositiveInt(env.CHAT_MAX_CONCURRENT, 1, { min: 0, max: 100 }),
+    chatMaxConcurrent: parsePositiveInt(env.CHAT_MAX_CONCURRENT, 4, { min: 0, max: 100 }),
     chatMessagesPerDay: parsePositiveInt(env.CHAT_MESSAGES_PER_DAY, 60, { min: 0, max: 1_000_000 }),
     chatMessagesPerDaySubnet: parsePositiveInt(env.CHAT_MESSAGES_PER_DAY_SUBNET, 600, { min: 0, max: 10_000_000 }),
+    // Сообщения с телефоном или e-mail, жалобы: считаются отдельно, чтобы заявка не терялась из-за лимита вопросов.
+    contactMessagesPerDay: parsePositiveInt(env.CONTACT_MESSAGES_PER_DAY, 20, { min: 0, max: 1_000_000 }),
     chatTokensPerDay: parsePositiveInt(env.CHAT_TOKENS_PER_DAY, 400_000, { min: 0, max: 1_000_000_000 }),
     conversationsPerDay: parsePositiveInt(env.CONVERSATIONS_PER_DAY, 15, { min: 0, max: 1_000_000 }),
     conversationsPerDaySubnet: parsePositiveInt(env.CONVERSATIONS_PER_DAY_SUBNET, 150, { min: 0, max: 10_000_000 }),
@@ -344,6 +346,9 @@ export function loadConfig({ baseDir, env = process.env, skipDotEnv = false } = 
     // Диалоги старше этого срока удаляются раз в сутки; журнал модели (без текста сообщений) — позже. 0 — хранить.
     conversationRetentionDays: parsePositiveInt(env.CONVERSATION_RETENTION_DAYS, 90, { min: 0, max: 3650 }),
     llmJournalRetentionDays: parsePositiveInt(env.LLM_JOURNAL_RETENTION_DAYS, 365, { min: 0, max: 3650 }),
+
+    // Заявки в leads.json и архиве; переписка внутри заявки живёт столько же, сколько диалоги. 0 — хранить всегда.
+    leadRetentionDays: parsePositiveInt(env.LEAD_RETENTION_DAYS, 365, { min: 0, max: 3650 }),
 
     adminToken: (env.ADMIN_TOKEN || '').trim(),
     allowedOrigins,
@@ -434,7 +439,34 @@ export function configProblems(cfg) {
     problems.push('DATABASE_URL is required: dialogues, limits and the budget would be lost on restart (ALLOW_MEMORY_STORE=1 to override)');
   }
   if (llmOn && !cfg.dailyTokenLimit && !cfg.dailyBudgetUsd) problems.push('set DAILY_TOKEN_LIMIT or DAILY_BUDGET_USD: model spending is unlimited');
+  if (cfg.allowedOrigins === '*' || cfg.allowedOrigins?.has?.('*') || cfg.allowedOrigins?.includes?.('*')) problems.push('ALLOWED_ORIGINS is *: list the sites that may embed the chat');
+  problems.push(...leadChannelProblems(cfg));
   return problems;
+}
+
+/** Канал заявок настроен наполовину: владелец думает, что заявки приходят, а они не отправляются (второе ревью этапа 1, M11). */
+export function leadChannelProblems(cfg) {
+  const problems = [];
+  if (Boolean(cfg.telegramBotToken) !== Boolean(cfg.telegramChatId)) problems.push('Telegram is off: set both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID');
+  const mail = cfg.leadEmail || {};
+  // LEAD_EMAIL_FROM и LEAD_EMAIL_TO без ключа — тоже половина настройки.
+  const parts = [mail.apiKey, mail.from, mail.to?.length].filter(Boolean).length;
+  if (parts > 0 && parts < 3) problems.push('Lead e-mail is off: set RESEND_API_KEY, LEAD_EMAIL_FROM and LEAD_EMAIL_TO');
+  return problems;
+}
+
+/** Предупреждения при запуске: работать можно, но настройка подозрительна. */
+export function configWarnings(cfg) {
+  const out = cfg.appEnv === 'production' ? [] : leadChannelProblems(cfg);
+  const llm = cfg.llm || {};
+  if (!llm.apiKey || !llm.pricesFromEnv) return out;
+  for (const model of new Set([llm.modelFast, llm.modelStrong, llm.modelFallback].filter(Boolean))) {
+    const known = MODEL_PRICES[model];
+    if (known && (llm.priceInputPerM < known[0] || llm.priceOutputPerM < known[1])) {
+      out.push(`LLM_PRICE_* is below the known price of ${model} ($${known[0]} / $${known[1]} per 1M tokens): DAILY_BUDGET_USD would undercount spending`);
+    }
+  }
+  return out;
 }
 
 export function getPublicConfig(cfg) {

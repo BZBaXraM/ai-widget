@@ -74,8 +74,8 @@ const DEFAULT_INTENT_RULES = [
   },
 ];
 
-/** Азербайджанский или турецкий по характерным словам (в том числе без диакритики); null — не узнан. */
-export function turkicByWords(text) {
+/** Баллы азербайджанского и турецкого по характерным словам (в том числе без диакритики). */
+export function turkicScores(text) {
   // CODE_REVIEW H3: азербайджанский без «ə» не должен уходить в турецкий. Считаем признаки обоих языков:
   // буквы q и x есть в азербайджанском и отсутствуют в турецком алфавите; плюс характерные слова
   // (в том числе набранные без диакритики: «isteyirem», «melumat», «qiymet»).
@@ -89,7 +89,13 @@ export function turkicByWords(text) {
   // Буквы q/x учитываем только в тюркском тексте: в английском «boxes», «quote» они обычны.
   const turkic = azWords > 0 || trScore > 0 || /[çğışöüə]/.test(lower);
   const azScore = azWords * 2 + (turkic ? (lower.match(/[qx]/g) || []).length * 0.5 : 0);
-  if (azScore > 0 || trScore > 0) return azScore >= trScore ? 'az' : 'tr';
+  return { az: azScore, tr: trScore };
+}
+
+/** Азербайджанский или турецкий; null — не узнан. */
+export function turkicByWords(text) {
+  const { az, tr } = turkicScores(text);
+  if (az > 0 || tr > 0) return az >= tr ? 'az' : 'tr';
   return null;
 }
 

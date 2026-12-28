@@ -480,7 +480,7 @@ describe('Защита расходов', () => {
   it('второй вопрос до ответа на первый — busy', async () => {
     let release;
     const gate = new Promise((r) => (release = r));
-    const ctx = await startApp({ fetchImpl: async () => (await gate, sse(answer('Ответ.'))) });
+    const ctx = await startApp({ env: { CHAT_MAX_CONCURRENT: '1' }, fetchImpl: async () => (await gate, sse(answer('Ответ.'))) });
     try {
       const first = ctx.chat('Вопрос про коробки один');
       while (ctx.calls.length === 0) await new Promise((r) => setTimeout(r, 5));
@@ -572,7 +572,7 @@ describe('Эксплуатация (H2, M2, M5)', () => {
 
   it('production не стартует с заглушками, без базы и без лимита расхода', () => {
     const problems = (env) => configProblems(loadConfig({ baseDir: null, skipDotEnv: true, env: { APP_ENV: 'production', ...env } })).join('\n');
-    const good = { ADMIN_TOKEN: 'a'.repeat(40), CLIENT_HASH_SALT: 'b'.repeat(40), DATABASE_URL: 'postgres://u:p@db/x' };
+    const good = { ADMIN_TOKEN: 'a'.repeat(40), CLIENT_HASH_SALT: 'b'.repeat(40), DATABASE_URL: 'postgres://u:p@db/x', ALLOWED_ORIGINS: 'https://flazer.az' };
     assert.equal(problems(good), '');
     assert.match(problems({ ...good, ADMIN_TOKEN: 'change-me-long-random-token-aaaaaaaaaaa' }), /ADMIN_TOKEN/);
     assert.match(problems({ ...good, TTS_TOKEN_SECRET: 'short' }), /TTS_TOKEN_SECRET/);

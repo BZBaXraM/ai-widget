@@ -277,6 +277,7 @@ describe('Промахи eval 24.12.2026', () => {
 
 it('форма чата перехвачена до загрузки скриптов, а заготовка страницы — без русского текста', () => {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.ok(html.indexOf('window.__earlyChat = early') < html.indexOf('src="/audio-engine.js"'));
+  assert.ok(html.indexOf('window.__earlyChat = early') < html.indexOf("loadScript('/audio-engine.js')"));
+  assert.doesNotMatch(html, /<script src=/, 'чат не ждёт файлов звука и голоса (второе ревью, M8)');
   assert.match(html, /id="welcomeTitle"><\/h2>/);
 });
