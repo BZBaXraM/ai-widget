@@ -277,15 +277,17 @@ const surnameReply = (lang) => {
     tr: `Genel Müdürün soyadı ${surname}.`,
   }[lang];
 };
-const SALES_MANAGER_RE = uRe('менеджер|menecer|manager(?!\\p{L})|satış\\s+temsilcisi');
+const SALES_MANAGER_RE = uRe('менеджер|menecer|manager(?!\\p{L})|satış\\s+(?:temsilci|yönetici)');
 const COMMERCIAL_RE = uRe('коммерч|kommers|commercial|ticari');
 const PRODUCTION_HEAD_RE = uRe('производств|технолог|istehsal|texnoloq|production|technolog|üretim|teknolog');
 const QUALITY_RE = uRe('качеств|keyfiyyət|quality|kalite');
 
+const REACH_RE = /(?:как|necə|how|nasıl)(?!\p{L}).*(?:связ|позвон|написать|найти|əlaqə|zəng|contact|reach|call|ulaş|iletişim|ara(?!\p{L}))/iu;
+
 export function managementReply(text, lang) {
   const s = String(text || '');
-  if (!WHO_RE.test(s)) return '';
-  const boss = BOSS_RE.test(s);
+  const boss = BOSS_RE.test(s) && !/satış\s+yönetici/iu.test(s); // так по-турецки называется менеджер
+  if (!WHO_RE.test(s) && !(!boss && SALES_MANAGER_RE.test(s) && REACH_RE.test(s))) return '';
   const c = VERIFIED_COMPANY_CONTACTS;
   const nameOf = (person) => person[lang] || person.ru;
   const manager = nameOf(MANAGEMENT.salesManager);
@@ -540,7 +542,9 @@ const COMPARE = {
   tr: "Başkalarıyla kıyaslamayacağım, kendimizi anlatayım: Bakü'de kendi üretimimiz, laboratuvarımız, 4+1 ve 3+1 baskı, siparişten önce 10–15 dakikada ücretsiz numune. Ne paketlemek istiyorsunuz?",
 };
 const ORDER_STATUS_RE =
-  /(?:мой|наш|моего|нашего)\s+заказ|заказ\p{L}*\s+(?:ещё\s+|еще\s+)?не\s+(?:приш|приех|готов|получ)|статус\p{L}*\s+заказ|sifarişim|sifariş(?:in)?\s+(?:statusu|hardadır|haradadır)|(?:my|our)\s+order|order\s+status|siparişim/iu;
+  /(?:мой|наш|моего|нашего)\s+заказ|заказ\p{L}*\s+(?:ещё\s+|еще\s+)?не\s+(?:приш|приех|готов|получ)|статус\p{L}*\s+заказ|sifarişim|sifariş(?:in)?\s+(?:statusu|hardadır|haradadır)|(?:my|our)\s+order|order\s+status|siparişim|sifariş\p{L}*\s+(?:hələ\s+)?(?:gəlm|çatm|gecik)|sipariş\p{L}*\s+(?:h[aâ]l[aâ]\s+)?(?:gelme|gecik)/iu;
+const ORDER_LATE_RE = /не\s+(?:приш|приех|готов|получ|привез)|задерж|опазд|gəlm|çatm|gecik|hazır\s+deyil|(?:not|n.t)\s+(?:\p{L}+\s+)?(?:arrive|come|ready|receive)|late(?!\p{L})|delay|gelme|ulaşma/iu;
+const SORRY = { ru: 'Извините за неудобства. ', az: 'Narahatlığa görə üzr istəyirik. ', en: 'We are sorry for the inconvenience. ', tr: 'Yaşadığınız aksaklık için özür dileriz. ' };
 const ORDER_STATUS = {
   ru: (c, calls) => `Статус заказа я не вижу, его подскажет менеджер: ${c.salesPhone}, ${c.salesEmail}.${!calls ? '' : ' Или оставьте здесь номер заказа и телефон — передам, чтобы вам перезвонили.'}`,
   az: (c, calls) => `Sifarişin statusunu görmürəm, onu menecer deyəcək: ${c.salesPhone}, ${c.salesEmail}.${!calls ? '' : ' Və ya sifariş nömrəsini və telefonunuzu burada yazın — sizə zəng etmələri üçün ötürəcəyəm.'}`,
@@ -573,7 +577,7 @@ const WHERE_BUY = {
 function smallTalk(text, lang, contacts, notifies = false) {
   const pick = (map) => map[lang] || map.ru;
   if (WEEKEND_RE.test(text) && OPEN_RE.test(text)) return pick(WEEKEND);
-  if (ORDER_STATUS_RE.test(text)) return pick(ORDER_STATUS)(contacts, notifies);
+  if (ORDER_STATUS_RE.test(text)) return (ORDER_LATE_RE.test(text) ? pick(SORRY) : '') + pick(ORDER_STATUS)(contacts, notifies);
   if (NO_PHONE_RE.test(text)) return pick(NO_PHONE)(contacts);
   if (VISIT_RE.test(text)) return pick(VISIT)(contacts, contacts.address[lang] || contacts.address.ru);
   if (COMPARE_RE.test(text)) return pick(COMPARE);

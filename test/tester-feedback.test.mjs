@@ -7,7 +7,8 @@ import { MemoryStore } from '../store.mjs';
 import { LlmClient } from '../llm.mjs';
 import { SiteKnowledgeBase } from '../rag.mjs';
 import { loadConfig } from '../config.mjs';
-import { getOrderState } from '../sales-dialogue.mjs';
+import { generateSalesReply, getOrderState } from '../sales-dialogue.mjs';
+import { buildAssistantSystemPrompt } from '../prompt.mjs';
 import { isOverviewRequest, overviewStep, PARTS } from '../overview.mjs';
 
 const quiet = { error() {}, warn() {}, log() {} };
@@ -137,5 +138,32 @@ describe('Чужой алфавит', () => {
     f.push('კონკრეტ sifariş üçün yazın. ');
     assert.equal(f.text, '');
     assert.match(f.takeHeld(), /კონკრეტ/);
+  });
+});
+
+describe('Незабранный заказ и менеджер', () => {
+  const say = async (message, lang) => (await generateSalesReply({ message, lang, history: [user('?')] })).reply;
+  it('запасной ответ извиняется, если заказ не приехал, и не извиняется за вопрос о статусе', async () => {
+    for (const [q, lang, want] of [
+      ['Мой заказ не приехал', 'ru', /^Извините/],
+      ['Sifarişim hələ gəlməyib', 'az', /^Narahatlığa görə üzr istəyirik/],
+      ["My order hasn't arrived", 'en', /^We are sorry/],
+      ['Siparişim gelmedi', 'tr', /^Yaşadığınız aksaklık/],
+    ]) assert.match(await say(q, lang), want, q);
+    assert.match(await say('Где мой заказ?', 'ru'), /^Статус заказа/);
+  });
+  it('на вопрос, как связаться с менеджером, называет имя', async () => {
+    for (const [q, lang, want] of [
+      ['Как связаться с менеджером по продажам?', 'ru', /Гурбан Мамедов.*250 07 78.*flazermmc/s],
+      ['Menecerlə necə əlaqə saxlaya bilərəm?', 'az', /Qurban Məmmədov.*250 07 78/s],
+      ['How can I contact the sales manager?', 'en', /Gurban Mammadov/],
+      ['Satış yöneticisine nasıl ulaşabilirim?', 'tr', /Gurban Memmedov.*250 07 78/s],
+    ]) assert.match(await say(q, lang), want, q);
+    assert.doesNotMatch(await say('Перезвоните мне', 'ru'), /Гурбан/);
+  });
+  it('правила есть в текстовом чате', () => {
+    const p = buildAssistantSystemPrompt({ channel: 'text' });
+    assert.match(p, /не приехал[^\n]*извинение/);
+    assert.match(p, /связаться с менеджером: назови его имя/);
   });
 });
