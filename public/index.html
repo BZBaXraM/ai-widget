@@ -953,8 +953,6 @@
         window.__earlyChat = early;
       })();
     </script>
-    <script src="/audio-engine.js"></script>
-    <script src="/elevenlabs-session.js"></script>
     <script>
       (() => {
         const ICONS = {
@@ -1353,9 +1351,36 @@
         let selectedVoiceId = '';
         let voiceState = 'idle';
 
-        const AudioMod = window.AIWidgetAudio;
-        const soundFx = new AudioMod.SoundFX({ enabled: true });
+        // Звуки и голос догружаются отдельно (loadScript): если их файл не отдался, текстовый чат всё равно работает.
+        const silent = { isMuted: () => false };
+        for (const name of ['unlock', 'toggleMute', 'playSend', 'playReceive', 'playError', 'playRecStart', 'playRecStop']) silent[name] = () => {};
+        let AudioMod = null;
+        let soundFx = silent;
+        let voiceClient = { active: false, mode: null, state: 'idle', start: async () => {}, stop() {}, interrupt() {}, interruptConvAi() {}, speakText: async () => {}, sendUserMessage() {} };
+        function loadScript(src) {
+          return new Promise((resolve, reject) => {
+            const el = document.createElement('script');
+            el.src = src;
+            el.onload = resolve;
+            el.onerror = () => reject(new Error(`${src} did not load`));
+            document.head.appendChild(el);
+          });
+        }
+        const audioReady = loadScript('/audio-engine.js')
+          .then(() => {
+            AudioMod = window.AIWidgetAudio;
+            soundFx = new AudioMod.SoundFX({ enabled: true });
+            applyCopy();
+            return true;
+          })
+          .catch(() => false);
         let recorder = null;
+
+        // Safari до версии 16 не знает requestSubmit.
+        function submitForm(form) {
+          if (form.requestSubmit) form.requestSubmit();
+          else form.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
 
         function getCopy() {
           return UI_TEXT[uiLang] || UI_TEXT.ru;
@@ -1561,7 +1586,7 @@
         }
 
         // Live voice client (ElevenLabs ConvAI WebSocket or Scribe v2 + Streaming TTS pipeline)
-        const voiceClient = new window.FlazerVoiceClient({
+        const createVoiceClient = () => new window.FlazerVoiceClient({
           apiBase: '',
           getLang: () => (langSelect.value === 'auto' ? uiLang : langSelect.value),
           getVoiceId: () => selectedVoiceId,
@@ -1655,7 +1680,7 @@
         });
 
         let partialAnswer = ''; // уже показанная часть ответа, пока он печатается
-        let leaving = false; // страница закрывается: ответ сохранил обработчик pagehide
+        let activeRequest = null; // запрос, ответ на который ещё идёт; saved — часть ответа уже сохранил обработчик pagehide
         async function sendMessage(text) {
           const message = String(text || '').trim();
           if (!message || busy) return;
@@ -1700,6 +1725,8 @@
           let streamError = null;
           let aborted = false;
           activeAbort = new AbortController();
+          const request = { saved: false };
+          activeRequest = request;
 
           // Не чаще одного раза за кадр: иначе каждая часть заново разбирает весь ответ.
           let renderQueued = false;
@@ -1778,7 +1805,7 @@
             activeAbort = null;
             sendBtn.innerHTML = ICONS.send;
           }
-          if (leaving) return;
+          if (request.saved) return;
 
           pending.remove();
           const finalText = (done && done.reply) || answerText;
@@ -1810,7 +1837,7 @@
             sources: meta.sources || [],
             emotion: meta.emotion,
             detectedLang: meta.detectedLang,
-            leadCard: meta.leadCard || null,
+            leadCard: storedLeadCard(meta.leadCard),
             ttsText: meta.ttsText || null,
             ttsToken: meta.ttsToken || null,
           });
@@ -1832,6 +1859,11 @@
               skipNormalization: Boolean(meta.ttsText),
             });
           }
+        }
+
+        /** Имя, телефон и e-mail из карточки заявки в хранилище браузера не попадают. */
+        function storedLeadCard(card) {
+          return card ? { ...card, contact: {} } : null;
         }
 
         /** «Открыть раздел»: во встроенном режиме страницу открывает widget.js на сайте, иначе — новая вкладка. */
@@ -1863,14 +1895,16 @@
         // Посетитель ушёл на другую страницу: сохраняем недописанный вопрос и уже полученную часть ответа.
         const DRAFT_KEY = 'ai_widget_draft';
         window.addEventListener('pagehide', () => {
-          leaving = true;
-          if (busy) {
+          if (busy && activeRequest && !activeRequest.saved) {
+            activeRequest.saved = true;
             savedMessages.push({ role: 'assistant', content: [partialAnswer, getCopy().stopped].filter(Boolean).join('\n\n') });
             saveChatState();
+            activeAbort?.abort();
           }
           try { sessionStorage.setItem(DRAFT_KEY, inputBox.value); } catch { /* storage unavailable */ }
         });
-        window.addEventListener('pageshow', () => { leaving = false; });
+        // «Назад» может вернуть страницу из памяти браузера с недописанным пузырём: перерисовываем сохранённое.
+        window.addEventListener('pageshow', (e) => { if (e.persisted) renderSavedMessages(); });
         function restoreDraft() {
           try {
             const draft = sessionStorage.getItem(DRAFT_KEY);
@@ -1984,7 +2018,7 @@
         inputBox.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            chatForm.requestSubmit();
+            submitForm(chatForm);
           }
         });
 
@@ -2275,7 +2309,9 @@
           try {
             const res = await fetch('/api/config');
             const remote = res.ok ? await res.json() : null;
-            if (!remote?.features?.voice) return;
+            if (!remote?.features?.voice || !(await audioReady)) return;
+            await loadScript('/elevenlabs-session.js');
+            voiceClient = createVoiceClient();
           } catch {
             return;
           }

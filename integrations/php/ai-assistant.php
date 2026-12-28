@@ -139,7 +139,9 @@ function flazerProxyJson(string $url, string $method, ?string $jsonBody, int $ti
     curl_close($ch);
 
     if ($responseBody === false) {
-        return ['ok' => false, 'status' => 502, 'error' => $curlErr ?: 'Upstream unavailable', 'data' => null];
+        // Текст cURL содержит внутренний адрес ассистента: он остаётся в журнале PHP.
+        error_log('[ai-assistant] upstream: ' . $curlErr);
+        return ['ok' => false, 'status' => 502, 'error' => 'Assistant service is temporarily unavailable', 'data' => null];
     }
 
     $decoded = json_decode($responseBody, true);
@@ -174,7 +176,8 @@ function flazerProxyRawPost(string $url, string $body, string $contentType, int 
     curl_close($ch);
 
     if ($responseBody === false) {
-        return ['ok' => false, 'status' => 502, 'error' => $curlErr ?: 'Upstream unavailable', 'body' => '', 'contentType' => 'application/json'];
+        error_log('[ai-assistant] upstream: ' . $curlErr);
+        return ['ok' => false, 'status' => 502, 'error' => 'Assistant service is temporarily unavailable', 'body' => '', 'contentType' => 'application/json'];
     }
 
     return [
@@ -409,7 +412,8 @@ function flazerProxyChatStream(string $url, string $jsonBody, int $timeout): voi
         CURLOPT_POSTFIELDS => $jsonBody,
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT => max($timeout, 60),
+        // Модель отвечает до 45 с, и ещё один запрос может переписать ответ на нужный язык.
+        CURLOPT_TIMEOUT => max($timeout, 120),
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_HEADERFUNCTION => function ($ch, string $line) use (&$status, &$contentType): int {
             if (preg_match('~^HTTP/\S+\s+(\d{3})~', $line, $m)) {
@@ -437,9 +441,12 @@ function flazerProxyChatStream(string $url, string $jsonBody, int $timeout): voi
     $err = curl_error($ch);
     curl_close($ch);
 
+    if ($ok === false) {
+        error_log('[ai-assistant] stream: ' . $err);
+    }
     if (!$started) {
         header('Content-Type: application/json; charset=UTF-8');
         http_response_code(502);
-        echo json_encode(['error' => 'Assistant service is temporarily unavailable', 'code' => 'upstream_unavailable', 'detail' => $ok === false ? $err : null], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['error' => 'Assistant service is temporarily unavailable', 'code' => 'upstream_unavailable'], JSON_UNESCAPED_UNICODE);
     }
 }

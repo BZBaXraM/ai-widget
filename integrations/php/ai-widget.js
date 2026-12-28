@@ -39,11 +39,15 @@
   };
 
   // «Открыть раздел»: только http(s)-страницы этого же сайта (www. не учитывается).
+  // Копия сайта на другом домене: data-site-origin="https://flazer.az" — ссылки на этот сайт тоже свои
+  // и открываются на текущем домене по тому же пути. На самом flazer.az атрибут не нужен.
+  var siteOrigin = cfg.siteOrigin || readAttr('data-site-origin') || '';
   function isSameSiteUrl(raw) {
     try {
       var u = new URL(raw, window.location.href);
       var strip = function (h) { return h.replace(/^www\./i, '').toLowerCase(); };
-      return /^https?:$/.test(u.protocol) && strip(u.hostname) === strip(window.location.hostname);
+      if (!/^https?:$/.test(u.protocol)) return false;
+      return strip(u.hostname) === strip(window.location.hostname) || Boolean(siteOrigin && strip(u.host) === strip(new URL(siteOrigin).host));
     } catch (e) {
       return false;
     }
@@ -295,7 +299,7 @@
     var busy = false;
     var activeAbort = null;
     var partialAnswer = ''; // уже показанная часть ответа, пока он печатается
-    var leaving = false; // страница закрывается: ответ сохранил обработчик pagehide
+    var activeRequest = null; // запрос, ответ на который ещё идёт; saved — часть ответа уже сохранил обработчик pagehide
     var toastTimer = null;
 
     // Voice runtime state
@@ -360,9 +364,13 @@
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ conversationId: conversationId, messages: savedMessages.slice(-40) }));
       } catch (e) {}
     }
+    /** Имя, телефон и e-mail из карточки заявки в хранилище браузера не попадают. */
+    function storedLeadCard(card) {
+      return card ? Object.assign({}, card, { contact: {} }) : null;
+    }
     function rememberMessage(role, content, meta) {
       meta = meta || {};
-      savedMessages.push({ role: role, content: content, emotion: meta.emotion, sources: meta.sources || [], detectedLang: meta.detectedLang, leadCard: meta.leadCard || null, ttsText: meta.ttsText || null, ttsToken: meta.ttsToken || null });
+      savedMessages.push({ role: role, content: content, emotion: meta.emotion, sources: meta.sources || [], detectedLang: meta.detectedLang, leadCard: storedLeadCard(meta.leadCard), ttsText: meta.ttsText || null, ttsToken: meta.ttsToken || null });
       saveHistory();
     }
 
@@ -1020,6 +1028,8 @@
         });
       };
       activeAbort = new AbortController();
+      var request = { saved: false };
+      activeRequest = request;
       try {
         var res = await fetch(apiUrl + '?stream=1', {
           method: 'POST',
@@ -1080,7 +1090,7 @@
         activeAbort = null;
         sendBtn.innerHTML = ICON_SEND;
       }
-      if (leaving) return;
+      if (request.saved) return;
 
       pending.remove();
       var finalText = (done && done.reply) || answer;
@@ -1246,13 +1256,15 @@
 
     // Посетитель ушёл на другую страницу: сохраняем недописанный вопрос и уже полученную часть ответа.
     window.addEventListener('pagehide', function () {
-      leaving = true;
-      if (busy) rememberMessage('assistant', [partialAnswer, x().stopped].filter(Boolean).join('\n\n'), {});
+      if (busy && activeRequest && !activeRequest.saved) {
+        activeRequest.saved = true;
+        rememberMessage('assistant', [partialAnswer, x().stopped].filter(Boolean).join('\n\n'), {});
+        if (activeAbort) activeAbort.abort();
+      }
       try { sessionStorage.setItem(DRAFT_KEY, inp.value); } catch (e) {}
     });
     // Кнопка «Назад» может вернуть страницу из памяти браузера: окно и диалог там старые — обновляем.
     window.addEventListener('pageshow', function (e) {
-      leaving = false;
       if (!e.persisted) return;
       loadHistory();
       renderSavedMessages();
@@ -1269,13 +1281,18 @@
     });
     micBtn.addEventListener('click', togglePttMic);
 
+    // Safari до версии 16 не знает requestSubmit.
+    function submitForm() {
+      if (form.requestSubmit) form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (busy && activeAbort) { activeAbort.abort(); return; }
       sendMessage(inp.value);
     });
     inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitForm(); }
     });
 
     langSel.value = uiLang;
