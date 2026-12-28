@@ -61,7 +61,7 @@ jobs:
       - name: Smoke test
         run: |
           docker run -d --name ai -p 3030:3030 \
-            -e APP_ENV=production -e ALLOW_MEMORY_STORE=1 \
+            -e APP_ENV=production -e ALLOW_MEMORY_STORE=1 -e ALLOWED_ORIGINS=https://flazer.az \
             -e ADMIN_TOKEN=ci-admin-token-0123456789-0123456789 -e CLIENT_HASH_SALT=ci-hash-salt-0123456789-0123456789 \
             -e ASSISTANT_HOST=0.0.0.0 -e AUTO_CRAWL_ON_START=false \
             flazer-ai-ci
