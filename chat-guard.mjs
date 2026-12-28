@@ -332,6 +332,19 @@ function lastSentenceEnd(text) {
   return pos;
 }
 
+const MANAGER_WORD = /менеджер|menecer|manager|yönetici|temsilci/iu;
+const contactsIn = (s) => [...collectPhones(s), ...(s.match(EMAIL) || []).map((e) => e.toLowerCase())];
+
+/** Предложение только отправляет к менеджеру по контактам, которые уже есть во фразе-замене: второй раз они не нужны. */
+function repeatsContacts(sentence, fallback) {
+  const found = contactsIn(sentence);
+  if (!found.length || !MANAGER_WORD.test(sentence)) return false;
+  const known = contactsIn(fallback);
+  if (!found.every((c) => known.includes(c))) return false;
+  const rest = sentence.replace(MD_LINK, '$1').replace(EMAIL, ' ').replace(PHONE, ' ');
+  return (rest.match(/\p{L}+/gu) || []).length <= 8 && !/\d/.test(rest);
+}
+
 export class ReplyFilter {
   /**
    * @param {object} o
@@ -348,6 +361,7 @@ export class ReplyFilter {
     this.buffer = '';
     this.text = ''; // то, что увидел посетитель
     this.violations = [];
+    this.replaced = false; // фраза-замена с контактами менеджера уже показана
   }
 
   push(chunk) {
@@ -438,7 +452,10 @@ export class ReplyFilter {
       const first = !this.violations.some((v) => v !== 'link' && !v.startsWith('language'));
       this.violations.push(reason);
       if (!first) return;
+      this.replaced = true;
       out = this.fallback + (piece.match(/\s+$/)?.[0] || ' ');
+    } else if (this.replaced && repeatsContacts(piece, this.fallback)) {
+      return;
     } else {
       out = this.#fixLinks(piece);
     }

@@ -226,6 +226,21 @@ describe('Проверка ответа модели', () => {
     assert.equal(f.text, 'Офис: ул. Б. Буниадова, 12. Вот [Октобин](https://flazer.az/ru/oktobin) и приз. Конец');
   });
 
+  it('после фразы-замены контакты менеджера не повторяются, остальное остаётся', () => {
+    const fallback = 'Точных данных нет — их подтвердит менеджер: +994 10 250 07 78, flazermmc@gmail.com.';
+    const source = buildEvidence('+994 10 250 07 78 +994 51 555 81 81 flazermmc@gmail.com');
+    const run = (text) => {
+      const f = new ReplyFilter({ evidence: source, fallback, resolveUrl: () => null, emit() {} });
+      for (const c of text.match(/.{1,5}/gs)) f.push(c);
+      return f.flush().trim();
+    };
+    const dup = 'Уточните её у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.';
+    assert.equal(run(`Цена — 0,20 AZN. ${dup}`), fallback);
+    assert.equal(run(`Цена — 0,20 AZN. ${dup} Напишите размеры.`), `${fallback} Напишите размеры.`);
+    assert.equal(run(dup), dup); // замены не было — контакты нужны
+    for (const keep of ['Телефон офиса: +994 51 555 81 81.', 'Отправьте чертёж в PDF на flazermmc@gmail.com.']) assert.equal(run(`Цена — 0,20 AZN. ${keep}`), `${fallback} ${keep}`);
+  });
+
   it('выдуманная цена не доходит до посетителя даже по частям', withApp(
     { reply: 'Да, делаем такие коробки. Цена 0,45 AZN за штуку. При большом тираже 0,30 AZN. Напишите размеры.' },
     async ({ post, store }) => {

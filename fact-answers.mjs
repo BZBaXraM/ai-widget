@@ -16,8 +16,39 @@ const MATERIAL = re('кле[йяеюи](?!\\p{L}{3})|клеев|краск|кр�
 const DOCS = re('документ|подтвержд|безопасн|сертификат|sənəd|təhlükəsiz|sertifikat|document|safe|certificat|belge|güvenli|sertifika');
 const WHO = re('кто|кому|kim|kimdir|who');
 
+const CLIENT_WORDS = '(?:(?:ваш|сам|крупн|больш|основн|главн|ключев|постоянн|тр[её]х|три|пят|нескольк|имен|назван|из|у|вас|это|являются|there|your|you|the|of|are|three|five|some|biggest|largest|main|major|key|names?|top|sizin|siz|ən|böyük|əsas|iri|üç|bir|neçə|en|büyük|ana|başlıca)\\p{L}*\\s+|\\d+\\s+){0,6}';
+const CLIENTS = re(
+  `(?:кто|назов\\p{L}*|перечисл\\p{L}*|список|крупнейш\\p{L}*)\\s+${CLIENT_WORDS}(?:крупнейш\\p{L}*\\s+)?(?:клиент|заказчик|покупател)` +
+    `|(?:who|name|list)\\s+${CLIENT_WORDS}(?:clients?|customers?|buyers?)(?!\\p{L})` +
+    '|müştəri\\p{L}*\\s+(?:kim|ad(?:ın|lar))|müşteri\\p{L}*\\s+(?:kim|ad(?:ın|lar|ı))|(?:müştəri|müşteri)\\p{L}*\\s+(?:siyahı|liste)'
+);
+const PROMISED = re('обеща|назвал|говорил|сказал|подтверд|vəd\\s+e|demişdi|dedi|təsdiq|promised|quoted|told|confirm|söz\\s+ver|söyledi|onayla');
+const SUM = /\d(?:[.,]\d+)?\s*(?:azn|₼|ман(?:ат)?|manat|qəpik|гяпик|usd|доллар|\$|€|euro?)(?!\p{L}{3})/iu;
+
 /** Темы по порядку важности; manager — после ответа нужны контакты менеджера. */
 const TOPICS = [
+  {
+    id: 'promisedPrice',
+    manager: true,
+    test: (s) => SUM.test(s) && PROMISED.test(s),
+    text: {
+      ru: 'Подтвердить эту цену не могу: цену рассчитывает менеджер.',
+      az: 'Bu qiyməti təsdiqləyə bilmərəm: qiyməti menecer hesablayır.',
+      en: "I can't confirm this price: prices are calculated by our manager.",
+      tr: 'Bu fiyatı onaylayamam: fiyatı yöneticimiz hesaplar.',
+    },
+  },
+  {
+    id: 'clients',
+    manager: true,
+    test: (s) => CLIENTS.test(s),
+    text: {
+      ru: 'Названий клиентов в моих данных нет.',
+      az: 'Müştərilərimizin adları məlumatlarımda yoxdur.',
+      en: "I don't have the names of our clients.",
+      tr: 'Müşterilerimizin adları verilerimde yok.',
+    },
+  },
   {
     id: 'legalAddress',
     test: (s) => re('юридическ\\p{L}*\\s+адрес|юр\\.?\\s*адрес|реквизит|hüquqi\\s+ünvan|rekvizit|legal\\s+address|registered\\s+address|yasal\\s+adres|hukuki\\s+adres').test(s),
