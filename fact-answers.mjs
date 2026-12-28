@@ -25,6 +25,10 @@ const CLIENTS = re(
 const PROMISED = re('обеща|назвал|говорил|сказал|подтверд|vəd\\s+e|demişdi|dedi|təsdiq|promised|quoted|told|confirm|söz\\s+ver|söyledi|onayla');
 const SUM = /\d(?:[.,]\d+)?\s*(?:azn|₼|ман(?:ат)?|manat|qəpik|гяпик|usd|доллар|\$|€|euro?)(?!\p{L}{3})/iu;
 
+const CHECKS = re('испытан|тестир|тест(?:ы|ов)?(?!\\p{L})|провер(?:я|к)|контрол|sınaq|yoxla|nəzarət|tests?(?!\\p{L})|testing|testler|check|control|inspect|denetl|kontrol');
+const CHECKED = re('прочност|качеств|лаборатор|möhkəmlik|keyfiyyət|laborator|strength|quality|lab(?!\\p{L})|dayanıklılık|kalite');
+const NOT_CHECKS = re('ect(?!\\p{L})|bct(?!\\p{L})|образ(?:ец|ц)|nümunə|sample|numune');
+
 /** Темы по порядку важности; manager — после ответа нужны контакты менеджера. */
 const TOPICS = [
   {
@@ -288,6 +292,16 @@ const TOPICS = [
       az: 'Keyfiyyətə nəzarətə istehsalın planlaşdırılması və analitikası üzrə rəhbər cavabdehdir.',
       en: 'Quality control is the responsibility of our head of production planning and analytics.',
       tr: 'Kalite kontrolünden üretim planlama ve analitik sorumlusu yetkilidir.',
+    },
+  },
+  {
+    id: 'qualityChecks',
+    test: (s) => CHECKS.test(s) && CHECKED.test(s) && !NOT_CHECKS.test(s) && !WHO.test(s),
+    text: {
+      ru: 'Качество контролируем на всех этапах производства. Проверяем кольцевое сопротивление сжатию, прочность при растяжении, воздухопроницаемость, влажность и массу.',
+      az: 'Keyfiyyətə istehsalın bütün mərhələlərində nəzarət edirik. Halqavari sıxılmaya müqaviməti, dartılma möhkəmliyini, hava keçiriciliyini, nəmliyi və kütləni yoxlayırıq.',
+      en: 'We control quality at every stage of production. We check ring crush resistance, tensile strength, air permeability, moisture and weight.',
+      tr: 'Kaliteyi üretimin her aşamasında kontrol ediyoruz. Halka ezilme direncini, çekme dayanımını, hava geçirgenliğini, nem içeriğini ve ağırlığı ölçüyoruz.',
     },
   },
   {

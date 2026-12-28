@@ -158,3 +158,34 @@ describe('Клиенты и чужая цена (проверка в брауз�
     });
   it('правило о клиентах есть в промпте', () => assert.match(buildAssistantSystemPrompt(), /названий клиентов в данных нет/));
 });
+
+describe('Проверки качества: все пять показателей (повторный тест v2, вопрос 45)', () => {
+  const ALL = {
+    ru: /сжатию.*растяжении.*воздухопроницаемость.*влажность.*массу/,
+    az: /sıxılmaya.*dartılma.*hava keçiriciliyini.*nəmliyi.*kütləni/,
+    en: /ring crush.*tensile.*air permeability.*moisture.*weight/,
+    tr: /ezilme.*çekme.*hava geçirgenliğini.*nem.*ağırlığı/,
+  };
+  for (const [lang, q] of [
+    ['az', 'Hansı möhkəmlik sınaqları keçirdmisiniz?'],
+    ['az', 'Keyfiyyətə nəzarət edirsiz?'],
+    ['az', 'Laboratoriyada nəyi yoxlayırsınız?'],
+    ['ru', 'Какие испытания на прочность вы проводите?'],
+    ['ru', 'Как вы проверяете качество?'],
+    ['ru', 'Что проверяет ваша лаборатория?'],
+    ['en', 'What strength tests do you run?'],
+    ['en', 'How do you control quality?'],
+    ['tr', 'Hangi dayanıklılık testlerini yapıyorsunuz?'],
+  ])
+    it(`${lang}: ${q}`, async () => assert.match(await say(q, lang), ALL[lang]));
+  it('соседние темы не перехватываются', () => {
+    assert.deepEqual(factTopics('Кто отвечает за качество?'), ['quality']);
+    assert.deepEqual(factTopics('Кто контролирует качество?'), ['quality']);
+    assert.deepEqual(factTopics('ECT və BCT möhkəmlik sınaqlarının nəticələri necədir?'), ['strength']);
+    for (const q of ['Можно тестовый образец?', 'Можно проверить качество на образце?', 'Нужны качественные коробки', 'Проверьте мой заказ']) assert.ok(!factTopics(q).includes('qualityChecks'), q);
+  });
+  it('все пять есть в промпте и в базе голосового агента', () => {
+    for (const text of [buildAssistantSystemPrompt(), buildSalesManagerKnowledgeDoc()])
+      for (const w of ['кольцевое сопротивление сжатию', 'прочность при растяжении', 'воздухопроницаемость', 'влажность', 'массу']) assert.ok(text.includes(w), w);
+  });
+});
