@@ -15,7 +15,7 @@
 import { detectLanguage, turkicByWords, turkicScores } from './rag.mjs';
 import { buildAssistantSystemPrompt, buildChatMessages, buildRewriteMessages, OPEN_PAGE_TOOL } from './prompt.mjs';
 import { estimateMessagesTokens } from './llm.mjs';
-import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
+import { screenMessage, buildEvidence, foreignWords, ReplyFilter } from './chat-guard.mjs';
 import { UsageLimits, ModelBudget } from './usage-limits.mjs';
 import { isAffirmation, isBareAnswer, isTranslitRussian } from './order-flow.mjs';
 import { overviewLine, overviewStep } from './overview.mjs';
@@ -456,6 +456,7 @@ export class ChatService {
       ].join('\n'),
       { questionText: [text, ...history.map((m) => m.content)].join('\n') }
     );
+    const visitorText = [text, ...history.filter((m) => m.role === 'user').map((m) => m.content)].join('\n');
     const filter = new ReplyFilter({
       evidence,
       fallback: t('guard_unverified', lang, contactVars()),
@@ -463,7 +464,7 @@ export class ChatService {
       emit: (chunk) => emit('delta', { text: chunk }),
       minOrder: SALES_FACTS.minOrderQuantity,
       lang,
-      visitorText: [text, ...history.filter((m) => m.role === 'user').map((m) => m.content)].join('\n'),
+      visitorText,
     });
     const journal = [];
     const onAttempt = (a) => {
@@ -531,7 +532,7 @@ export class ChatService {
       if (!held.trim()) return;
       let rewritten = '';
       try {
-        const res = await askModel({ input: buildRewriteMessages(held, lang), useTools: [], onDelta: (chunk) => (rewritten += chunk) });
+        const res = await askModel({ input: buildRewriteMessages(held, lang, foreignWords(held, lang, visitorText)), useTools: [], onDelta: (chunk) => (rewritten += chunk) });
         if (res.denied || res.finishReason === 'length') rewritten = '';
       } catch (err) {
         if (err.code === 'aborted' || signal?.aborted) throw err;

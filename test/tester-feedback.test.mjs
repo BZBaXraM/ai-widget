@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChatService, mayOpenPage } from '../chat-service.mjs';
-import { ReplyFilter, foreignWords } from '../chat-guard.mjs';
+import { ReplyFilter, fixMixedWords, foreignWords } from '../chat-guard.mjs';
 import { MemoryStore } from '../store.mjs';
 import { LlmClient } from '../llm.mjs';
 import { SiteKnowledgeBase } from '../rag.mjs';
@@ -121,6 +121,16 @@ describe('Чужой алфавит', () => {
     for (const lang of ['ru', 'en', 'tr']) assert.equal(foreignWords('Box 纸箱 40×30', lang, lang === 'ru' ? 'коробка' : '').length, 1, lang);
     assert.deepEqual(foreignWords('Qalınlıq 120 μm, 25 °C, №5 — «Oktobin» ✓', 'az'), []);
     assert.deepEqual(foreignWords('«კონკრეტ» sözü', 'az', 'კონკრეტ nədir?'), [], 'слово самого посетителя');
+  });
+  it('кириллица внутри латинского слова чинится, и предложение не пропадает', () => {
+    const f = new ReplyFilter({ evidence: { times: new Set() }, fallback: '', resolveUrl: () => null, emit() {}, lang: 'az' });
+    for (const c of ['**1-ci hissə — məhsullar:** dördkла', 'пanlı və özüyığılan qutular. ', 'Davam edim?']) f.push(c);
+    assert.equal(f.flush(), '**1-ci hissə — məhsullar:** dördklapanlı və özüyığılan qutular. Davam edim?');
+    assert.equal(f.takeHeld(), '');
+    assert.deepEqual(f.violations, []);
+    assert.equal(fixMixedWords('qаpaq', 'az'), 'qapaq');
+    assert.equal(fixMixedWords('T21 və Т21, коробка, QR-код', 'az'), 'T21 və Т21, коробка, QR-код', 'отдельные слова не трогаем');
+    assert.equal(fixMixedWords('WPDшный станок', 'ru'), 'WPDшный станок');
   });
   it('такое предложение посетитель не видит до перевода', () => {
     const f = new ReplyFilter({ evidence: { times: new Set() }, fallback: '', resolveUrl: () => null, emit() {}, lang: 'az' });

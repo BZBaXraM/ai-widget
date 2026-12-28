@@ -29,11 +29,11 @@ const REPLY_LANG = Object.freeze({
 });
 
 /** Просьба переписать часть ответа, в которую попали слова другого языка (ReplyFilter). */
-export function buildRewriteMessages(text, lang) {
+export function buildRewriteMessages(text, lang, words = []) {
   return [
     {
       role: 'system',
-      content: `Перепиши текст пользователя на ${LANG_LABELS[lang] || LANG_LABELS.ru} языке, чтобы в нём не осталось слов других языков. Сохрани смысл, числа, имена, телефоны, ссылки и разметку Markdown. Ничего не добавляй и не отвечай на текст. Верни только переписанный текст. ${REPLY_LANG[lang] && lang !== 'ru' ? REPLY_LANG[lang] : ''}`.trim(),
+      content: `Перепиши текст пользователя на ${LANG_LABELS[lang] || LANG_LABELS.ru} языке, чтобы в нём не осталось слов других языков.${words.length ? ` Обязательно замени: ${[...new Set(words)].slice(0, 10).join(', ')}.` : ''} Сохрани смысл, числа, имена, телефоны, ссылки и разметку Markdown. Ничего не добавляй и не отвечай на текст. Верни только переписанный текст. ${REPLY_LANG[lang] && lang !== 'ru' ? REPLY_LANG[lang] : ''}`.trim(),
     },
     { role: 'user', content: stripPromptTags(text) },
   ];

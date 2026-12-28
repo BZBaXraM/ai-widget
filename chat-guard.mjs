@@ -313,6 +313,25 @@ export function foreignWords(text, lang, visitorText = '') {
   return lang === 'ru' && found.length < 2 ? [] : found;
 }
 
+// Одна буква — двойник латинской («qаpaq» с русской «а»), кусок длиннее — по звучанию («dördkлапanlı»).
+const LOOKALIKE = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', к: 'k', м: 'm', т: 't', в: 'b', н: 'h' };
+const SOUND = { а: 'a', б: 'b', в: 'v', г: 'q', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ç', ш: 'ş', щ: 'ş', ъ: '', ы: 'ı', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i' };
+const SOUND_BY_LANG = { en: { г: 'g', х: 'h', ч: 'ch', ш: 'sh', щ: 'sh', ы: 'y' }, tr: { г: 'g', х: 'h' } };
+/** Кириллица внутри латинского слова: модель изредка так пишет азербайджанские слова. Чиним сами, без второго запроса. */
+export function fixMixedWords(text, lang) {
+  if (!lang || lang === 'ru') return text;
+  const sound = { ...SOUND, ...SOUND_BY_LANG[lang] };
+  return text.replace(/(?<=\p{Script=Latin})[\u0400-\u04FF]+|[\u0400-\u04FF]+(?=\p{Script=Latin})/gu, (part) =>
+    [...part]
+      .map((c) => {
+        const low = c.toLowerCase();
+        const to = (part.length === 1 && LOOKALIKE[low]) || (sound[low] ?? c);
+        return low === c ? to : to.charAt(0).toUpperCase() + to.slice(1);
+      })
+      .join('')
+  );
+}
+
 /** Конец первого законченного предложения в буфере или -1. Внутри [текста ссылки](…) не режем. */
 function sentenceEnd(buf) {
   const re = /[.!?…]+["»”)*_]*(?=\s)\s+|\n+/gu;
@@ -376,7 +395,7 @@ export class ReplyFilter {
     this.buffer += chunk;
     let end;
     while ((end = sentenceEnd(this.buffer)) !== -1) {
-      const piece = this.buffer.slice(0, end);
+      const piece = fixMixedWords(this.buffer.slice(0, end), this.lang);
       this.buffer = this.buffer.slice(end);
       if (this.#hold(piece + this.buffer, piece)) return;
       this.#release(piece);
@@ -385,7 +404,7 @@ export class ReplyFilter {
 
   /** Конец ответа. complete=false — модель оборвана: недописанное предложение не показываем. */
   flush({ complete = true } = {}) {
-    const rest = this.buffer;
+    const rest = fixMixedWords(this.buffer, this.lang);
     this.buffer = '';
     if (rest.trim() && complete && !this.#hold(rest, rest)) this.#release(rest);
     if (this.held && !complete) this.held = this.held.slice(0, Math.max(0, lastSentenceEnd(this.held)));
@@ -408,7 +427,7 @@ export class ReplyFilter {
 
   /** Переписанный хвост проходит те же проверки; предложения, где чужой язык остался, не показываем. */
   releaseRewritten(text) {
-    let rest = String(text || '').trim();
+    let rest = fixMixedWords(String(text || '').trim(), this.lang);
     while (rest.trim()) {
       const end = sentenceEnd(rest);
       const piece = end === -1 ? rest : rest.slice(0, end);
