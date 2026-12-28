@@ -10,6 +10,9 @@
  *   npm run eval -- --concurrency 1              # по одной фразе (по умолчанию 6 одновременно)
  *   npm run eval -- --runs 1                     # быстрый прогон (по умолчанию каждая фраза — 3 раза, итог по большинству)
  *   npm run eval -- --max-cost 1.5              # остановиться, когда ответы и судья вместе потратят $1.5
+ * Платный прогон останавливается сам, если вместо модели ответил шаблон, API вернул ошибку или не ответил судья;
+ * отчёт сохраняется и при Ctrl+C. Правила платных прогонов — prompts/paid-eval-rules.md.
+ *
  *   npm run eval -- --retrieval                  # без API и модели: находит ли поиск нужный факт
  *
  * Печатает итог («17/20 ответов, 9/10 переходов») и сохраняет протокол в evals/reports/<дата>.md (+ .json).
@@ -145,6 +148,13 @@ export function invalidReason({ engine, inputTokens, answers, judgeErrors = 0, u
   return '';
 }
 
+/** Ответ запасного шаблона или ошибка API: прогон уже не засчитать, дальше он только тратит деньги. '' — всё в порядке. */
+export function haltReason(r) {
+  if (r.fallback) return `вместо модели ответил шаблон (${r.fallback}): проверьте лимиты сервера и ключ`;
+  if (r.error) return `ошибка API: ${r.error}`;
+  return '';
+}
+
 export const isLoopback = (url) => ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname);
 
 /** Отправляет одну фразу в API потоком и собирает ответ, переход и время до первого текста. */
@@ -211,17 +221,19 @@ async function askStream({ baseUrl, phrase, text = phrase.text, conversationId =
 /** Один прогон фразы; before — предыдущие реплики посетителя в том же диалоге. */
 async function runPhrase(opts) {
   let conversationId = null;
+  let fallback = ''; // шаблон вместо модели хотя бы в одной реплике
   const usage = { inputTokens: 0, outputTokens: 0 }; // вместе с предыдущими репликами: они тоже оплачиваются
   const ask = async (extra) => {
     const r = await askStream({ ...opts, conversationId, ...extra });
     usage.inputTokens += r.done?.usage?.inputTokens || 0;
     usage.outputTokens += r.done?.usage?.outputTokens || 0;
-    return { ...r, usage };
+    if (/^templates-/.test(r.done?.engine || '')) fallback ||= r.done.engine;
+    return { ...r, usage, fallback };
   };
   for (const text of opts.phrase.before || []) {
     const r = await ask({ text });
     conversationId = r.done?.conversationId || conversationId;
-    if (r.error) return r;
+    if (r.error || r.fallback) return r;
   }
   return ask({});
 }
@@ -354,7 +366,7 @@ async function loadKnowledgeForRetrieval(cfg) {
       await store.close();
     }
   }
-  return JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'knowledge.json'), 'utf8'));
+  return JSON.parse(await fs.readFile(process.env.EVAL_KNOWLEDGE_FILE || path.join(ROOT, 'data', 'knowledge.json'), 'utf8'));
 }
 
 async function main() {
@@ -374,6 +386,10 @@ async function main() {
   let judge = null;
   let judgeErrors = 0;
   let stopped = '';
+  let interrupted = false;
+  const halt = (reason) => {
+    stopped ||= `остановлен: ${reason}`;
+  };
   const maxCost = args['max-cost'] === undefined ? Infinity : Number(args['max-cost']);
   if (!(maxCost > 0)) throw new Error('--max-cost: нужна сумма в долларах, например --max-cost 1.5');
   const pricing = new LlmClient(cfg.llm);
@@ -410,7 +426,21 @@ async function main() {
       console.error(`API недоступен (${baseUrl}): ${err.message}. Запустите сервер: npm start`);
       process.exit(2);
     }
-    if (args.engine !== 'templates' && args.judge !== 'off') {
+    const paidRun = args.engine !== 'templates';
+    if (paidRun && !llm?.enabled) {
+      console.error('На сервере не настроена модель. Нужны шаблоны — добавьте --engine templates');
+      process.exit(2);
+    }
+    // Ctrl+C и kill: фразы, которые уже спрашиваются, досчитываются, и отчёт сохраняется. Второй сигнал — выход сразу.
+    for (const signal of ['SIGINT', 'SIGTERM']) {
+      process.on(signal, () => {
+        if (interrupted) process.exit(130);
+        interrupted = true;
+        halt('прерван вручную');
+        console.warn('Останавливаюсь: дождусь начатых фраз и сохраню отчёт. Ещё раз — выйти без отчёта.');
+      });
+    }
+    if (paidRun && args.judge !== 'off') {
       const kb = new SiteKnowledgeBase(await loadKnowledgeForRetrieval(cfg), { defaultLang: cfg.defaultLang });
       judge = createJudge({ kb, model: typeof args.judge === 'string' ? args.judge : process.env.EVAL_JUDGE_MODEL || DEFAULT_JUDGE_MODEL });
       if (!judge) console.warn('Судья не настроен (нет LLM_API_KEY): проверяются только правила');
@@ -424,17 +454,24 @@ async function main() {
         const verdict = r.error && !reply ? { pass: false, reason: `ошибка: ${r.error}` } : checkResult(p.check, { reply, action, lang: p.lang, visitorText: [...(p.before || []), p.text].join('\n') });
         if (r.done?.engine) engines.add(r.done.engine);
         if (r.done?.model) models.add(r.done.model);
-        attempts.push({ r, reply, action, verdict });
+        const why = paidRun ? haltReason(r) : '';
+        attempts.push({ r, reply, action, verdict: why ? { pass: false, reason: why } : verdict });
+        if (why) {
+          halt(`${p.id} — ${why}`);
+          break;
+        }
       }
+      const broken = paidRun && attempts.some((a) => haltReason(a.r)); // судье такую фразу не отдаём
       // Переходы проверяются точно по адресу, остальное после правил читает судья.
       answersUsd += attempts.reduce((sum, a) => sum + pricing.estimateCostUsd(a.r.usage.inputTokens, a.r.usage.outputTokens, args.model || cfg.llm.modelFast), 0);
-      const toJudge = judge && p.category !== 'navigation' ? attempts.filter((a) => a.reply) : [];
+      const toJudge = judge && !broken && p.category !== 'navigation' ? attempts.filter((a) => a.reply) : [];
       if (toJudge.length) {
         try {
           const verdicts = await judge.judge(p, toJudge.map((a) => (a.action ? `<action>open_page ${a.action.url}</action> ${a.reply}` : a.reply)));
           applyVerdicts(p.check, toJudge, verdicts);
         } catch (err) {
           judgeErrors += 1;
+          halt(`судья не ответил по ${p.id}: ${err.message}`);
           console.warn(`судья: ${p.id} — ${err.message}`);
           applyVerdicts(p.check, toJudge, null);
         }
@@ -467,7 +504,7 @@ async function main() {
     const workers = Math.max(1, Math.min(12, Number(args.concurrency) || 6));
     await Promise.all(
       Array.from({ length: workers }, async () => {
-        while (queue.length) {
+        while (queue.length && !stopped) {
           // Запас — по средней цене фразы на каждого, кто ещё ждёт ответа: иначе параллельные запросы превысят предел.
           const spent = answersUsd + (judge?.spent.costUsd || 0);
           const finished = results.filter(Boolean).length;
@@ -525,7 +562,8 @@ async function main() {
   else console.log(`Цена: $${costUsd.toFixed(4)}${judge ? `, судья $${judge.spent.costUsd.toFixed(4)}` : ''}${invalid ? `; ПРОГОН НЕ ЗАСЧИТАН: ${invalid}` : ''}`);
   if (mode !== 'retrieval') console.log(`Итог: ${summary.headline} — приёмка ${summary.accepted ? 'пройдена' : 'не пройдена'}`);
   console.log(`Протокол: ${path.relative(ROOT, base)}.md`);
-  if (args.strict && !summary.accepted) process.exit(1);
+  // Код 1 не даёт цепочке «набор && набор» запустить следующий платный прогон.
+  if (stopped || (args.strict && !summary.accepted)) process.exit(1);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

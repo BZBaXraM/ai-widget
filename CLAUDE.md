@@ -29,7 +29,7 @@ CI also runs `node --check` on `public/*.js` and `integrations/php/ai-widget.js`
 
 ### Eval (answer quality)
 
-**LLM runs spend the owner's OpenAI balance (about $15 on 23.12.2026, mostly the judge): name the expected cost and get consent first.** `--retrieval` and `--engine templates` do not call the model.
+**LLM runs spend the owner's OpenAI balance (about $15 on 23.12.2026, mostly the judge): name the expected cost and get consent first.** `--retrieval` and `--engine templates` do not call the model. **Before any paid run read `prompts/paid-eval-rules.md` and follow it**: one set at a time; the runner stops itself (exit code 1, report saved) on template answers, API or judge errors and Ctrl+C.
 
 Runs against a running server, except `--retrieval`. Reports go to `evals/reports/`.
 
@@ -87,6 +87,7 @@ Off by default (`VOICE_ENABLED=false`): stage 1 is text only. The server returns
 
 ## Docs
 
+- `prompts/paid-eval-rules.md`: rules for paid eval runs: costs, server settings, order, past mistakes.
 - `README.md`: setup, limits table, HTTP API, updating site content.
 - `DEMO.md`: stage 1 demo script: questions with expected answers, lead scenario.
 - `STAGE1.md`: stage 1 status, eval results, known misses. `TZ_STATUS.md`: status against the full spec.
