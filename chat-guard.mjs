@@ -358,13 +358,15 @@ function lastSentenceEnd(text) {
 const MANAGER_WORD = /менеджер|menecer|manager|yönetici|temsilci/iu;
 const contactsIn = (s) => [...collectPhones(s), ...(s.match(EMAIL) || []).map((e) => e.toLowerCase())];
 
+// «По телефону … или по e-mail …»: слова при самих контактах, смысла в предложение не добавляют.
+const CHANNEL_WORDS = /(?<!\p{L})(?:по|или|и|на|телефон\p{L}*|номер\p{L}*|e-?mail\p{L}*|почт\p{L}*|электронн\p{L}*|və|ya|nömrə\p{L}*|e-poçt\p{L}*|ünvan\p{L}*|vasitəsilə|at|or|by|via|phone|veya|numara\p{L}*|e-posta\p{L}*|adres\p{L}*)(?!\p{L})/giu;
 /** Предложение только отправляет к менеджеру по контактам, которые уже есть во фразе-замене: второй раз они не нужны. */
 function repeatsContacts(sentence, fallback) {
   const found = contactsIn(sentence);
   if (!found.length || !MANAGER_WORD.test(sentence)) return false;
   const known = contactsIn(fallback);
   if (!found.every((c) => known.includes(c))) return false;
-  const rest = sentence.replace(MD_LINK, '$1').replace(EMAIL, ' ').replace(PHONE, ' ');
+  const rest = sentence.replace(MD_LINK, '$1').replace(EMAIL, ' ').replace(PHONE, ' ').replace(CHANNEL_WORDS, ' ');
   return (rest.match(/\p{L}+/gu) || []).length <= 8 && !/\d/.test(rest);
 }
 

@@ -2,13 +2,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChatService, mayOpenPage } from '../chat-service.mjs';
-import { ReplyFilter, fixMixedWords, foreignWords } from '../chat-guard.mjs';
+import { ReplyFilter, buildEvidence, fixMixedWords, foreignWords } from '../chat-guard.mjs';
 import { MemoryStore } from '../store.mjs';
 import { LlmClient } from '../llm.mjs';
 import { SiteKnowledgeBase } from '../rag.mjs';
 import { loadConfig } from '../config.mjs';
 import { generateSalesReply, getOrderState } from '../sales-dialogue.mjs';
-import { buildAssistantSystemPrompt } from '../prompt.mjs';
+import { buildAssistantSystemPrompt, nowLine } from '../prompt.mjs';
 import { isOverviewRequest, overviewStep, PARTS } from '../overview.mjs';
 
 const quiet = { error() {}, warn() {}, log() {} };
@@ -165,5 +165,27 @@ describe('Незабранный заказ и менеджер', () => {
     const p = buildAssistantSystemPrompt({ channel: 'text' });
     assert.match(p, /не приехал[^\n]*извинение/);
     assert.match(p, /связаться с менеджером: назови его имя/);
+  });
+});
+
+describe('Ответы, оценённые «частично»', () => {
+  it('рабочий день остаётся рабочим и ночью', () => {
+    const at = (iso) => nowLine(new Date(iso));
+    assert.match(at('2026-12-28T22:01:00Z'), /вторник[^]*Сегодня рабочий день \(09:00–18:00\), в эту минуту фабрика ещё не открылась/);
+    assert.match(at('2026-12-29T08:00:00Z'), /фабрика открыта/);
+    assert.match(at('2026-12-29T14:00:00Z'), /уже закрылась/, '18:00 по Баку');
+    assert.match(at('2026-12-27T08:00:00Z'), /Сегодня выходной/);
+  });
+  it('контакты менеджера после фразы-замены не повторяются', () => {
+    const fallback = 'Точных данных об этом у меня нет — их подтвердит менеджер: +994 10 250 07 78, flazermmc@gmail.com.';
+    const evidence = buildEvidence('+994 10 250 07 78, flazermmc@gmail.com');
+    const f = new ReplyFilter({ evidence, fallback, resolveUrl: () => null, emit() {}, lang: 'ru' });
+    f.push('Цена 0,20 AZN за коробку. Уточните её у менеджера по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com.');
+    assert.equal(f.flush().trim(), fallback);
+  });
+  it('правила о контактах и заказе есть в текстовом чате', () => {
+    const p = buildAssistantSystemPrompt({ channel: 'text' });
+    assert.match(p, /контакты компании: назови телефон офиса, менеджера/);
+    assert.match(p, /как сделать заказ: первым предложением[^\n]*прямо сюда, в чат/);
   });
 });
