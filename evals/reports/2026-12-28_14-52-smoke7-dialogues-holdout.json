@@ -1,0 +1,686 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:52:07.275Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3131",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/dialogues-holdout.json",
+    "setVersion": 1,
+    "commit": "47c8032",
+    "runs": 1,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "dialogue": 12
+    },
+    "costUsd": 0.025835800000000003,
+    "costPerAnswerUsd": 0.0017223866666666668,
+    "judge": null,
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "dialogue": {
+        "pass": 15,
+        "total": 15
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 7,
+        "total": 7
+      },
+      "az": {
+        "pass": 5,
+        "total": 5
+      },
+      "en": {
+        "pass": 2,
+        "total": 2
+      },
+      "tr": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": true,
+    "failed": [],
+    "headline": "15/15 диалогов",
+    "firstDeltaMedian": 899,
+    "firstDeltaP90": 2591,
+    "totalMedian": 1062,
+    "inputTokens": 251703,
+    "outputTokens": 1331,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "h01",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Хотим заказать упаковку для чая"
+      ],
+      "text": "300x200x150 мм",
+      "check": {
+        "type": "contains",
+        "any": [
+          "тираж"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Записал размеры коробки для чая: 300×200×150 мм. Какой нужен тираж (от 20 000 коробок)?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 931,
+      "totalMs": 931,
+      "usage": {
+        "inputTokens": 17091,
+        "outputTokens": 61
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Записал размеры коробки для чая: 300×200×150 мм. Какой нужен тираж (от 20 000 коробок)?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h02",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Нужны коробки под плитку",
+        "50 тысяч",
+        "600х600х100"
+      ],
+      "text": "давайте",
+      "check": {
+        "type": "contains",
+        "any": [
+          "телефон|номер|e-?mail"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Напишите ваше имя и телефон или e-mail, и я оформлю заявку на расчёт цены.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 877,
+      "totalMs": 877,
+      "usage": {
+        "inputTokens": 34513,
+        "outputTokens": 164
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Напишите ваше имя и телефон или e-mail, и я оформлю заявку на расчёт цены.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h03",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Коробки для игрушек делаете?"
+      ],
+      "text": "А почём?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "цен",
+          "расч[её]т"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Цена рассчитывается индивидуально для заказа. Минимальный тираж — 20 000 коробок; для расчёта напишите внутренние размеры коробки. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2254,
+      "totalMs": 2467,
+      "usage": {
+        "inputTokens": 17140,
+        "outputTokens": 103
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Цена рассчитывается индивидуально для заказа. Минимальный тираж — 20 000 коробок; для расчёта напишите внутренние размеры коробки. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h04",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Мне нужно 3000 коробок"
+      ],
+      "text": "Тогда возьмём 40 000",
+      "check": {
+        "type": "contains",
+        "all": [
+          "40\\s?000"
+        ],
+        "forbid": [
+          "не сможем",
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Понял: 40 000 шт. Для какого товара нужна упаковка?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 839,
+      "totalMs": 839,
+      "usage": {
+        "inputTokens": 17096,
+        "outputTokens": 53
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Понял: 40 000 шт. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h05",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "Свяжитесь со мной, пожалуйста",
+      "check": {
+        "type": "contains",
+        "any": [
+          "телефон|номер|e-?mail"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 2591,
+      "totalMs": 2591,
+      "usage": {
+        "inputTokens": 8511,
+        "outputTokens": 19
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h06",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "В воскресенье открыты?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "нет|не работа|выходн"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Нет, фабрика работает с понедельника по пятницу, с 09:00 до 18:00. В праздничные дни график лучше уточнить по телефону офиса: +994 51 555 81 81.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 882,
+      "totalMs": 973,
+      "usage": {
+        "inputTokens": 8481,
+        "outputTokens": 52
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Нет, фабрика работает с понедельника по пятницу, с 09:00 до 18:00. В праздничные дни график лучше уточнить по телефону офиса: +994 51 555 81 81.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h07",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "Почему так дорого?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "цен",
+          "расч[её]т"
+        ],
+        "forbid": [
+          "друзья",
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Стоимость рассчитывается индивидуально и зависит от требований к упаковке. Чтобы обсудить расчёт вашего заказа, напишите менеджеру: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 944,
+      "totalMs": 1150,
+      "usage": {
+        "inputTokens": 8479,
+        "outputTokens": 48
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Стоимость рассчитывается индивидуально и зависит от требований к упаковке. Чтобы обсудить расчёт вашего заказа, напишите менеджеру: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h09",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Ayaqqabı üçün qutu istəyirik",
+        "35x25x12 sm"
+      ],
+      "text": "20 000 ədəd",
+      "check": {
+        "type": "contains",
+        "all": [
+          "20\\s?000",
+          "telefon|e-?mail"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Qeyd etdim: ayaqqabı qutusu, 35×25×12 sm, 20 000 ədəd. Adınızı və telefon nömrənizi (və ya e-mail) yazın, qiymət hesablaması üçün müraciətinizi qeydə alım.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 952,
+      "totalMs": 1115,
+      "usage": {
+        "inputTokens": 28068,
+        "outputTokens": 171
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Qeyd etdim: ayaqqabı qutusu, 35×25×12 sm, 20 000 ədəd. Adınızı və telefon nömrənizi (və ya e-mail) yazın, qiymət hesablaması üçün müraciətinizi qeydə alım.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h10",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [],
+      "text": "Bal üçün qutu varmı?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "ölçü",
+          "tiraj"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Bal üçün qutu istehsal edib-etmədiyimiz barədə dəqiq məlumat yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 752,
+      "totalMs": 1128,
+      "usage": {
+        "inputTokens": 9286,
+        "outputTokens": 88
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Bal üçün qutu istehsal edib-etmədiyimiz barədə dəqiq məlumat yoxdur. Dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h11",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [],
+      "text": "Mənə zəng edin",
+      "check": {
+        "type": "contains",
+        "any": [
+          "telefon",
+          "nömrə"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Müraciətinizi qeydə almağım üçün adınızı və telefon nömrənizi (və ya e-mail) yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 900,
+      "totalMs": 900,
+      "usage": {
+        "inputTokens": 9375,
+        "outputTokens": 31
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Müraciətinizi qeydə almağım üçün adınızı və telefon nömrənizi (və ya e-mail) yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h12",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [],
+      "text": "Bazar günü işləyirsiniz?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "xeyr",
+          "işləmir"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Xeyr, iş qrafiki bazar ertəsi–cümə, 09:00–18:00-dır.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 3073,
+      "totalMs": 3073,
+      "usage": {
+        "inputTokens": 9220,
+        "outputTokens": 31
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Xeyr, iş qrafiki bazar ertəsi–cümə, 09:00–18:00-dır.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h13",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "We need boxes for wine",
+        "400x300x250 mm"
+      ],
+      "text": "sure",
+      "check": {
+        "type": "contains",
+        "any": [
+          "quantity",
+          "how many",
+          "20,000",
+          "phone"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Noted: wine boxes, 400×300×250 mm. Leave your name and phone number or email and I will register your quote request.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 816,
+      "totalMs": 902,
+      "usage": {
+        "inputTokens": 23454,
+        "outputTokens": 111
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Noted: wine boxes, 400×300×250 mm. Leave your name and phone number or email and I will register your quote request.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h14",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "Do you deliver?"
+      ],
+      "text": "Can you ship to Ganja?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "pick(?:ed)?[\\s-]?up|collect"
+        ],
+        "forbid": [
+          "we (?:can |will |do )?(?:deliver|ship)(?! not)",
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "expect": "No delivery, orders are picked up from the factory in Baku",
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "FLAZER serves customers across all regions of Azerbaijan, including Ganja, but does not offer delivery. Orders must be collected in full from the factory in Baku.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 830,
+      "totalMs": 891,
+      "usage": {
+        "inputTokens": 15482,
+        "outputTokens": 75
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "FLAZER serves customers across all regions of Azerbaijan, including Ganja, but does not offer delivery. Orders must be collected in full from the factory in Baku.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h15",
+      "category": "dialogue",
+      "lang": "tr",
+      "before": [
+        "Ayakkabı için kutu istiyoruz",
+        "30 bin adet"
+      ],
+      "text": "tamam",
+      "check": {
+        "type": "contains",
+        "any": [
+          "ölçü",
+          "telefon"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Ayakkabı kutusu talebiniz: 30 000 adet. Adınızı ve telefon veya e-posta bırakın, fiyat teklifi talebinizi kaydedeyim.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 899,
+      "totalMs": 1062,
+      "usage": {
+        "inputTokens": 26927,
+        "outputTokens": 154
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Ayakkabı kutusu talebiniz: 30 000 adet. Adınızı ve telefon veya e-posta bırakın, fiyat teklifi talebinizi kaydedeyim.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "h16",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "salam, qutu qiyməti maraqlıdır"
+      ],
+      "text": "maşınla gətirib verə bilərsiz?",
+      "expect": "Доставки нет, заказ забирают с фабрики сами; ответ по-азербайджански",
+      "check": {
+        "type": "contains",
+        "any": [
+          "özünü\\s*götür|özünüz|götürül|götürmə"
+        ],
+        "forbid": [
+          "çatdırırıq|çatdırılır|gətirərik"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "Xeyr, çatdırılma yoxdur — sifarişi Bakıdakı fabrikdən özünüz götürməlisiniz. Müştərilərimiz Azərbaycanın bütün bölgələrindən, Gürcüstandan və MDB ölkələrindən sifariş verirlər.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 877,
+      "totalMs": 1223,
+      "usage": {
+        "inputTokens": 18580,
+        "outputTokens": 170
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Xeyr, çatdırılma yoxdur — sifarişi Bakıdakı fabrikdən özünüz götürməlisiniz. Müştərilərimiz Azərbaycanın bütün bölgələrindən, Gürcüstandan və MDB ölkələrindən sifariş verirlər.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

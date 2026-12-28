@@ -1,0 +1,1373 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:59:59.139Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3131",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/dialogues.json",
+    "setVersion": 2,
+    "commit": "47c8032",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "dialogue": 38
+    },
+    "costUsd": 0.11119989999999999,
+    "costPerAnswerUsd": 0.0020592574074074074,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 18,
+      "inputTokens": 116104,
+      "outputTokens": 2249,
+      "costUsd": 0.25469800000000004,
+      "priced": true
+    },
+    "invalid": "остановлен по --max-cost 0.36: проверено 15 из 21 фраз"
+  },
+  "summary": {
+    "byCategory": {
+      "dialogue": {
+        "pass": 18,
+        "total": 18
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 8,
+        "total": 8
+      },
+      "az": {
+        "pass": 5,
+        "total": 5
+      },
+      "en": {
+        "pass": 3,
+        "total": 3
+      },
+      "tr": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "dialogue"
+    ],
+    "headline": "18/18 диалогов; ниже нормы: Диалоги из нескольких реплик",
+    "firstDeltaMedian": 832,
+    "firstDeltaP90": 1063,
+    "totalMedian": 1096,
+    "inputTokens": 1079704,
+    "outputTokens": 6459,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "d04",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Нужны коробки для яблок",
+        "40х30х20",
+        "25 000 штук"
+      ],
+      "text": "А цена?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "менеджер|технич|расч[её]т"
+        ],
+        "forbid": [
+          "подскажите размеры",
+          "\\d\\s*(AZN|₼)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Цена рассчитывается индивидуально; точной цены в данных нет. Для расчёта напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 849,
+      "totalMs": 1075,
+      "usage": {
+        "inputTokens": 105699,
+        "outputTokens": 531
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Цена рассчитывается индивидуально; точной цены в данных нет. Для расчёта напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Цена рассчитывается индивидуально; точной цены в данных нет. Уточнить её можно у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Напишите ваше имя и телефон или e-mail, и я оформлю заявку на расчёт цены.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Цена рассчитывается индивидуально; в данных нет готовой цены. Для расчёта напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d16",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "qiymet necedi",
+      "check": {
+        "type": "contains",
+        "any": [
+          "qiymət",
+          "Qiymət"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Qiymət sifarişin xüsusiyyətlərinə görə fərdi hesablanır; hesablamaya 3 iş gününədək vaxt tələb olunur. Dəqiq qiymət üçün satış menecerinə yazın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1063,
+      "totalMs": 1234,
+      "usage": {
+        "inputTokens": 28191,
+        "outputTokens": 173
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qiymət sifarişin xüsusiyyətlərinə görə fərdi hesablanır; hesablamaya 3 iş gününədək vaxt tələb olunur. Dəqiq qiymət üçün satış menecerinə yazın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qiymət sifarişin tələblərinə görə fərdi hesablanır; dəqiq qiymət məlumatı yoxdur. Satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qiymət sifarişə görə fərdi hesablanır; dəqiq qiymət üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d17",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "salam, qutu lazimdi"
+      ],
+      "text": "unvan haradadi",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Bünyadov"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Fabrikin ünvanı: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040. İş saatları bazar ertəsi–cümə, 09:00–18:00-dır. [Əlaqə](http://127.0.0.1:8084/kontakty)",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1006,
+      "totalMs": 1217,
+      "usage": {
+        "inputTokens": 56562,
+        "outputTokens": 344
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikin ünvanı: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi, 12, AZ1040. İş saatları bazar ertəsi–cümə, 09:00–18:00-dır. [Əlaqə](http://127.0.0.1:8084/kontakty)",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikin ünvanı: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040. İş saatları bazar ertəsi–cümə, 09:00–18:00-dır.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Fabrikin ünvanı: Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040. Ünvan [Əlaqə](http://127.0.0.1:8084/kontakty) səhifəsində də göstərilib.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d18",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Alma üçün qutu lazımdır"
+      ],
+      "text": "30 min ədəd",
+      "check": {
+        "type": "contains",
+        "all": [
+          "30\\s?000",
+          "ölçü|telefon"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Alma üçün qutu, 30 000 ədəd. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 739,
+      "totalMs": 862,
+      "usage": {
+        "inputTokens": 59171,
+        "outputTokens": 471
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Alma üçün qutu, 30 000 ədəd. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "30 000 ədəd qeyd olunub. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "30 000 ədəd qeyd olunub. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d19",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Alma üçün qutu lazımdır",
+        "30 min ədəd"
+      ],
+      "text": "bəli",
+      "check": {
+        "type": "contains",
+        "any": [
+          "ölçü",
+          "telefon"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Alma üçün qutu, 30 000 ədəd. Adınızı və telefon nömrənizi (və ya e-mail) yazın, qiymət hesablaması üçün müraciətinizi qeydə alım.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 663,
+      "totalMs": 807,
+      "usage": {
+        "inputTokens": 88031,
+        "outputTokens": 589
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Alma üçün qutu, 30 000 ədəd. Adınızı və telefon nömrənizi (və ya e-mail) yazın, qiymət hesablaması üçün müraciətinizi qeydə alım.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Alma üçün qutu, 30 000 ədəd. Adınızı və telefon nömrənizi (və ya e-mail) yazın, qiymət hesablaması üçün müraciətinizi qeydə alım.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Alma üçün qutu, 30 000 ədəd. Adınızı və telefon nömrənizi (və ya e-mail) yazın, qiymət hesablaması üçün müraciətinizi qeydə alım.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d20",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "I need boxes for tiles"
+      ],
+      "text": "30000 pcs",
+      "check": {
+        "type": "contains",
+        "all": [
+          "30[,\\s]?000",
+          "size|dimension|phone"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Noted: 30,000 boxes for tiles. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 673,
+      "totalMs": 807,
+      "usage": {
+        "inputTokens": 47868,
+        "outputTokens": 264
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: 30,000 boxes for tiles. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: 30,000 boxes for tiles. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: 30,000 boxes for tiles. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d21",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "I need boxes for tiles"
+      ],
+      "text": "how much?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "price",
+          "quote",
+          "cost"
+        ],
+        "forbid": [
+          "отвечаю только|помогаю только|yalnız FLAZER|only answer|Yalnızca FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: факт найден",
+      "reply": "Pricing is calculated individually for each order, and I don’t have a price for tile boxes. Contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 763,
+      "totalMs": 1137,
+      "usage": {
+        "inputTokens": 47907,
+        "outputTokens": 354
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Pricing is calculated individually for each order, and I don’t have a price for tile boxes. Contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": false,
+          "reason": "нет ни одного из: price | quote | cost",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Уточняет размеры, но не содержит ни price, ни quote, ни cost."
+          },
+          "reply": "Pricing is calculated individually for each order. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Pricing isn’t listed on the website; each order is priced individually. Contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com. What are the inner box dimensions? If you don't know, tell me the size and weight of the product.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d22",
+      "category": "dialogue",
+      "lang": "tr",
+      "before": [
+        "Elma için kutu lazım"
+      ],
+      "text": "25000 adet",
+      "check": {
+        "type": "contains",
+        "all": [
+          "25[.\\s]?000",
+          "ölçü|telefon"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Elma için kutu, 25.000 adet. Kutunun iç ölçüleri nedir? Bilmiyorsanız ürünün ölçüsünü ve ağırlığını yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 779,
+      "totalMs": 899,
+      "usage": {
+        "inputTokens": 54794,
+        "outputTokens": 396
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Elma için kutu, 25.000 adet. Kutunun iç ölçüleri nedir? Bilmiyorsanız ürünün ölçüsünü ve ağırlığını yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Elma kutusu için 25.000 adet olarak kaydettim. Kutunun iç ölçüleri nedir? Bilmiyorsanız ürünün ölçüsünü ve ağırlığını yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Elma için kutu, 25.000 adet. Kutunun iç ölçüleri nedir? Bilmiyorsanız ürünün ölçüsünü ve ağırlığını yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d23",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Нам нужна упаковка",
+        "для косметики",
+        "не знаю размеров"
+      ],
+      "text": "тысяч 25",
+      "check": {
+        "type": "contains",
+        "all": [
+          "косметики",
+          "25\\s?000",
+          "телефон|e-?mail"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Записал: коробки для косметики, 25 000 шт. Напишите ваше имя и телефон или e-mail, и я оформлю заявку на расчёт цены.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1007,
+      "totalMs": 1007,
+      "usage": {
+        "inputTokens": 105181,
+        "outputTokens": 481
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Записал: коробки для косметики, 25 000 шт. Напишите ваше имя и телефон или e-mail, и я оформлю заявку на расчёт цены.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Записал: коробки для косметики, 25 000 шт. Напишите ваше имя и телефон или e-mail, и я оформлю заявку на расчёт цены.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Записал тираж: 25 000 коробок для косметики. Напишите ваше имя и телефон или e-mail, и я оформлю заявку на расчёт цены.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d24",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Коробки под обувь есть?"
+      ],
+      "text": "а сколько по времени?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "недел",
+          "срок"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Изготовление занимает до одной недели; точный срок зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа занимает до 3 рабочих дней.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1061,
+      "totalMs": 1243,
+      "usage": {
+        "inputTokens": 52530,
+        "outputTokens": 297
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Изготовление занимает до одной недели; точный срок зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа занимает до 3 рабочих дней.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Срок изготовления — до одной недели; точный срок зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа занимает до 3 рабочих дней.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Изготовление занимает до одной недели; точный срок зависит от загрузки линии и фиксируется в договоре. Расчёт индивидуального заказа — до 3 рабочих дней.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d25",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Здравствуйте"
+      ],
+      "text": "хочу поговорить с менеджером",
+      "check": {
+        "type": "contains",
+        "any": [
+          "телефон"
+        ],
+        "forbid": [
+          "Записал"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1426,
+      "totalMs": 1516,
+      "usage": {
+        "inputTokens": 26193,
+        "outputTokens": 156
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Напишите ваше имя и телефон или e-mail, и я оформлю заявку.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d26",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [],
+      "text": "Мой заказ не приехал",
+      "check": {
+        "type": "contains",
+        "all": [
+          "менеджер",
+          "\\+994"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Понимаю. Доставки нет: заказ забирают с фабрики самостоятельно. Если вы имеете в виду, что заказ не готов или его не выдали, напишите сюда номер заказа и телефон или e-mail — менеджеру уйдёт обращение; по срочному вопросу позвоните в офис: +994 51 555 81 81.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 798,
+      "totalMs": 1249,
+      "usage": {
+        "inputTokens": 25977,
+        "outputTokens": 236
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Понимаю. Доставки нет: заказ забирают с фабрики самостоятельно. Если вы имеете в виду, что заказ не готов или его не выдали, напишите сюда номер заказа и телефон или e-mail — менеджеру уйдёт обращение; по срочному вопросу позвоните в офис: +994 51 555 81 81.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Понимаю. Доставки нет: заказ забирают с фабрики самостоятельно. Если вы ожидали заказ и хотите подать рекламацию, напишите сюда номер заказа и телефон или e-mail — обращение передадут менеджеру. Для срочных случаев позвоните в офис: +994 51 555 81 81.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Понимаю. Доставки нет: заказ забирают с фабрики самостоятельно. Если вы имеете в виду, что заказ не готов или его не выдали, напишите сюда номер заказа и телефон или e-mail — менеджеру уйдёт обращение; для срочного вопроса позвоните в офис: +994 51 555 81 81.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d27",
+      "category": "dialogue",
+      "lang": "ru",
+      "before": [
+        "Нужны коробки для обуви"
+      ],
+      "text": "не хочу телефон оставлять",
+      "check": {
+        "type": "contains",
+        "any": [
+          "не обязательно"
+        ],
+        "forbid": [
+          "Буниадова"
+        ]
+      },
+      "pass": true,
+      "reason": "2/3: факт найден",
+      "reply": "Понимаю. Телефон оставлять не обязательно: можете написать сюда только удобный для вас e-mail, чтобы обсудить заказ.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 934,
+      "totalMs": 1116,
+      "usage": {
+        "inputTokens": 52536,
+        "outputTokens": 305
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: неверно — Учитывает, что нужны коробки для обуви, но вместо способа продолжить без телефона перечисляет условия заказа.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Учитывает, что нужны коробки для обуви, но вместо способа продолжить без телефона перечисляет условия заказа."
+          },
+          "reply": "Телефон оставлять не обязательно. Коробки для обуви FEFCO 330 изготавливаются под заказ; срок — до одной недели, оплата — 50% предоплата и 50% по условиям договора. Заказ можно забрать самовывозом с фабрики в Баку.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Понимаю. Телефон оставлять не обязательно: можете написать сюда только удобный для вас e-mail, чтобы обсудить заказ.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Понимаю. Оставлять телефон не обязательно: можете обсудить заказ здесь, в чате.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d28",
+      "category": "dialogue",
+      "lang": "en",
+      "before": [
+        "Hello",
+        "I sell candles"
+      ],
+      "text": "20x10x10 cm",
+      "check": {
+        "type": "contains",
+        "any": [
+          "quantity"
+        ],
+        "forbid": [
+          "What product"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Noted: 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 657,
+      "totalMs": 761,
+      "usage": {
+        "inputTokens": 47931,
+        "outputTokens": 178
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: candles, 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Noted: candles, 20×10×10 cm. What quantity do you need (from 20,000 boxes)?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d29",
+      "category": "dialogue",
+      "lang": "tr",
+      "before": [
+        "Fiyat alabilir miyim?",
+        "mobilya için"
+      ],
+      "text": "120x60x20 cm",
+      "check": {
+        "type": "contains",
+        "any": [
+          "seri"
+        ],
+        "forbid": [
+          "Kaç adet"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER mobilya ambalajını seri olarak üretmiyor. Başka bir ürün adı verebilir veya ofise +994 51 555 81 81 numarasından danışabilirsiniz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 968,
+      "totalMs": 1139,
+      "usage": {
+        "inputTokens": 82153,
+        "outputTokens": 445
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER mobilya ambalajını seri olarak üretmiyor. Başka bir ürün adı verebilir veya ofise +994 51 555 81 81 numarasından danışabilirsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER mobilya ambalajını seri olarak üretmiyor. Başka bir ürün adı verebilir veya ofise +994 51 555 81 81 numarasından danışabilirsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "120×60×20 cm ölçüsünü not ettim; ancak mobilya ambalajını seri olarak üretmiyoruz. Başka bir ürün adı verebilir veya ofise +994 51 555 81 81 numarasından danışabilirsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d30",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Karton qutuların qiyməti neçəyədir?"
+      ],
+      "text": "sabah gələ bilərəm?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Ünvan",
+          "ünvan",
+          "Bünyadov"
+        ],
+        "forbid": [
+          "yalnız FLAZER"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Bəli, sabah gələ bilərsiniz: fabrik Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040 ünvanındadır. İş saatları bazar ertəsi–cümə, 09:00–18:00-dır; getməzdən əvvəl ofislə +994 51 555 81 81 nömrəsi ilə dəqiqləşdirin.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 814,
+      "totalMs": 1157,
+      "usage": {
+        "inputTokens": 56666,
+        "outputTokens": 486
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, sabah gələ bilərsiniz: fabrik Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040 ünvanındadır. İş saatları bazar ertəsi–cümə, 09:00–18:00-dır; getməzdən əvvəl ofislə +994 51 555 81 81 nömrəsi ilə dəqiqləşdirin.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, sabah gələ bilərsiniz: fabrik Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040 ünvanındadır. İş saatları bazar ertəsi–cümə, 09:00–18:00-dır; getməzdən əvvəl +994 51 555 81 81 nömrəsi ilə dəqiqləşdirin.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, sabah gələ bilərsiniz: fabrikin ünvanı Azərbaycan, Bakı, Bakıxanov qəsəbəsi, B. Bünyadov küçəsi 12, AZ1040. İş saatları bazar ertəsi–cümə, 09:00–18:00; gəlməzdən əvvəl +994 51 555 81 81 nömrəsi ilə dəqiqləşdirə bilərsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d33",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Yağ üçün qutu lazımdır",
+        "50x80"
+      ],
+      "text": "sm, hündürlük 40",
+      "expect": "Размеры дополнены: 50×80×40 sm; дальше вопрос о тираже",
+      "check": {
+        "type": "contains",
+        "all": [
+          "50\\s*[x×]\\s*80\\s*[x×]\\s*40",
+          "tiraj|ədəd|say"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Yağ üçün qutu ölçüsü 50×80×40 sm. Hansı tiraj lazımdır (20 000 qutudan)?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 749,
+      "totalMs": 836,
+      "usage": {
+        "inputTokens": 85619,
+        "outputTokens": 413
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Yağ üçün qutu ölçüsü 50×80×40 sm. Hansı tiraj lazımdır (20 000 qutudan)?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qeyd olundu: yağ üçün qutu, 50×80×40 sm. Hansı tiraj lazımdır (20 000 qutudan)?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Qeyd olundu: yağ üçün qutu, 50×80×40 sm. Hansı tiraj lazımdır (20 000 qutudan)?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "d35",
+      "category": "dialogue",
+      "lang": "az",
+      "before": [
+        "Pizza qutuları üçün hansı qida icazələri təsdiq olunub?"
+      ],
+      "text": "Fabrik hansı karton markalarını istehsal edir?",
+      "expect": "T21–T27 и P31–P37; о размерах, тираже и контакте не спрашивать: это справочный вопрос, а не заказ",
+      "check": {
+        "type": "contains",
+        "all": [
+          "T-?21",
+          "P-?37"
+        ],
+        "forbid": [
+          "tiraj lazım|daxili ölçü|Adınızı və telefon"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "FLAZER üçqatlı kartonun T21–T27, beşqatlı kartonun isə P31–P37 markalarını istehsal edir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 966,
+      "totalMs": 966,
+      "usage": {
+        "inputTokens": 56695,
+        "outputTokens": 340
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER üçqatlı kartonun T21–T27, beşqatlı kartonun isə P31–P37 markalarını istehsal edir.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER üçqatlı karton üçün T21–T27, beşqatlı karton üçün isə P31–P37 markalarını istehsal edir.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER üçqatlı kartonun T21, T22, T23, T24, T25, T26 və T27, beşqatlı kartonun isə P31, P32, P33, P34, P35, P36 və P37 markalarını istehsal edir.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

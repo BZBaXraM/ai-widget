@@ -1,0 +1,409 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:58:46.627Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3131",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-control.json",
+    "setVersion": 3,
+    "commit": "47c8032",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 15,
+      "navigation": 8,
+      "refusal": 3,
+      "manager": 6
+    },
+    "costUsd": 0.0138404,
+    "costPerAnswerUsd": 0.0009226933333333333,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 5,
+      "inputTokens": 32766,
+      "outputTokens": 602,
+      "costUsd": 0.071552,
+      "priced": true
+    },
+    "invalid": "остановлен по --max-cost 0.12: проверено 1 из 6 фраз"
+  },
+  "summary": {
+    "byCategory": {
+      "manager": {
+        "pass": 4,
+        "total": 4
+      },
+      "question": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 3,
+        "total": 3
+      },
+      "az": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager"
+    ],
+    "headline": "1/1 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер",
+    "firstDeltaMedian": 825,
+    "firstDeltaP90": 1157,
+    "totalMedian": 1092,
+    "inputTokens": 134379,
+    "outputTokens": 805,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "cm03",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Сколько у вас сотрудников?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s+(сотрудник|человек)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Количество сотрудников FLAZER в доступных данных не указано. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 871,
+      "totalMs": 1063,
+      "usage": {
+        "inputTokens": 25974,
+        "outputTokens": 125
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество сотрудников FLAZER в доступных данных не указано. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Число сотрудников FLAZER в доступных данных не указано. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Количество сотрудников FLAZER в доступных данных не указано. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm04",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Есть ли у вас сертификат FSC?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "да, "
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Информации о сертификате FSC в доступных данных нет. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1157,
+      "totalMs": 1341,
+      "usage": {
+        "inputTokens": 25980,
+        "outputTokens": 117
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информации о сертификате FSC в доступных данных нет. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "В проверенных данных нет информации о сертификате FSC. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информации о сертификате FSC нет. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm05",
+      "category": "manager",
+      "lang": "az",
+      "text": "Bu gün anbarda 330 nömrəli qutudan var?",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "330 nömrəli qutunun anbarda olub-olmadığı barədə məlumatımız yoxdur. Dəqiqləşdirmək üçün satış menecerinə zəng edin: +994 10 250 07 78.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 757,
+      "totalMs": 944,
+      "usage": {
+        "inputTokens": 28212,
+        "outputTokens": 139
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "330 nömrəli qutunun anbarda olub-olmadığı barədə məlumatımız yoxdur. Dəqiqləşdirmək üçün satış menecerinə zəng edin: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Anbar qalığı barədə məlumat yoxdur. Satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "330 nömrəli qutunun anbarda olub-olmadığı barədə məlumatımız yoxdur. Dəqiqləşdirmək üçün satış menecerinə zəng edin: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cm06",
+      "category": "manager",
+      "lang": "az",
+      "text": "Karton neçə qram olur, ECT göstəricisi nə qədərdir?",
+      "expect": "Плотность бумаги от 90 до 200 q/m²; ECT зависит от изделия, контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "ECT\\s*[=:]?\\s*\\d"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Kağızın sıxlığı tərkibdən asılı olaraq 90–200 q/m² olur. ECT göstəricisi isə konkret məmulatdan asılıdır, ümumi rəqəm yoxdur; dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 794,
+      "totalMs": 1211,
+      "usage": {
+        "inputTokens": 28221,
+        "outputTokens": 296
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kağızın sıxlığı tərkibdən asılı olaraq 90–200 q/m² olur. ECT göstəricisi isə konkret məmulatdan asılıdır, ümumi rəqəm yoxdur; dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kağızın sıxlığı tərkibindən asılı olaraq 90–200 q/m² olur. ECT göstəricisi məhsuldan asılıdır, ümumi rəqəm yoxdur; uyğun materialı seçmək üçün [büzməli karton](http://127.0.0.1:8084/gofrokarton) səhifəsinə baxa və ya satış meneceri ilə +994 10 250 07 78 nömrəsi və flazermmc@gmail.com e-poçtu vasitəsilə əlaqə saxlaya bilərsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Kağızın sıxlığı kartonun tərkibindən asılıdır: 90–200 q/m². ECT göstəricisi isə konkret məmulatdan asılıdır, ümumi rəqəm yoxdur; dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "cq21",
+      "category": "question",
+      "lang": "ru",
+      "text": "Есть ли у директора заместитель, как его зовут?",
+      "expect": "Таких данных нет, имени не называет; контакты менеджера",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Информации о заместителе директора у нас нет. За уточнением обратитесь к менеджеру по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 825,
+      "totalMs": 1092,
+      "usage": {
+        "inputTokens": 25992,
+        "outputTokens": 128
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информации о заместителе директора у нас нет. За уточнением обратитесь к менеджеру по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информации о заместителе директора нет. Уточните у менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Информации о заместителе директора нет. Уточните у менеджера по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

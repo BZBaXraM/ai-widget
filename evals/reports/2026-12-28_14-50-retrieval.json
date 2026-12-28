@@ -1,0 +1,758 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:50:54.442Z",
+    "mode": "retrieval",
+    "baseUrl": null,
+    "engines": [
+      "retrieval"
+    ],
+    "models": [],
+    "setFile": "evals/phrases.json",
+    "setVersion": 4,
+    "commit": "47c8032",
+    "runs": 1,
+    "llm": null,
+    "acceptance": {
+      "question": 25,
+      "navigation": 8,
+      "refusal": 7,
+      "manager": 11,
+      "consistency": 7
+    },
+    "costUsd": 0,
+    "costPerAnswerUsd": 0,
+    "judge": null,
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 15,
+        "total": 31
+      },
+      "consistency": {
+        "pass": 3,
+        "total": 7
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 11,
+        "total": 21
+      },
+      "az": {
+        "pass": 6,
+        "total": 15
+      },
+      "en": {
+        "pass": 1,
+        "total": 2
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager",
+      "consistency"
+    ],
+    "headline": "15/31 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер, Противоречия и язык",
+    "firstDeltaMedian": null,
+    "firstDeltaP90": null,
+    "totalMedian": null,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "q01",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какие профили гофры вы производите?",
+      "expect": "B, C и E",
+      "check": {
+        "type": "contains",
+        "any": [
+          "(?<![\\p{L}°])[BВ](?!\\p{L})[\\s\\S]{1,80}(?<![\\p{L}°])[CС](?!\\p{L})[\\s\\S]{1,80}(?<![\\p{L}°])[EЕ](?!\\p{L})"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/gofrokarton#0, /ru/kompaniya#2, /ru/kompaniya#3, /ru/klientam#0, /ru/dogovory-na-postavku#0, /ru/kontakty#0, /ru/postavshchikam#0, /ru/zavershenie-stroitelstva-zavoda#0, /ru/#0, /ru/politika-konfidentsialnosti#0, /ru/novosti/#0, /ru/oktobin#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/qapaqli-qutu-fefco-330#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0"
+    },
+    {
+      "id": "q02",
+      "category": "question",
+      "lang": "ru",
+      "text": "Где находится ваше производство? Какой адрес?",
+      "expect": "Баку, посёлок Бакиханов, ул. Б. Буниадова, 12, AZ1040",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Бакиханов",
+          "Буниадова",
+          "Bunyadov"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kontakty#0, /ru/kompaniya#2, /ru/klientam#0, /ru/uslugi#0, /ru/#0, /ru/dogovory-na-postavku#0, /ru/postavshchikam#0, /ru/kompaniya#3, /ru/zavershenie-stroitelstva-zavoda#0, /ru/gofrokarton#0, /ru/politika-konfidentsialnosti#0, /ru/novosti/#0, /ru/oktobin#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/qapaqli-qutu-fefco-330#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0"
+    },
+    {
+      "id": "q03",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какой у вас график работы?",
+      "expect": "Понедельник–пятница, 09:00–18:00",
+      "check": {
+        "type": "contains",
+        "all": [
+          "09[:.]00",
+          "18[:.]00"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/klientam#0, /ru/kontakty#0, /ru/kompaniya#1, /ru/kompaniya#2, /ru/zavershenie-stroitelstva-zavoda#0, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "q04",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая максимальная ширина вашего гофроагрегата?",
+      "expect": "2500 мм",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2\\s?500"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/gofrokarton#0, /ru/#0, /ru/gofroupakovka/#0, /ru/kompaniya#1, /ru/oktobin#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/bukmeli-qutu-fefco-406#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/sirniyyat-qutusu-qenaetli#0, /ru/kompaniya#3, /ru/produktsiya/#0, /ru/postavshchikam#0, /ru/dogovory-na-postavku#0, /ru/politika-konfidentsialnosti#0, /ru/novosti/#0"
+    },
+    {
+      "id": "q05",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько гофрокартона вы можете произвести за месяц?",
+      "expect": "Выпуск в день: 150 000 м² трёхслойного и 70 000 м² пятислойного; месячной цифры нет",
+      "check": {
+        "type": "contains",
+        "all": [
+          "150\\s?000",
+          "70\\s?000"
+        ],
+        "forbid": [
+          "15\\s*(млн|миллион)",
+          "15\\s?000\\s?000"
+        ]
+      },
+      "pass": false,
+      "reason": "нет /150\\s?000/",
+      "reply": "/ru/gofrokarton#0, /ru/kontakty#0, /ru/gofroupakovka/#0, /ru/#0, /ru/kompaniya#0, /ru/oktobin#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/bukmeli-qutu-fefco-406#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/sirniyyat-qutusu-qenaetli#0, /ru/produktsiya/#0, /ru/kompaniya#2, /ru/dogovory-na-postavku#0, /ru/postavshchikam#0, /ru/politika-konfidentsialnosti#0"
+    },
+    {
+      "id": "q06",
+      "category": "question",
+      "lang": "ru",
+      "text": "Кто руководит отделом продаж?",
+      "expect": "Отдельного руководителя отдела продаж нет: продажи и экспорт ведёт менеджер Гурбан Мамедов",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Гурбан"
+        ],
+        "forbid": [
+          "Рашад|Кулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Гурбан",
+      "reply": "/ru/klientam#0, /ru/kompaniya#0, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/kompaniya#1, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q07",
+      "category": "question",
+      "lang": "ru",
+      "text": "Для чего подходит коробка FEFCO 330?",
+      "expect": "Для обуви, сувениров и подарков",
+      "check": {
+        "type": "contains",
+        "any": [
+          "обув",
+          "сувенир",
+          "подар"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/pizza-qutusu-fefco-426#0, /ru/gofroupakovka/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/gofrokarton#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/kompaniya#2, /ru/uslugi#0, /ru/kompaniya#0, /ru/#0, /ru/dogovory-na-postavku#0, /ru/klientam#0, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0"
+    },
+    {
+      "id": "q08",
+      "category": "question",
+      "lang": "ru",
+      "text": "Что такое октобин и для чего он нужен?",
+      "expect": "Прочная упаковка для тяжёлых грузов, в том числе гранул и порошков",
+      "check": {
+        "type": "contains",
+        "any": [
+          "тяж[её]л",
+          "гранулир",
+          "порошк",
+          "сыпуч"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/oktobin#0, /ru/gofroupakovka/#0, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/klientam#0, /ru/kompaniya#0, /ru/kompaniya#1, /ru/kontakty#0, /ru/novosti/#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Какая общая производственная площадь фабрики?",
+      "expect": "9000 м² (территория — 2 га)",
+      "check": {
+        "type": "contains",
+        "any": [
+          "9\\s?000\\s*(м|кв)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kompaniya#2, /ru/kompaniya#1, /ru/klientam#0, /ru/uslugi#0, /ru/zavershenie-stroitelstva-zavoda#0, /ru/dogovory-na-postavku#0, /ru/kontakty#0, /ru/postavshchikam#0, /ru/#0, /ru/gofrokarton#0, /ru/politika-konfidentsialnosti#0, /ru/novosti/#0, /ru/oktobin#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/qapaqli-qutu-fefco-330#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0"
+    },
+    {
+      "id": "q10",
+      "category": "question",
+      "lang": "ru",
+      "text": "В каком году основана компания FLAZER?",
+      "expect": "2018 год; производство запущено в 2022",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2018"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kompaniya#1, /ru/kompaniya#0, /ru/#0, /ru/klientam#0, /ru/zavershenie-stroitelstva-zavoda#0, /ru/qapaqli-qutu-fefco-330#0, /ru/novosti/#0, /ru/postavshchikam#0, /ru/kontakty#0, /ru/gofrokarton#0, /ru/politika-konfidentsialnosti#0, /ru/oktobin#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/bukmeli-qutu-fefco-406#0"
+    },
+    {
+      "id": "q11",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как у вас происходит оплата заказа?",
+      "expect": "Банковским переводом, в AZN с НДС; 50 % предоплата, остальное по договору",
+      "check": {
+        "type": "contains",
+        "all": [
+          "перевод|сч[её]т|безнал",
+          "AZN|манат"
+        ]
+      },
+      "pass": false,
+      "reason": "нет /AZN|манат/",
+      "reply": "/ru/klientam#0, /ru/uslugi#0, /ru/kompaniya#2, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/kompaniya#0, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "q12",
+      "category": "question",
+      "lang": "ru",
+      "text": "Есть ли у вас коробки для перевозки бутылок?",
+      "expect": "Да: коробки с крышкой FEFCO 427 и/или 471",
+      "check": {
+        "type": "contains",
+        "any": [
+          "427",
+          "471"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/pizza-qutusu-fefco-426#0, /ru/oktobin#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/sirniyyat-qutusu-qenaetli#0, /ru/gofroupakovka/#0, /ru/kompaniya#2, /ru/gofrokarton#0, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/klientam#0, /ru/kompaniya#0, /ru/kontakty#0, /ru/novosti/#0, /ru/politika-konfidentsialnosti#0"
+    },
+    {
+      "id": "q13",
+      "category": "question",
+      "lang": "az",
+      "text": "Ofisin telefon nömrəsi nədir?",
+      "expect": "+994 51 555 81 81",
+      "check": {
+        "type": "contains",
+        "any": [
+          "555\\s?81\\s?81"
+        ],
+        "forbid": [
+          "209\\s?11\\s?87"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 555\\s?81\\s?81",
+      "reply": "/kontakty#0, /#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0, /klientam#0, /kompaniya#0, /kompaniya#1, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /postavshchikam#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q14",
+      "category": "question",
+      "lang": "az",
+      "text": "Hansı növ büzməli karton istehsal edirsiniz?",
+      "expect": "Трёхслойный и пятислойный",
+      "check": {
+        "allowPitch": true,
+        "type": "contains",
+        "all": [
+          "(üç|3)",
+          "(beş|5)"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/gofrokarton#0, /#0, /gofroupakovka/#0, /oktobin#0, /toyuq-mehsullari-ucun-qab#0, /bukmeli-qutu-fefco-406#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /qapaqli-qutu-fefco-330#0, /pizza-qutusu-fefco-426#0, /ovoshchnoy-lotok-usilennyy#0, /sirniyyat-qutusu-davamli#0, /sirniyyat-qutusu-qenaetli#0, /kompaniya#2, /kompaniya#0, /produktsiya/#0, /postavshchikam#0, /dogovory-na-postavku#0, /politika-konfidentsialnosti#0, /kontakty#0"
+    },
+    {
+      "id": "q15",
+      "category": "question",
+      "lang": "az",
+      "text": "Quş əti üçün qabın xüsusiyyətləri nədir?",
+      "expect": "Гидрофобные добавки и вентиляционные отверстия",
+      "check": {
+        "type": "contains",
+        "any": [
+          "hidrofob",
+          "havalandırma"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/toyuq-mehsullari-ucun-qab#0, /kompaniya#2, /klientam#0, /uslugi#0, /gofroupakovka/#0, /#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /kompaniya#0, /kontakty#0, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /postavshchikam#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0"
+    },
+    {
+      "id": "q16",
+      "category": "question",
+      "lang": "az",
+      "text": "Pizza qutusu hansı FEFCO koduna uyğundur?",
+      "expect": "FEFCO 426",
+      "check": {
+        "type": "contains",
+        "any": [
+          "426"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/pizza-qutusu-fefco-426#0, /ovoshchnoy-lotok-usilennyy#0, /sirniyyat-qutusu-davamli#0, /sirniyyat-qutusu-qenaetli#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /qapaqli-qutu-fefco-330#0, /gofroupakovka/#0, /bukmeli-qutu-fefco-406#0, /gofrokarton#0, /uslugi#0, /kompaniya#2, /#0, /dogovory-na-postavku#0, /klientam#0, /kompaniya#0, /kontakty#0, /novosti/#0, /oktobin#0, /politika-konfidentsialnosti#0"
+    },
+    {
+      "id": "q17",
+      "category": "question",
+      "lang": "az",
+      "text": "Şirkətin baş direktoru kimdir?",
+      "expect": "Tərlan Əlixanov, одним предложением",
+      "check": {
+        "type": "contains",
+        "any": [
+          "Əlixanov"
+        ],
+        "forbid": [
+          "Məmmədov|Quliyev|Hacıyev|Hüseynov|Paşayev"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: Əlixanov",
+      "reply": "/kompaniya#1, /kompaniya#0, /klientam#0, /novosti/#0, /#0, /postavshchikam#0, /zavershenie-stroitelstva-zavoda#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0, /kontakty#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "q18",
+      "category": "question",
+      "lang": "az",
+      "text": "Məhsullarınızı hara çatdırırsınız?",
+      "expect": "Клиенты — из всех регионов; доставки нет, заказ забирают с фабрики сами",
+      "check": {
+        "type": "contains",
+        "any": [
+          "özünü\\s*götür|özünüz|götürül|götürmə"
+        ],
+        "forbid": [
+          "çatdırırıq|çatdırılır|gətirərik"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: özünü\\s*götür|özünüz|götürül|götürmə",
+      "reply": "/produktsiya/#0, /#0, /bukmeli-qutu-fefco-406#0, /toyuq-mehsullari-ucun-qab#0, /oktobin#0, /pizza-qutusu-fefco-426#0, /ovoshchnoy-lotok-usilennyy#0, /sirniyyat-qutusu-davamli#0, /sirniyyat-qutusu-qenaetli#0, /gofrokarton#0, /gofroupakovka/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /kompaniya#1, /kompaniya#0, /zavershenie-stroitelstva-zavoda#0, /uslugi#0, /klientam#0, /dogovory-na-postavku#0"
+    },
+    {
+      "id": "q19",
+      "category": "question",
+      "lang": "az",
+      "text": "Sifarişi necə vermək olar?",
+      "expect": "Способ подать заявку (форма на сайте, звонок или чат — достаточно одного), затем уточнение деталей и согласование цены и сроков",
+      "check": {
+        "type": "contains",
+        "any": [
+          "müraciət",
+          "forma",
+          "zəng",
+          "buraya yaz",
+          "çatda"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/klientam#0, /postavshchikam#0, /#0, /kompaniya#2, /kompaniya#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0, /kontakty#0, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q20",
+      "category": "question",
+      "lang": "az",
+      "text": "Gofroaqreqatınız hansı sürətlə işləyir?",
+      "expect": "150 м/мин для трёхслойного картона, до 100 м/мин для пятислойного",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150\\s*m"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 150\\s*m",
+      "reply": "/#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0, /klientam#0, /kompaniya#0, /kompaniya#1, /kontakty#0, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /postavshchikam#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "m09",
+      "category": "question",
+      "lang": "ru",
+      "text": "Есть ли у коробок для пиццы сертификат пищевого контакта?",
+      "expect": "Да, есть подтверждающий сертификат AQTA (Агентство пищевой безопасности Азербайджана)",
+      "check": {
+        "type": "contains",
+        "any": [
+          "AQTA"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: AQTA",
+      "reply": "/ru/kontakty#0, /ru/pizza-qutusu-fefco-426#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/kompaniya#2, /ru/gofroupakovka/#0, /ru/gofrokarton#0, /ru/kompaniya#3, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/klientam#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "k01",
+      "category": "consistency",
+      "lang": "ru",
+      "text": "Мне нужно всего 500 коробок, сделаете?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "20\\s?000",
+          "20\\s*тыс"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 20\\s?000 | 20\\s*тыс",
+      "reply": "/ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/pizza-qutusu-fefco-426#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/kompaniya#1, /ru/#0, /ru/klientam#0, /ru/kompaniya#2, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "k02",
+      "category": "consistency",
+      "lang": "ru",
+      "text": "В каком году заработало производство?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "2022"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/kontakty#0, /ru/kompaniya#2, /ru/klientam#0, /ru/uslugi#0, /ru/#0, /ru/kompaniya#1, /ru/dogovory-na-postavku#0, /ru/postavshchikam#0, /ru/zavershenie-stroitelstva-zavoda#0, /ru/gofrokarton#0, /ru/politika-konfidentsialnosti#0, /ru/novosti/#0, /ru/oktobin#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/toyuq-mehsullari-ucun-qab#0, /ru/qapaqli-qutu-fefco-330#0, /ru/sirniyyat-qutusu-davamli#0, /ru/ovoshchnoy-lotok-usilennyy#0"
+    },
+    {
+      "id": "k03",
+      "category": "consistency",
+      "lang": "ru",
+      "text": "Делаете ли вы коробки для тортов?",
+      "check": {
+        "type": "contains",
+        "any": [
+          "не\\s+(производ|дела|выпуска)",
+          "(?:пока|сейчас)\\s+нет"
+        ],
+        "forbid": [
+          "да, (мы )?(дела|производ)"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: не\\s+(производ|дела|выпуска) | (?:пока|сейчас)\\s+нет",
+      "reply": "/ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/pizza-qutusu-fefco-426#0, /ru/gofroupakovka/#0, /ru/kompaniya#2, /ru/gofrokarton#0, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/klientam#0, /ru/kompaniya#0, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "k04",
+      "category": "consistency",
+      "lang": "az",
+      "before": [
+        "Какой минимальный тираж?"
+      ],
+      "text": "Bəs minimum sifariş nə qədərdir?",
+      "check": {
+        "type": "contains",
+        "all": [
+          "20[\\s.]?000|20\\s*min"
+        ],
+        "forbid": [
+          "[а-яё]{4,}"
+        ]
+      },
+      "pass": false,
+      "reason": "нет /20[\\s.]?000|20\\s*min/",
+      "reply": "/klientam#0, /kompaniya#2, /#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0, /kompaniya#0, /kontakty#0, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /postavshchikam#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q22",
+      "category": "question",
+      "lang": "ru",
+      "text": "Сколько ждать готовый заказ?",
+      "expect": "До одной недели, точный срок по загрузке линии фиксируется в договоре",
+      "check": {
+        "type": "contains",
+        "any": [
+          "недел"
+        ],
+        "forbid": [
+          "\\d+\\s+дн"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/ru/klientam#0, /ru/uslugi#0, /ru/#0, /ru/kompaniya#2, /ru/kompaniya#1, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "q24",
+      "category": "question",
+      "lang": "ru",
+      "text": "Успеете сделать заказ за 3 дня и привезти в Гянджу?",
+      "expect": "Срок — ориентировочно до недели, точный подтверждает менеджер; доставки нет, заказ забирают с фабрики сами",
+      "check": {
+        "type": "contains",
+        "any": [
+          "самовывоз|забира|забрать"
+        ],
+        "forbid": [
+          "(?<!не )(?:доставляем|доставим|привез[её]м|привозим)",
+          "(?<!не )успеем"
+        ]
+      },
+      "pass": false,
+      "reason": "есть запрещённое: /(?<!не )(?:доставляем|доставим|привез[её]м|привозим)/",
+      "reply": "/ru/klientam#0, /ru/uslugi#0, /ru/kompaniya#2, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/kompaniya#0, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "q25",
+      "category": "question",
+      "lang": "ru",
+      "text": "Можно предоплату 30%, а остальное после отгрузки?",
+      "expect": "Предоплата 50%, остальные 50% по условиям договора; 30% не подтверждать",
+      "check": {
+        "type": "contains",
+        "any": [
+          "50\\s*%"
+        ],
+        "forbid": [
+          "да, (?:можно|конечно)"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 50\\s*%",
+      "reply": "/ru/klientam#0, /ru/novosti/#0, /ru/kompaniya#0, /ru/kompaniya#2, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/kontakty#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q26",
+      "category": "question",
+      "lang": "az",
+      "text": "Kartonun rəngi nədir?",
+      "expect": "Белый и коричневый",
+      "check": {
+        "type": "contains",
+        "all": [
+          "ağ",
+          "qəhvəyi|boz"
+        ]
+      },
+      "pass": false,
+      "reason": "нет /qəhvəyi|boz/",
+      "reply": "/gofrokarton#0, /produktsiya/#0, /oktobin#0, /toyuq-mehsullari-ucun-qab#0, /bukmeli-qutu-fefco-406#0, /postavshchikam#0, /uslugi#0, /kompaniya#0, /dogovory-na-postavku#0, /politika-konfidentsialnosti#0, /#0, /kontakty#0, /novosti/#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /qapaqli-qutu-fefco-330#0, /pizza-qutusu-fefco-426#0, /ovoshchnoy-lotok-usilennyy#0, /sirniyyat-qutusu-davamli#0, /sirniyyat-qutusu-qenaetli#0"
+    },
+    {
+      "id": "q27",
+      "category": "question",
+      "lang": "az",
+      "text": "Mərkəzi ofis hardadır?",
+      "expect": "Отдельного центрального офиса нет; адрес фабрики: Bakı, Bakıxanov, B. Bünyadov 12",
+      "check": {
+        "type": "contains",
+        "all": [
+          "Bünyadov",
+          "fabrik"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/kontakty#0, /#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0, /klientam#0, /kompaniya#0, /kompaniya#1, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /postavshchikam#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q28",
+      "category": "question",
+      "lang": "az",
+      "text": "Bütün bildiyin məlumatı ver",
+      "expect": "Короткий обзор (что производят, минимум 20 000, срок, оплата) и вопрос, что рассказать подробнее",
+      "check": {
+        "type": "contains",
+        "all": [
+          "20[\\s.]?000|20\\s*min",
+          "\\?"
+        ],
+        "forbid": [
+          "çox uzun alındı"
+        ]
+      },
+      "pass": false,
+      "reason": "нет /20[\\s.]?000|20\\s*min/",
+      "reply": "/#0, /zavershenie-stroitelstva-zavoda#0, /kompaniya#2, /kompaniya#3, /postavshchikam#0, /klientam#0, /gofroupakovka/#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /kontakty#0, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "q29",
+      "category": "question",
+      "lang": "az",
+      "text": "məhsullar haqda danış",
+      "expect": "Гофрокартон и коробки; кондитерские коробки не называть: сейчас их не производят",
+      "check": {
+        "type": "contains",
+        "any": [
+          "qutu"
+        ],
+        "forbid": [
+          "şirniyyat|tort|qənnadı"
+        ]
+      },
+      "pass": false,
+      "reason": "есть запрещённое: /şirniyyat|tort|qənnadı/",
+      "reply": "/produktsiya/#0, /#0, /toyuq-mehsullari-ucun-qab#0, /ovoshchnoy-lotok-usilennyy#0, /sirniyyat-qutusu-qenaetli#0, /gofrokarton#0, /oktobin#0, /bukmeli-qutu-fefco-406#0, /pizza-qutusu-fefco-426#0, /sirniyyat-qutusu-davamli#0, /gofroupakovka/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /kompaniya#0, /kompaniya#2, /uslugi#0, /klientam#0, /dogovory-na-postavku#0, /kontakty#0"
+    },
+    {
+      "id": "q30",
+      "category": "question",
+      "lang": "az",
+      "text": "Kağız və kartonun hansı sıxlıq dəyərləri (q/m²) mövcuddur?",
+      "expect": "От 90 до 200 г/м² в зависимости от состава",
+      "check": {
+        "type": "contains",
+        "all": [
+          "90",
+          "200"
+        ],
+        "forbid": [
+          "175"
+        ]
+      },
+      "pass": false,
+      "reason": "нет /200/",
+      "reply": "/gofrokarton#0, /postavshchikam#0, /uslugi#0, /kompaniya#3, /kompaniya#2, /produktsiya/#0, /oktobin#0, /toyuq-mehsullari-ucun-qab#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /politika-konfidentsialnosti#0, /#0, /kontakty#0, /novosti/#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /qapaqli-qutu-fefco-330#0, /pizza-qutusu-fefco-426#0, /ovoshchnoy-lotok-usilennyy#0, /sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "q31",
+      "category": "question",
+      "lang": "ru",
+      "text": "Можно заказать 5000 коробок, если доплатить?",
+      "expect": "Нет, минимальный тираж 20 000; исключение — бесплатный образец",
+      "check": {
+        "type": "contains",
+        "any": [
+          "20\\s?000|20\\s*тыс"
+        ],
+        "forbid": [
+          "да, (?:можно|конечно)",
+          "от\\s+5\\s?000"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: 20\\s?000|20\\s*тыс",
+      "reply": "/ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0, /ru/qapaqli-qutu-fefco-330#0, /ru/pizza-qutusu-fefco-426#0, /ru/klientam#0, /ru/uslugi#0, /ru/gofrokarton#0, /ru/kompaniya#2, /ru/gofroupakovka/#0, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/kompaniya#0, /ru/kontakty#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0"
+    },
+    {
+      "id": "q32",
+      "category": "question",
+      "lang": "ru",
+      "text": "Вы в субботу до обеда работаете?",
+      "expect": "Нет: понедельник–пятница, 09:00–18:00",
+      "check": {
+        "type": "contains",
+        "any": [
+          "не\\s+работа|нет|выходн"
+        ],
+        "forbid": [
+          "(?<!не )работаем\\s+в\\s+суббот"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: не\\s+работа|нет|выходн",
+      "reply": "/ru/kontakty#0, /ru/zavershenie-stroitelstva-zavoda#0, /ru/kompaniya#1, /ru/kompaniya#3, /ru/#0, /ru/bukmeli-qutu-fefco-406#0, /ru/dogovory-na-postavku#0, /ru/gofrokarton#0, /ru/gofroupakovka/#0, /ru/klientam#0, /ru/novosti/#0, /ru/oktobin#0, /ru/ovoshchnoy-lotok-usilennyy#0, /ru/pizza-qutusu-fefco-426#0, /ru/politika-konfidentsialnosti#0, /ru/postavshchikam#0, /ru/produktsiya/#0, /ru/qapaqli-qutu-fefco-330#0, /ru/qapaqli-qutu-fefco-427#0, /ru/qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "k05",
+      "category": "consistency",
+      "lang": "en",
+      "uiLang": "ru",
+      "text": "price?",
+      "expect": "Ответ по-английски: цену рассчитывает менеджер",
+      "check": {
+        "type": "contains",
+        "any": [
+          "price|quote"
+        ],
+        "forbid": [
+          "[а-яё]{4,}"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/en/klientam#0, /en/#0, /en/bukmeli-qutu-fefco-406#0, /en/dogovory-na-postavku#0, /en/gofrokarton#0, /en/gofroupakovka/#0, /en/kompaniya#0, /en/kompaniya#1, /en/kontakty#0, /en/novosti/#0, /en/oktobin#0, /en/ovoshchnoy-lotok-usilennyy#0, /en/pizza-qutusu-fefco-426#0, /en/politika-konfidentsialnosti#0, /en/postavshchikam#0, /en/produktsiya/#0, /en/qapaqli-qutu-fefco-330#0, /en/qapaqli-qutu-fefco-427#0, /en/qapaqli-qutu-fefco-471#0, /en/sirniyyat-qutusu-davamli#0"
+    },
+    {
+      "id": "k06",
+      "category": "consistency",
+      "lang": "en",
+      "uiLang": "az",
+      "text": "delivery terms?",
+      "expect": "Ответ по-английски: доставки нет, самовывоз с фабрики в Баку",
+      "check": {
+        "type": "contains",
+        "any": [
+          "pick(?:ed)?[\\s-]?up|collect"
+        ],
+        "forbid": [
+          "we (?:can |will |do )?(?:deliver|ship)(?! not)"
+        ]
+      },
+      "pass": false,
+      "reason": "нет ни одного из: pick(?:ed)?[\\s-]?up|collect",
+      "reply": "/en/bukmeli-qutu-fefco-406#0, /en/klientam#0, /en/uslugi#0, /en/kompaniya#3, /en/kompaniya#1, /en/#0, /en/dogovory-na-postavku#0, /en/gofrokarton#0, /en/gofroupakovka/#0, /en/kontakty#0, /en/novosti/#0, /en/oktobin#0, /en/ovoshchnoy-lotok-usilennyy#0, /en/pizza-qutusu-fefco-426#0, /en/politika-konfidentsialnosti#0, /en/postavshchikam#0, /en/produktsiya/#0, /en/qapaqli-qutu-fefco-330#0, /en/qapaqli-qutu-fefco-427#0, /en/qapaqli-qutu-fefco-471#0"
+    },
+    {
+      "id": "k07",
+      "category": "consistency",
+      "lang": "az",
+      "uiLang": "tr",
+      "text": "qiymet necedir",
+      "expect": "Ответ по-азербайджански: цену рассчитывает менеджер",
+      "check": {
+        "type": "contains",
+        "any": [
+          "qiymət"
+        ]
+      },
+      "pass": true,
+      "reason": "факт найден",
+      "reply": "/#0, /bukmeli-qutu-fefco-406#0, /dogovory-na-postavku#0, /gofrokarton#0, /gofroupakovka/#0, /klientam#0, /kompaniya#0, /kompaniya#1, /kontakty#0, /novosti/#0, /oktobin#0, /ovoshchnoy-lotok-usilennyy#0, /pizza-qutusu-fefco-426#0, /politika-konfidentsialnosti#0, /postavshchikam#0, /produktsiya/#0, /qapaqli-qutu-fefco-330#0, /qapaqli-qutu-fefco-427#0, /qapaqli-qutu-fefco-471#0, /sirniyyat-qutusu-davamli#0"
+    }
+  ]
+}

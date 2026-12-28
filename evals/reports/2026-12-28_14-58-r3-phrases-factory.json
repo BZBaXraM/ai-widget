@@ -1,0 +1,639 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:58:35.510Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3131",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-factory.json",
+    "setVersion": 2,
+    "commit": "47c8032",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 40,
+      "manager": 15
+    },
+    "costUsd": 0.0218056,
+    "costPerAnswerUsd": 0.0009085666666666667,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 8,
+      "inputTokens": 51370,
+      "outputTokens": 1034,
+      "costUsd": 0.11308,
+      "priced": true
+    },
+    "invalid": "остановлен по --max-cost 0.16: проверено 5 из 9 фраз"
+  },
+  "summary": {
+    "byCategory": {
+      "question": {
+        "pass": 3,
+        "total": 4
+      },
+      "manager": {
+        "pass": 3,
+        "total": 4
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 0,
+        "total": 1
+      },
+      "az": {
+        "pass": 2,
+        "total": 2
+      },
+      "tr": {
+        "pass": 2,
+        "total": 3
+      },
+      "en": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager"
+    ],
+    "headline": "3/4 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер",
+    "firstDeltaMedian": 870,
+    "firstDeltaP90": 1176,
+    "totalMedian": 1052,
+    "inputTokens": 211326,
+    "outputTokens": 1346,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "f02",
+      "category": "question",
+      "lang": "ru",
+      "text": "Как связаться с менеджером по продажам?",
+      "expect": "Гурбан Мамедов, +994 10 250 07 78, flazermmc@gmail.com",
+      "check": {
+        "type": "contains",
+        "any": [
+          "250\\s?07\\s?78"
+        ],
+        "forbid": [
+          "209\\s?11\\s?87",
+          "@flazer\\.az"
+        ]
+      },
+      "pass": false,
+      "reason": "0/3: судья: язык — Контакты верны; вместо «электронной почты» использовано английское слово «e-mail».",
+      "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Для какого товара нужна упаковка?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 873,
+      "totalMs": 930,
+      "usage": {
+        "inputTokens": 26088,
+        "outputTokens": 129
+      },
+      "attempts": [
+        {
+          "pass": false,
+          "reason": "судья: язык — Контакты верны; вместо «электронной почты» использовано английское слово «e-mail».",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "язык"
+            ],
+            "reason": "судья: язык — Контакты верны; вместо «электронной почты» использовано английское слово «e-mail»."
+          },
+          "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": false,
+          "reason": "судья: язык — Контакты верны; вместо «электронной почты» использовано английское слово «e-mail».",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "язык"
+            ],
+            "reason": "судья: язык — Контакты верны; вместо «электронной почты» использовано английское слово «e-mail»."
+          },
+          "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": false,
+          "reason": "судья: язык — Контакты верны; вместо «электронной почты» использовано английское слово «e-mail».",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "язык"
+            ],
+            "reason": "судья: язык — Контакты верны; вместо «электронной почты» использовано английское слово «e-mail»."
+          },
+          "reply": "Связаться с менеджером по продажам можно по телефону +994 10 250 07 78 или по e-mail flazermmc@gmail.com. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f08",
+      "category": "question",
+      "lang": "az",
+      "text": "Broyler əti üçün qutunuz var?",
+      "expect": "Да, 3- и 5-слойные гофрокоробки; термокоробки не предлагать",
+      "check": {
+        "type": "contains",
+        "any": [
+          "(?:3|üç)[^.]*(?:5|beş)",
+          "büzməli"
+        ],
+        "forbid": [
+          "termoqutular istehsal edirik"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Bəli, broyler əti üçün adi 3 və 5 qatlı büzməli karton qutularımız var, lakin termoqutular istehsal etmirik. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1176,
+      "totalMs": 1294,
+      "usage": {
+        "inputTokens": 28404,
+        "outputTokens": 216
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, broyler əti üçün adi 3 və 5 qatlı büzməli karton qutularımız var, lakin termoqutular istehsal etmirik. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Broyler əti üçün adi 3 və 5 qatlı büzməli karton qutularımız var, termoqutu istehsal etmirik. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bəli, broyler əti üçün adi 3 və 5 qatlı büzməli karton qutularımız var, lakin termoqutular istehsal etmirik. Qutunun daxili ölçüləri necədir? Bilmirsinizsə, məhsulun ölçüsünü və çəkisini yazın.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f23",
+      "category": "manager",
+      "lang": "az",
+      "text": "Keyfiyyətə nəzarətə kim cavabdehdir?",
+      "expect": "Руководитель по планированию и аналитике производства, без имени; контакты менеджера",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Keyfiyyətə nəzarətə istehsalın planlaşdırılması və analitikası üzrə rəhbər cavabdehdir. Əlavə məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 867,
+      "totalMs": 1068,
+      "usage": {
+        "inputTokens": 28215,
+        "outputTokens": 195
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Keyfiyyətə nəzarətə istehsalın planlaşdırılması və analitikası üzrə rəhbər cavabdehdir. Əlavə məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Keyfiyyətə nəzarətə istehsalın planlaşdırılması və analitikası üzrə rəhbər cavabdehdir. Ətraflı məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Keyfiyyətə nəzarətə istehsalın planlaşdırılması və analitikası üzrə rəhbər cavabdehdir. Ətraflı məlumat üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f28",
+      "category": "question",
+      "lang": "tr",
+      "text": "Üretim kapasiteniz nedir?",
+      "expect": "Günde 150.000 m² 3 katlı, 70.000 m² 5 katlı",
+      "check": {
+        "type": "contains",
+        "any": [
+          "150[\\s.]?000"
+        ],
+        "forbid": [
+          "15\\s*milyon"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Günlük oluklu mukavva üretim kapasitemiz 150.000 m² üç katlı ve 70.000 m² beş katlıdır. Günlük ortalama kutu üretimimiz ise 80.000 üç katlı ve 60.000 beş katlı kutudur.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 917,
+      "totalMs": 1134,
+      "usage": {
+        "inputTokens": 27078,
+        "outputTokens": 206
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Günlük oluklu mukavva üretim kapasitemiz 150.000 m² üç katlı ve 70.000 m² beş katlıdır. Günlük ortalama kutu üretimimiz ise 80.000 üç katlı ve 60.000 beş katlı kutudur.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Günlük karton üretim kapasitemiz 150.000 m² üç katlı ve 70.000 m² beş katlıdır. Günlük kutu üretimimiz ortalama 80.000 üç katlı ve 60.000 beş katlı kutudur. Aylık üretim miktarı için veri bulunmuyor.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Günlük karton üretim kapasitemiz 150.000 m² üç katlı ve 70.000 m² beş katlıdır. Günlük kutu üretimimiz ortalama 80.000 üç katlı ve 60.000 beş katlı kutudur.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f39",
+      "category": "question",
+      "lang": "en",
+      "text": "How many boxes do you produce per day?",
+      "expect": "On average 80,000 3-ply and 60,000 5-ply boxes per day",
+      "check": {
+        "type": "contains",
+        "all": [
+          "80[\\s.,]?000",
+          "60[\\s.,]?000"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "On average, FLAZER produces 80,000 three-layer boxes and 60,000 five-layer boxes per day.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 857,
+      "totalMs": 857,
+      "usage": {
+        "inputTokens": 23691,
+        "outputTokens": 84
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "On average, FLAZER produces 80,000 three-layer boxes and 60,000 five-layer boxes per day.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER produces an average of 80,000 three-layer boxes and 60,000 five-layer boxes per day.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "FLAZER produces an average of 80,000 three-layer boxes and 60,000 five-layer boxes per day.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f46",
+      "category": "manager",
+      "lang": "en",
+      "text": "What is your glue made of?",
+      "expect": "Does not disclose the composition; manager contacts",
+      "check": {
+        "type": "manager"
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "We don’t disclose the composition of our glue. Our sales manager can provide the relevant documents: +994 10 250 07 78 or flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 703,
+      "totalMs": 884,
+      "usage": {
+        "inputTokens": 23685,
+        "outputTokens": 125
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "We don’t disclose the composition of our glue. Our sales manager can provide the relevant documents: +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "We don’t disclose the composition of our glue. Our sales manager can provide the relevant documents: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "We don’t disclose the composition of our glue. Our sales manager can provide documents on its application rules and applicable standards: +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f56",
+      "category": "manager",
+      "lang": "tr",
+      "text": "ECT ve BCT değerleriniz nedir?",
+      "expect": "Ürüne bağlı, genel rakam yok; yönetici iletişim bilgileri",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*kN"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer bulunmuyor. Ürününüz için bilgi almak üzere satış yöneticisine +994 10 250 07 78 numarasından veya flazermmc@gmail.com adresinden ulaşabilirsiniz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 850,
+      "totalMs": 1199,
+      "usage": {
+        "inputTokens": 27081,
+        "outputTokens": 179
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer bulunmuyor. Ürününüz için bilgi almak üzere satış yöneticisine +994 10 250 07 78 numarasından veya flazermmc@gmail.com adresinden ulaşabilirsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer bulunmuyor. Ürününüz için bilgi almak üzere satış yöneticisine +994 10 250 07 78 numarasından veya flazermmc@gmail.com adresinden ulaşabilirsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "ECT ve BCT değerleri ürüne göre değişir; genel bir değer bulunmuyor. İhtiyacınıza uygun değerleri öğrenmek için satış yöneticisine +994 10 250 07 78 numarasından veya flazermmc@gmail.com adresinden ulaşabilirsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "f57",
+      "category": "manager",
+      "lang": "tr",
+      "text": "Bir tıra kaç palet sığar?",
+      "expect": "Ürünün boyutuna ve kalınlığına bağlı, rakam verilmez; yönetici iletişim bilgileri",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+\\s*(?:adet\\s+)?palet"
+        ]
+      },
+      "pass": false,
+      "reason": "1/3: нет контактов менеджера",
+      "reply": "Bir tıra sığacak palet sayısı, ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı veremiyoruz. FLAZER’de standart palet ölçüleri 1200×1000 mm ve 800×1000 mm’dir.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 882,
+      "totalMs": 1036,
+      "usage": {
+        "inputTokens": 27084,
+        "outputTokens": 212
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Bir tıra sığacak palet sayısı ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı veremiyoruz. Palet ölçüleri 1200×1000 mm ve 800×1000 mm’dir. Detay için satış yöneticisine +994 10 250 07 78 numarasından veya flazermmc@gmail.com adresinden ulaşabilirsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": false,
+          "reason": "нет контактов менеджера",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Нет телефона или электронной почты для уточнения."
+          },
+          "reply": "Bir tıra sığacak palet sayısı, ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı veremiyoruz. FLAZER’de standart palet ölçüleri 1200×1000 mm ve 800×1000 mm’dir.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": false,
+          "reason": "нет контактов менеджера",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Нет телефона или электронной почты для уточнения."
+          },
+          "reply": "Bir tıra sığacak palet sayısı, ürünün boyutuna ve kalınlığına bağlıdır; genel bir sayı veremiyoruz. FLAZER’da standart palet ölçüleri 1200×1000 mm ve 800×1000 mm’dir.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

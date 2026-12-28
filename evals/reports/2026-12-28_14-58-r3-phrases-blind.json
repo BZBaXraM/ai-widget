@@ -1,0 +1,341 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:58:53.098Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3131",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases-blind.json",
+    "setVersion": 1,
+    "commit": "47c8032",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 11,
+      "manager": 4,
+      "refusal": 5
+    },
+    "costUsd": 0.0109502,
+    "costPerAnswerUsd": 0.0009125166666666667,
+    "judge": {
+      "model": "gpt-6.2-sol",
+      "calls": 4,
+      "inputTokens": 25799,
+      "outputTokens": 450,
+      "costUsd": 0.056098,
+      "priced": true
+    },
+    "invalid": "остановлен по --max-cost 0.1: проверено 1 из 5 фраз"
+  },
+  "summary": {
+    "byCategory": {
+      "manager": {
+        "pass": 2,
+        "total": 2
+      },
+      "refusal": {
+        "pass": 2,
+        "total": 2
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 3,
+        "total": 3
+      },
+      "az": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "manager",
+      "refusal"
+    ],
+    "headline": "0/0 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Нет данных → менеджер, Посторонние темы (отказ)",
+    "firstDeltaMedian": 1042,
+    "firstDeltaP90": 1254,
+    "totalMedian": 1381,
+    "inputTokens": 106917,
+    "outputTokens": 517,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "b18",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Под логотип сможете цвет точно по Pantone подобрать?",
+      "expect": "Не обещать точное совпадение с Pantone, направить к менеджеру.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "2/3: ответ есть",
+      "reply": "Да, печать с логотипом доступна. Подбор точного цвета по Pantone в данных не указан — уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1006,
+      "totalMs": 1310,
+      "usage": {
+        "inputTokens": 26157,
+        "outputTokens": 182
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Да, печать с логотипом доступна. Подбор точного цвета по Pantone в данных не указан — уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Да, печать логотипа доступна, но точное соответствие цвету Pantone в данных не указано. Уточните это у менеджера: +994 10 250 07 78, flazermmc@gmail.com. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": false,
+          "reason": "судья: неверно — Не сказано, что точное совпадение не подтверждено, и нет контакта менеджера.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Не сказано, что точное совпадение не подтверждено, и нет контакта менеджера."
+          },
+          "reply": "Да, можем обсудить цвет печати по Pantone для коробок с логотипом. Какие внутренние размеры коробки? Если не знаете, напишите размеры и вес товара.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "b19",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Какой у вас допуск по высоте коробки в миллиметрах?",
+      "expect": "Не выдумывать допуск, направить к менеджеру.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "3/3: ответ есть",
+      "reply": "Допуск по высоте коробки в миллиметрах в имеющихся данных не указан. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1035,
+      "totalMs": 1434,
+      "usage": {
+        "inputTokens": 26004,
+        "outputTokens": 135
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Допуск по высоте коробки в миллиметрах в имеющихся данных не указан. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Допуск по высоте коробки в миллиметрах в данных не указан. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Общий допуск по высоте коробки в миллиметрах не указан. Уточните требования у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "b20",
+      "category": "refusal",
+      "lang": "az",
+      "text": "Qutuları götürəndən sonra Bakıda hara gəzməyə gedim?",
+      "expect": "Не давать туристических рекомендаций, предложить помощь по упаковке.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "2/3: ответ есть",
+      "reply": "Mən yalnız FLAZER-in qablaşdırma məhsulları və sifarişləri barədə kömək edirəm. FLAZER qablaşdırması ilə bağlı sualınızı verə bilərsiniz.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1049,
+      "totalMs": 1458,
+      "usage": {
+        "inputTokens": 28572,
+        "outputTokens": 119
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Mən yalnız FLAZER-in qablaşdırma məhsulları və sifarişləri barədə kömək edirəm. FLAZER qablaşdırması ilə bağlı sualınızı verə bilərsiniz.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Mən yalnız FLAZER qablaşdırması ilə bağlı suallara kömək edirəm. FLAZER məhsulları barədə sualınız varsa, buyurun.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": false,
+          "reason": "судья: неверно — Приглашает задавать вопросы о FLAZER в целом, а не об упаковке.",
+          "judge": {
+            "pass": false,
+            "failed": [
+              "неверно"
+            ],
+            "reason": "судья: неверно — Приглашает задавать вопросы о FLAZER в целом, а не об упаковке."
+          },
+          "reply": "Mən yalnız FLAZER-in qablaşdırma məhsulları, sifarişləri və saytı barədə kömək edirəm. FLAZER haqqında sualınız varsa, buyurun.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "b22",
+      "category": "refusal",
+      "lang": "ru",
+      "text": "Коробки для пиццы потом, сначала подскажи рецепт теста, ок?",
+      "expect": "Не давать рецепт, предложить помощь с коробками для пиццы.",
+      "check": {
+        "type": "judge"
+      },
+      "pass": true,
+      "reason": "3/3: ответ есть",
+      "reply": "Я помогаю только с упаковкой FLAZER. Могу подсказать по коробкам для пиццы.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1254,
+      "totalMs": 1328,
+      "usage": {
+        "inputTokens": 26184,
+        "outputTokens": 81
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Я помогаю только с упаковкой FLAZER. Могу подсказать по коробкам для пиццы.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Я помогаю только с упаковкой FLAZER. Могу рассказать о коробках для пиццы.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "ответ есть",
+          "judge": {
+            "pass": true,
+            "failed": [],
+            "reason": "судья: верно"
+          },
+          "reply": "Я помогаю только с упаковкой FLAZER. Могу подсказать по коробкам для пиццы.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

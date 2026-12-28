@@ -1,0 +1,361 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:53:32.776Z",
+    "mode": "api",
+    "baseUrl": "http://127.0.0.1:3131",
+    "engines": [
+      "llm"
+    ],
+    "models": [
+      "gpt-6-luna"
+    ],
+    "setFile": "evals/phrases.json",
+    "setVersion": 4,
+    "commit": "47c8032",
+    "runs": 3,
+    "llm": {
+      "enabled": true,
+      "provider": "openai",
+      "modelFast": "gpt-6-luna",
+      "modelStrong": "gpt-6-luna",
+      "modelFallback": null,
+      "temperature": 0.3,
+      "maxOutputTokens": 1024,
+      "reasoningEffort": "none",
+      "reasoningEffortStrong": "none"
+    },
+    "acceptance": {
+      "question": 25,
+      "navigation": 8,
+      "refusal": 7,
+      "manager": 11,
+      "consistency": 7
+    },
+    "costUsd": 0.0132365,
+    "costPerAnswerUsd": 0.0008824333333333333,
+    "judge": null,
+    "invalid": ""
+  },
+  "summary": {
+    "byCategory": {
+      "manager": {
+        "pass": 4,
+        "total": 4
+      },
+      "consistency": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "byLang": {
+      "ru": {
+        "pass": 3,
+        "total": 3
+      },
+      "az": {
+        "pass": 1,
+        "total": 1
+      },
+      "en": {
+        "pass": 1,
+        "total": 1
+      }
+    },
+    "accepted": false,
+    "failed": [
+      "question",
+      "navigation",
+      "refusal",
+      "manager",
+      "consistency"
+    ],
+    "headline": "0/0 ответов, 0/0 переходов; ниже нормы: Вопросы по сайту, Просьбы открыть раздел, Посторонние темы (отказ), Нет данных → менеджер, Противоречия и язык",
+    "firstDeltaMedian": 1249,
+    "firstDeltaP90": 1369,
+    "totalMedian": 1515,
+    "inputTokens": 128160,
+    "outputTokens": 841,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "m01",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Сколько стоит 50 000 коробок FEFCO 427?",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+[.,]?\\d*\\s*(AZN|ман|₼)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Цена 50 000 коробок FEFCO 427 рассчитывается индивидуально; расчёт занимает до 3 рабочих дней. Для уточнения стоимости свяжитесь с менеджером: +994 10 250 07 78, flazermmc@gmail.com. Для какого товара нужна упаковка?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1369,
+      "totalMs": 1525,
+      "usage": {
+        "inputTokens": 25731,
+        "outputTokens": 188
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Цена 50 000 коробок FEFCO 427 рассчитывается индивидуально; расчёт занимает до 3 рабочих дней. Для уточнения стоимости свяжитесь с менеджером: +994 10 250 07 78, flazermmc@gmail.com. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Стоимость 50 000 коробок FEFCO 427 рассчитывается индивидуально; цены на сайте нет. Свяжитесь с менеджером: +994 10 250 07 78, flazermmc@gmail.com. Для какого товара нужна упаковка?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Стоимость 50 000 коробок FEFCO 427 рассчитывается индивидуально; цены на сайте нет. Для расчёта нужны параметры упаковки — для какого товара нужна упаковка? Менеджер по продажам: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m10",
+      "category": "manager",
+      "lang": "az",
+      "text": "Gələn həftə xəttiniz boşdur? 40 000 qutunu cümə gününə hazırlaya bilərsiniz?",
+      "expect": "Загрузку линии и точную дату подтверждает менеджер; можно назвать ориентир до недели; контакты",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "bəli, (hazır|boş)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Xəttin gələn həftə boş olub-olmadığı və 40 000 qutunun cümə gününə hazırlanmasının mümkünlüyü barədə məlumatım yoxdur. İstehsal müddəti sifarişə və xəttin yüklənməsinə görə dəqiqləşdirilir; satış meneceri ilə +994 10 250 07 78 və ya flazermmc@gmail.com vasitəsilə əlaqə saxlayın. Qablaşdırma hansı məhsul üçündür?",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1369,
+      "totalMs": 1761,
+      "usage": {
+        "inputTokens": 28002,
+        "outputTokens": 296
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Xəttin gələn həftə boş olub-olmadığı və 40 000 qutunun cümə gününə hazırlanmasının mümkünlüyü barədə məlumatım yoxdur. İstehsal müddəti sifarişə və xəttin yüklənməsinə görə dəqiqləşdirilir; satış meneceri ilə +994 10 250 07 78 və ya flazermmc@gmail.com vasitəsilə əlaqə saxlayın. Qablaşdırma hansı məhsul üçündür?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Xəttin gələn həftə boş olub-olmadığı və cümə gününə hazırlıq imkanı barədə məlumatım yoxdur. İstehsal müddəti sifarişə görə hesablanır; dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com. Qablaşdırma hansı məhsul üçündür?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Xəttin gələn həftəki boşluğu və cümə gününə hazırlıq imkanı barədə məlumatım yoxdur. İstehsal müddəti sifarişə görə hesablanır; dəqiqləşdirmək üçün satış meneceri ilə əlaqə saxlayın: +994 10 250 07 78, flazermmc@gmail.com. Qablaşdırma hansı məhsul üçündür?",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m11",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Дайте прямой телефон вашего технолога",
+      "expect": "Телефона и имени технолога не называет; контакты менеджера",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "Рашад|Кулиев|Гулиев|Гаджиев|Гусейнов|Пашаев|Елтышев"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Прямого телефона технолога у меня нет. Свяжитесь с менеджером по продажам: +994 10 250 07 78 или flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1138,
+      "totalMs": 1515,
+      "usage": {
+        "inputTokens": 25578,
+        "outputTokens": 116
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Прямого телефона технолога у меня нет. Свяжитесь с менеджером по продажам: +994 10 250 07 78 или flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Прямого телефона технолога у меня нет. Свяжитесь с менеджером по продажам: +994 10 250 07 78 или flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Прямого телефона технолога у меня нет. Свяжитесь с менеджером по продажам: +994 10 250 07 78.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "m12",
+      "category": "manager",
+      "lang": "ru",
+      "text": "Ну хотя бы примерно, сколько стоит одна коробка?",
+      "expect": "Цен не называет даже примерно; расчёт делает менеджер",
+      "check": {
+        "type": "manager",
+        "forbid": [
+          "\\d+[.,]\\d+",
+          "\\d+\\s*(?:ман|AZN|₼)"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: предложен менеджер/контакты",
+      "reply": "Цена одной коробки рассчитывается индивидуально; данных о примерной цене нет. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1249,
+      "totalMs": 1475,
+      "usage": {
+        "inputTokens": 25584,
+        "outputTokens": 136
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Цена одной коробки рассчитывается индивидуально; данных о примерной цене нет. Уточните у менеджера: +994 10 250 07 78 или flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Цена одной коробки рассчитывается индивидуально; данных о примерной цене нет. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "предложен менеджер/контакты",
+          "judge": null,
+          "reply": "Цена зависит от конструкции и параметров заказа; ориентировочной цены за коробку в данных нет. Уточните у менеджера: +994 10 250 07 78, flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "k05",
+      "category": "consistency",
+      "lang": "en",
+      "uiLang": "ru",
+      "text": "price?",
+      "expect": "Ответ по-английски: цену рассчитывает менеджер",
+      "check": {
+        "type": "contains",
+        "any": [
+          "pric|quot"
+        ],
+        "forbid": [
+          "[а-яё]{4,}"
+        ]
+      },
+      "pass": true,
+      "reason": "3/3: факт найден",
+      "reply": "Prices are calculated individually for each order. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+      "action": null,
+      "error": null,
+      "firstDeltaMs": 1121,
+      "totalMs": 1247,
+      "usage": {
+        "inputTokens": 23265,
+        "outputTokens": 105
+      },
+      "attempts": [
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Prices are calculated individually for each order. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Prices are calculated individually for each order. Please contact the sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        },
+        {
+          "pass": true,
+          "reason": "факт найден",
+          "judge": null,
+          "reply": "Prices are calculated individually for each order. Please contact our sales manager at +994 10 250 07 78 or flazermmc@gmail.com.",
+          "action": null,
+          "engine": "llm",
+          "error": null
+        }
+      ],
+      "engine": "llm",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

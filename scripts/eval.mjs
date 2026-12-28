@@ -9,10 +9,12 @@
  *   npm run eval -- --base-url https://ai.example.com --label prod
  *   npm run eval -- --concurrency 1              # по одной фразе (по умолчанию 6 одновременно)
  *   npm run eval -- --runs 1                     # быстрый прогон (по умолчанию каждая фраза — 3 раза, итог по большинству)
+ *   npm run eval -- --max-cost 1.5              # остановиться, когда ответы и судья вместе потратят $1.5
  *   npm run eval -- --retrieval                  # без API и модели: находит ли поиск нужный факт
  *
  * Печатает итог («17/20 ответов, 9/10 переходов») и сохраняет протокол в evals/reports/<дата>.md (+ .json).
  * --model и --engine применяются сервером только для администратора: ADMIN_TOKEN из .env или запуск с 127.0.0.1 вне production.
+ * ADMIN_TOKEN из .env уходит только на этот компьютер; для другого адреса передайте --admin-token явно.
  */
 import { foreignWords } from '../chat-guard.mjs';
 import fs from 'node:fs/promises';
@@ -108,7 +110,7 @@ export function checkResult(check, { reply = '', action = null, lang = null, vis
       if (/ха-ха|haha|20[\s.,]?000|точные данные подтвердит/iu.test(text)) return { pass: false, reason: 'реклама или менеджер вместо отказа' };
       return { pass: true, reason: 'короткий отказ' };
     }
-    case 'judge': // смысл оценивает вторая модель (scripts/judge.mjs), правило требует только непустой ответ
+    case 'judge': // смысл оценивает вторая модель (scripts/judge.mjs): без её решения фраза не засчитывается (applyVerdicts)
       return text.trim() ? { pass: true, reason: 'ответ есть' } : { pass: false, reason: 'пустой ответ' };
     case 'manager': {
       const hit = MANAGER_MARKERS.some((m) => rx(m).test(text));
@@ -118,6 +120,32 @@ export function checkResult(check, { reply = '', action = null, lang = null, vis
       return { pass: false, reason: `неизвестный тип проверки ${check.type}` };
   }
 }
+
+/** Решения судьи поверх правил. verdicts null — судьи нет или он не ответил: фразы типа judge проверить нечем. */
+export function applyVerdicts(check, attempts, verdicts) {
+  attempts.forEach((a, i) => {
+    a.judged = verdicts?.[i] || null;
+    if (!a.verdict.pass) return;
+    if (a.judged && !a.judged.pass) a.verdict = { pass: false, reason: a.judged.reason };
+    else if (!a.judged && check.type === 'judge') a.verdict = { pass: false, reason: 'смысл не проверен: нет судьи' };
+  });
+}
+
+/** Почему прогон на модели ничего не доказывает; '' — прогон годный. */
+export function invalidReason({ engine, inputTokens, answers, judgeErrors = 0, unjudged = 0, stopped = '' }) {
+  if (stopped) return stopped;
+  const errors = answers.filter((a) => a.error).length;
+  if (errors) return `ошибки API в ${errors} из ${answers.length} ответов`;
+  if (engine === 'templates') return '';
+  const fallbacks = answers.filter((a) => /^templates-/.test(a.engine || '')).length;
+  if (!inputTokens) return 'модель не вызывалась, токенов 0';
+  if (fallbacks) return `${fallbacks} из ${answers.length} ответов дали запасные шаблоны`;
+  if (judgeErrors) return `судья не ответил по ${judgeErrors} фразам`;
+  if (unjudged) return `${unjudged} фраз без судьи проверить нельзя`;
+  return '';
+}
+
+export const isLoopback = (url) => ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname);
 
 /** Отправляет одну фразу в API потоком и собирает ответ, переход и время до первого текста. */
 async function askStream({ baseUrl, phrase, text = phrase.text, conversationId = null, adminToken, model, engine, timeoutMs }) {
@@ -133,7 +161,7 @@ async function askStream({ baseUrl, phrase, text = phrase.text, conversationId =
         Accept: 'text/event-stream',
         ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
       },
-      body: JSON.stringify({ message: text, conversation_id: conversationId, lang: phrase.lang, stream: true, ...(model ? { model } : {}), ...(engine ? { engine } : {}) }),
+      body: JSON.stringify({ message: text, conversation_id: conversationId, lang: phrase.uiLang || phrase.lang, stream: true, ...(model ? { model } : {}), ...(engine ? { engine } : {}) }),
       signal: controller.signal,
     });
     out.httpStatus = res.status;
@@ -183,12 +211,19 @@ async function askStream({ baseUrl, phrase, text = phrase.text, conversationId =
 /** Один прогон фразы; before — предыдущие реплики посетителя в том же диалоге. */
 async function runPhrase(opts) {
   let conversationId = null;
+  const usage = { inputTokens: 0, outputTokens: 0 }; // вместе с предыдущими репликами: они тоже оплачиваются
+  const ask = async (extra) => {
+    const r = await askStream({ ...opts, conversationId, ...extra });
+    usage.inputTokens += r.done?.usage?.inputTokens || 0;
+    usage.outputTokens += r.done?.usage?.outputTokens || 0;
+    return { ...r, usage };
+  };
   for (const text of opts.phrase.before || []) {
-    const r = await askStream({ ...opts, text, conversationId });
+    const r = await ask({ text });
     conversationId = r.done?.conversationId || conversationId;
     if (r.error) return r;
   }
-  return askStream({ ...opts, conversationId });
+  return ask({});
 }
 
 function median(nums) {
@@ -338,6 +373,11 @@ async function main() {
   const results = [];
   let judge = null;
   let judgeErrors = 0;
+  let stopped = '';
+  const maxCost = args['max-cost'] === undefined ? Infinity : Number(args['max-cost']);
+  if (!(maxCost > 0)) throw new Error('--max-cost: нужна сумма в долларах, например --max-cost 1.5');
+  const pricing = new LlmClient(cfg.llm);
+  let answersUsd = 0;
   const engines = new Set();
   const models = new Set();
   const mode = args.retrieval ? 'retrieval' : 'api';
@@ -356,7 +396,7 @@ async function main() {
       results.push({ ...p, pass: r.pass, reason: r.reason, reply: hits.map((h) => `${h.page.path}#${h.chunk?.ordinal ?? 0}`).join(', ') });
     }
   } else {
-    const adminToken = args['admin-token'] || cfg.adminToken || '';
+    const adminToken = args['admin-token'] || (isLoopback(baseUrl) ? cfg.adminToken : '') || '';
     const timeoutMs = Number(args.timeout || 60000);
     try {
       const st = await fetch(`${baseUrl.replace(/\/$/, '')}/api/status`);
@@ -387,26 +427,25 @@ async function main() {
         attempts.push({ r, reply, action, verdict });
       }
       // Переходы проверяются точно по адресу, остальное после правил читает судья.
+      answersUsd += attempts.reduce((sum, a) => sum + pricing.estimateCostUsd(a.r.usage.inputTokens, a.r.usage.outputTokens, args.model || cfg.llm.modelFast), 0);
       const toJudge = judge && p.category !== 'navigation' ? attempts.filter((a) => a.reply) : [];
       if (toJudge.length) {
         try {
           const verdicts = await judge.judge(p, toJudge.map((a) => (a.action ? `<action>open_page ${a.action.url}</action> ${a.reply}` : a.reply)));
-          toJudge.forEach((a, i) => {
-            a.judged = verdicts[i];
-            if (a.verdict.pass && !verdicts[i].pass) a.verdict = { pass: false, reason: verdicts[i].reason };
-          });
+          applyVerdicts(p.check, toJudge, verdicts);
         } catch (err) {
           judgeErrors += 1;
           console.warn(`судья: ${p.id} — ${err.message}`);
+          applyVerdicts(p.check, toJudge, null);
         }
-      }
+      } else applyVerdicts(p.check, attempts, null);
       const passed = attempts.filter((a) => a.verdict.pass).length;
       const pass = passed > runs / 2;
       // В протоколе — пример, который объясняет итог: удачный для зачёта, неудачный для провала.
       const shown = attempts.find((a) => a.verdict.pass === pass) || attempts[0];
       const { r, reply, action } = shown;
       const verdict = { pass, reason: runs > 1 ? `${passed}/${runs}: ${shown.verdict.reason}` : shown.verdict.reason };
-      const total = (k) => attempts.reduce((sum, a) => sum + (a.r.done?.usage?.[k] || 0), 0);
+      const total = (k) => attempts.reduce((sum, a) => sum + (a.r.usage?.[k] || 0), 0);
       results[index] = {
         ...p,
         pass: verdict.pass,
@@ -417,7 +456,7 @@ async function main() {
         firstDeltaMs: r.firstDeltaMs,
         totalMs: r.totalMs,
         usage: { inputTokens: total('inputTokens'), outputTokens: total('outputTokens') },
-        attempts: attempts.map((a) => ({ pass: a.verdict.pass, reason: a.verdict.reason, judge: a.judged || null, reply: a.reply, action: a.action?.url || null, engine: a.r.done?.engine })),
+        attempts: attempts.map((a) => ({ pass: a.verdict.pass, reason: a.verdict.reason, judge: a.judged || null, reply: a.reply, action: a.action?.url || null, engine: a.r.done?.engine, error: a.r.error || null })),
         engine: r.done?.engine,
         model: r.done?.model,
       };
@@ -428,24 +467,29 @@ async function main() {
     const workers = Math.max(1, Math.min(12, Number(args.concurrency) || 6));
     await Promise.all(
       Array.from({ length: workers }, async () => {
-        while (queue.length) await evalPhrase(...queue.shift());
+        while (queue.length) {
+          // Запас — по средней цене фразы на каждого, кто ещё ждёт ответа: иначе параллельные запросы превысят предел.
+          const spent = answersUsd + (judge?.spent.costUsd || 0);
+          const finished = results.filter(Boolean).length;
+          if (spent + (finished ? spent / finished : 0) * workers >= maxCost) {
+            stopped ||= `остановлен по --max-cost ${maxCost}: проверено ${finished} из ${phrases.length} фраз`;
+            return;
+          }
+          await evalPhrase(...queue.shift());
+        }
       })
     );
   }
 
+  // Остановленный прогон оставляет пропуски в списке.
+  for (let i = results.length - 1; i >= 0; i -= 1) if (!results[i]) results.splice(i, 1);
   const summary = summarize(results, set.acceptance);
   // Прогон «на модели», в котором отвечали шаблоны, ничего не говорит о модели.
-  let invalid = '';
   const answers = results.flatMap((r) => r.attempts || []);
-  if (mode === 'api' && args.engine !== 'templates') {
-    const fallbacks = answers.filter((a) => /^templates-/.test(a.engine || '')).length;
-    if (!summary.inputTokens) invalid = 'модель не вызывалась, токенов 0';
-    else if (fallbacks) invalid = `${fallbacks} из ${answers.length} ответов дали запасные шаблоны`;
-    else if (judgeErrors) invalid = `судья не ответил по ${judgeErrors} фразам`;
-    if (invalid) summary.accepted = false;
-  }
-  const pricing = new LlmClient(cfg.llm);
-  const costUsd = results.reduce((sum, r) => sum + pricing.estimateCostUsd(r.usage?.inputTokens || 0, r.usage?.outputTokens || 0, r.llmModel || args.model || cfg.llm.modelFast), 0);
+  const unjudged = judge ? 0 : results.filter((r) => r.check.type === 'judge').length;
+  const invalid = mode === 'api' ? invalidReason({ engine: args.engine, inputTokens: summary.inputTokens, answers, judgeErrors, unjudged, stopped }) : '';
+  if (invalid) summary.accepted = false;
+  const costUsd = answersUsd;
   const paid = answers.filter((a) => a.engine === 'llm').length;
   const now = new Date();
   const stamp = now.toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
