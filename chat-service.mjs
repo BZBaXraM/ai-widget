@@ -17,7 +17,9 @@ import { buildAssistantSystemPrompt, buildChatMessages, buildRewriteMessages, OP
 import { estimateMessagesTokens } from './llm.mjs';
 import { screenMessage, buildEvidence, ReplyFilter } from './chat-guard.mjs';
 import { UsageLimits, ModelBudget } from './usage-limits.mjs';
-import { isBareAnswer, isTranslitRussian } from './order-flow.mjs';
+import { isAffirmation, isBareAnswer, isTranslitRussian } from './order-flow.mjs';
+import { overviewLine, overviewStep } from './overview.mjs';
+import { factText } from './fact-answers.mjs';
 import { findNavigationPage } from './site-answers.mjs';
 import { generateSalesReply, getOrderState, isComplaint, hasContactDetails, answersNameQuestion, directReply } from './sales-dialogue.mjs';
 import { SALES_FACTS, VERIFIED_COMPANY_CONTACTS } from './sales-knowledge.mjs';
@@ -40,6 +42,23 @@ const NAV_RE =
 /** Просьба открыть раздел — нужна «сильная» модель (действие). */
 export function isNavigationRequest(text) {
   return NAV_RE.test(String(text || ''));
+}
+
+// «Хочу посмотреть каталог», «yenilikləri oxumaq istəyirəm»: просьба без слов «открой» и «покажи».
+const LOOK_RE = /(?<!\p{L})(?:посмотр|почита|взгля|загля|bax(?!ış)|oxu|view|see(?!\p{L})|read(?!\p{L})|look|browse|bak(?!ı|ü)|incele|oku)\p{L}*/iu;
+const OFFERED_PAGE_RE = /(?:откры|показать|перейти|aç|göstər|keç|open|show|göster)[^?\n]*\?\s*$/iu;
+
+/**
+ * Просил ли посетитель страницу. Без просьбы модели запрещено её открывать: на «sabah gələ bilərəm?» и
+ * «bütün nə bildiyin var» она открывала раздел вместо ответа. Разрешение не приказ: открывать ли, решает модель.
+ */
+export function mayOpenPage(text, { history = [], kb = null, lang = 'ru' } = {}) {
+  if (isNavigationRequest(text) || LOOK_RE.test(String(text || ''))) return true;
+  const last = [...history].reverse().find((m) => m.role === 'assistant');
+  if (!last) return false;
+  if (isAffirmation(text)) return OFFERED_PAGE_RE.test(String(last.content || ''));
+  // «А теперь новости» сразу после открытой страницы.
+  return Boolean(last.meta?.action) && String(text).length <= 40 && Boolean(findNavigationPage(text, kb, lang));
 }
 
 /** «25000», «+994 50 …», «ivan@mail.ru», «40x30x20»: по такому сообщению язык не определить. */
@@ -236,10 +255,16 @@ export class ChatService {
     let result = null;
     let fallbackEngine = engine === 'llm' ? 'templates-fallback' : 'templates';
     // Фильтр до ответа нужен и без модели: иначе на «расскажи анекдот» отвечал бы рекламный шаблон.
-    if (!templateOnly) result = await this._screen({ text, lang, history, fullHistory, emit });
+    // Для части рассказа фильтр не нужен: «дальше» два раза подряд — это две части, а не повтор вопроса.
+    const step = templateOnly ? null : overviewStep({ message: text, history: fullHistory });
+    if (step?.kind === 'overview') {
+      const reply = factText('overview', lang);
+      emit('delta', { text: reply });
+      result = { reply, engine: 'guard', model: null, action: null, sources: [], usage: null, emotion: 'warm', followUpChips: [] };
+    } else if (!templateOnly && !step) result = await this._screen({ text, lang, history, fullHistory, emit });
     if (!result && engine === 'llm') {
       const client = enforceLimits ? clientHash : null;
-      const r = await this._runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client, signal, emit });
+      const r = await this._runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client, step, signal, emit });
       if (r?.denied) fallbackEngine = r.denied === 'budget' ? 'templates-budget' : 'templates-limit';
       else result = r;
     }
@@ -377,7 +402,7 @@ export class ChatService {
     };
   }
 
-  async _runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client = null, signal, emit }) {
+  async _runLlm({ text, lang, history, kb, convId, userMessageId, overrides, client = null, step = null, signal, emit }) {
     const lastUser = [...history].reverse().find((m) => m.role === 'user');
     const retrievalQuery = lastUser && text.length < 60 ? `${text} ${lastUser.content.slice(0, 200)}` : text;
     const hits = kb ? kb.retrieve(retrievalQuery, lang, { topK: this.cfg.ragTopK || 20, maxPerPage: 6, onlyRelevant: true }) : [];
@@ -385,7 +410,7 @@ export class ChatService {
     // иначе поиск по словам пропускает факт, спрошенный другими словами. В «источники» ответа они не входят.
     const known = new Set(hits.map((h) => h.chunk));
     const rest = (kb?.docStats || []).filter((d) => d.page.lang === lang && !known.has(d.chunk));
-    const orderState = getOrderState({ message: text, history, lang });
+    const orderState = step ? null : getOrderState({ message: text, history, lang });
     // Кнопки страниц под ответом; когда посетитель диктует заказ, они лишние.
     const sources = !kb || orderState?.dictating ? [] : kb.sourcesFor(text, lang);
 
@@ -397,9 +422,11 @@ export class ChatService {
       message: text,
       lang,
       orderState,
+      note: overviewLine(step, lang),
       siteDataMaxTokens: this.cfg.siteDataMaxTokens || 5000,
     });
     const tools = kb ? [OPEN_PAGE_TOOL] : [];
+    const toolChoice = !step && mayOpenPage(text, { history, kb, lang }) ? 'auto' : 'none'; // список инструментов прежний: он входит в кэш промпта
 
     let action = null;
     let model = null;
@@ -481,6 +508,7 @@ export class ChatService {
           return await this.llm.chat({
             messages: input,
             tools: useTools,
+            toolChoice,
             tier,
             model: overrides.model || null,
             onDelta,
@@ -528,7 +556,7 @@ export class ChatService {
         const cut = res.finishReason === 'length';
         filter.flush({ complete: !cut });
         await fixLanguage();
-        const call = res.toolCalls.find((c) => c.name === 'open_page');
+        const call = toolChoice === 'none' ? null : res.toolCalls.find((c) => c.name === 'open_page');
         if (!call) {
           if (cut && filter.text.trim()) filter.say(t('answer_cut', lang));
           break;

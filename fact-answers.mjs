@@ -378,6 +378,13 @@ export function factTopics(text) {
   }).map((t) => t.id);
 }
 
+/** Готовый текст одной темы. */
+export function factText(id, lang) {
+  const { text } = TOPICS.find((x) => x.id === id);
+  const body = text[lang] || text.ru;
+  return typeof body === 'function' ? body(VERIFIED_COMPANY_CONTACTS) : body;
+}
+
 /** Ответ по фактам фабрики (не больше двух тем) или '', если вопрос не об этом. */
 export function factAnswer(text, lang) {
   const c = VERIFIED_COMPANY_CONTACTS;

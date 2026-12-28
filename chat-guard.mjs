@@ -297,15 +297,19 @@ function findCommitment(s, ev, minOrder) {
 
 const CYRILLIC_WORD = /[\u0400-\u04FF]{2,}/gu;
 const AZ_WORD = /[\p{Script=Latin}'’-]*[əğıƏĞİ][\p{Script=Latin}'’-]*/gu;
+// Модель изредка вставляет слово другим алфавитом («კონკრეტ» вместо «konkret»). Одна греческая буква — это обозначение («μ»).
+const OTHER_SCRIPT = /(?:(?![\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}])\p{L})+|\p{Script=Greek}{2,}/gu;
 /**
- * Слова другого языка: кириллица в азербайджанском, английском и турецком ответе, азербайджанские слова в русском.
+ * Слова другого языка: любой алфавит, кроме латиницы и кириллицы; кириллица в азербайджанском, английском и турецком ответе, азербайджанские слова в русском.
  * Названия и адреса ссылок, e-mail и слова самого посетителя не считаются. Одно слово с «ə» в русском ответе — имя или адрес.
  */
 export function foreignWords(text, lang, visitorText = '') {
   const s = String(text).replace(MD_LINK, ' ').replace(BARE_URL, ' ').replace(EMAIL, ' ');
   const visitor = String(visitorText).toLowerCase();
-  if (lang === 'ru' && !/[а-яё]/iu.test(visitor)) return [];
-  const found = (s.match(lang === 'ru' ? AZ_WORD : CYRILLIC_WORD) || []).filter((w) => !visitor.includes(w.toLowerCase()));
+  const unknown = (w) => !visitor.includes(w.toLowerCase());
+  const alien = (s.match(OTHER_SCRIPT) || []).filter(unknown);
+  if (alien.length || (lang === 'ru' && !/[а-яё]/iu.test(visitor))) return alien;
+  const found = (s.match(lang === 'ru' ? AZ_WORD : CYRILLIC_WORD) || []).filter(unknown);
   return lang === 'ru' && found.length < 2 ? [] : found;
 }
 

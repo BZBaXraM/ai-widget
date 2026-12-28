@@ -77,7 +77,7 @@ export function isTranslitRussian(text) {
 const BOX = re('короб|упаков|тар[аыу](?!\\p{L})|лот[ок]|ящик|qutu|qablaşdırma|yeşik|box|packag|carton|kutu|ambalaj|koli');
 // «для вас», «для перевозки», «для расчёта» — не товар.
 const NOT_PRODUCT =
-  /^(?:вас|нас|меня|него|них|чего|этого|того|начала|заявк|расч|заказ|печат|доставк|компани|фирм|бизнес|наш|ваш|как|склад|образ|чего-то|всего|sizin|bizim|mənim|nə|hansı|hesabla|sifariş|çap|şirkət|you|us|me|our|your|what|this|that|it|them|order|quote|delivery|company|export$|siz|biz|ben|ne|hangi|teklif|sipariş|baskı|şirket|qablaş|ambalaj|qutu|kutu|короб|box|təmas|temas|əlaqə|контакт|contact|yapışqan|boya|karton|kağız|картон|бумаг|sertifikat|сертификат)/iu;
+  /^(?:вас|нас|меня|него|них|чего|этого|того|начала|заявк|расч|заказ|печат|доставк|компани|фирм|бизнес|наш|ваш|как|склад|образ|чего-то|всего|sizin|bizim|mənim|nə|hansı|hesabla|sifariş|çap|şirkət|you|us|me|our|your|what|this|that|it|them|order|quote|delivery|company|export$|siz|biz|ben|ne|hangi|teklif|sipariş|baskı|şirket|qablaş|ambalaj|qutu|kutu|короб|box|təmas|temas|əlaqə|контакт|contact|yapışqan|boya|logo|loqo|логотип|karton|kağız|картон|бумаг|sertifikat|сертификат)/iu;
 const LEAD_IN = /^(?:перевозк|упаковк|хранени|экспорт|отправк|транспортировк|мо(?:ей|их|его)|наш(?:ей|их|его)|разн|packing|shipping|storing|transporting|exporting|the|our|my)\p{L}*\s+/iu;
 const STOP_AFTER =
   /^(?:(?:что|какой|какая|какие|какую|есть|можете|можно|и|на|в|во|с|со|по|от|до|или|под|для|очень|срочно|лучше|примерно|qutu|kutu|var|with|from|and|in|of|that|which|to|please)(?!\p{L})|нужн|надо|делает|подойд|посовет|размер|тираж|пожалуйста|box|lazım|size|deliver|ship|\d)/iu;
@@ -190,7 +190,7 @@ function n4() {
 }
 
 const AFFIRM = re(
-  `^[\\s\\p{P}]*(?:(?:ну|да|ага|угу|хорошо|ок|окей|ладно|давайте|давай|конечно|согласен|согласна|подходит|можно|верно|yes|yeah|yep|sure|ok|okay|great|please|go\\s+ahead|bəli|beli|hə|he|olar|yaxşı|əlbəttə|razıyam|evet|tamam|olur|tabii|peki)[\\s\\p{P}]*)+$`
+  `^[\\s\\p{P}]*(?:(?:ну|да|ага|угу|хорошо|ок|окей|ладно|давайте|давай|конечно|согласен|согласна|подходит|можно|верно|yes|yeah|yep|sure|ok|okay|great|please|go\\s+ahead|bəli|beli|hə|he|aha|olar|yaxşı|əlbəttə|razıyam|evet|tamam|olur|tabii|peki)[\\s\\p{P}]*)+$`
 );
 const REQUEST = re(
   'оформ\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:заявк|заказ)|(?:остав\\p{L}*|подать|созда\\p{L}*|хочу)\\s+(?:\\p{L}+\\s+)?заявк|перезвон|свяж\\p{L}*\\s+со\\s+мн|(?:поговорить|связаться|соедините)\\p{L}*\\s+(?:меня\\s+)?с\\s+(?:\\p{L}+\\s+)?(?:менеджер|человек|оператор)|(?:позвони|наберит)\\p{L}*\\s+мн|пусть\\s+(?:\\p{L}+\\s+)?(?:позвон|свяж)|' +
@@ -372,7 +372,7 @@ export function readOrder({ history = [], text, lang, extractQuantity, classify,
     if (weight) order.weight = weight;
     if (DONT_KNOW.test(s) && asked('dimensions')) order.sizeUnknown = true;
     if (quantity !== null) order.quantity = quantity;
-    if (!reference && (product || dimensions || (weight && order.active) || quantity !== null || REQUEST.test(s))) order.active = true;
+    if (!reference && (product || dimensions || (weight && order.active) || quantity !== null || isLeadRequest(s))) order.active = true;
   }
   return { ...order, fresh, previousQuantity };
 }

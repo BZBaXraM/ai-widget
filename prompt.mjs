@@ -268,8 +268,9 @@ export function buildSiteDataMessage(hits = [], opts = {}) {
  * @param {string} [o.lang]  язык ответа
  * @param {Date} [o.now]  текущее время
  * @param {object} [o.orderState]  что известно о заказе (getOrderState)
+ * @param {string} [o.note]  указание сервера к этому вопросу (overview.mjs#overviewLine)
  */
-export function buildChatMessages({ systemPrompt, history = [], hits = [], message, lang = null, orderState = null, now = undefined, siteDataMaxTokens = 4000 }) {
+export function buildChatMessages({ systemPrompt, history = [], hits = [], message, lang = null, orderState = null, note = '', now = undefined, siteDataMaxTokens = 4000 }) {
   const safeHistory = history
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
@@ -278,7 +279,7 @@ export function buildChatMessages({ systemPrompt, history = [], hits = [], messa
     ...safeHistory,
     {
       role: 'user',
-      content: `${buildSiteDataMessage(hits, { maxTokens: siteDataMaxTokens })}\n\n${nowLine(now)}${orderStateBlock(orderState)}<visitor_question>\n${stripPromptTags(message)}\n</visitor_question>${REPLY_LANG[lang] ? `\n\n${REPLY_LANG[lang]}` : ''}`,
+      content: `${buildSiteDataMessage(hits, { maxTokens: siteDataMaxTokens })}\n\n${nowLine(now)}${orderStateBlock(orderState)}${note}<visitor_question>\n${stripPromptTags(message)}\n</visitor_question>${REPLY_LANG[lang] ? `\n\n${REPLY_LANG[lang]}` : ''}`,
     },
   ];
 }

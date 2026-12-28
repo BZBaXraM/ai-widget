@@ -262,13 +262,14 @@ export class LlmClient {
    * @param {object} p
    * @param {Array} p.messages
    * @param {Array} [p.tools]  OpenAI-формат: [{type:'function', function:{name, description, parameters}}]
+   * @param {'auto'|'none'} [p.toolChoice]  'none' — инструменты в запросе остаются, но вызвать их модель не может
    * @param {'fast'|'strong'} [p.tier]
    * @param {string} [p.model]  явная модель (для eval)
    * @param {(text:string)=>void} [p.onDelta]
    * @param {AbortSignal} [p.signal]
    * @param {(attempt:object)=>void} [p.onAttempt]  вызывается после каждой попытки (для журнала)
    */
-  async chat({ messages, tools = null, tier = 'fast', model = null, onDelta = null, signal = null, onAttempt = null } = {}) {
+  async chat({ messages, tools = null, toolChoice = 'auto', tier = 'fast', model = null, onDelta = null, signal = null, onAttempt = null } = {}) {
     if (!this.enabled) {
       throw new LlmError('LLM is not configured', { code: 'llm_disabled', retryable: false });
     }
@@ -290,6 +291,7 @@ export class LlmClient {
           tier,
           messages,
           tools,
+          toolChoice,
           signal,
           onDelta: onDelta
             ? (t) => {
@@ -325,7 +327,7 @@ export class LlmClient {
     throw lastErr || new LlmError('LLM request failed');
   }
 
-  async _streamOnce({ model, tier = 'fast', messages, tools, signal, onDelta }) {
+  async _streamOnce({ model, tier = 'fast', messages, tools, toolChoice = 'auto', signal, onDelta }) {
     const c = this.cfg;
     const controller = new AbortController();
     const onOuterAbort = () => controller.abort(signal.reason);
@@ -366,7 +368,7 @@ export class LlmClient {
     }
     if (Array.isArray(tools) && tools.length > 0) {
       body.tools = tools;
-      body.tool_choice = 'auto';
+      body.tool_choice = toolChoice;
     }
 
     const effort = this.noReasoningParam.has(model) ? null : reasoningEffortFor(c, model, tier);

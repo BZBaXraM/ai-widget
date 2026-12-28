@@ -406,9 +406,15 @@ const PRODUCT_INTENT_RE = new RegExp(
 
 const isPitch = (s) => /четыр[её]хклапанные и самосборные|dördqapaqlı və özüyığılan|regular slotted and die-cut|standart ve kesimli/u.test(String(s));
 
-/** Вопрос о фабрике (марки, сертификаты, руководство, контакты), а не описание заказа. */
+// «Какой номер FEFCO у коробки для пиццы?», «на пиццу есть документ?» — справка о товаре, а не заказ. «Какая коробка подойдёт» сюда не входит.
+const CODE_OR_DOCS_RE = uRe(
+  '(?:как(?:ой|ая|им|ие)|hansı|which|what|hangi)\\s+(?:[\\p{L}\\p{N}]+\\s+){0,3}(?:код|номер|артикул|kod|nömrə|code|number|numara)|(?:код|номер|kod|nömrə|numara)\\p{L}*\\s+(?:как(?:ой|ая)|nədir|neçədir|hansı|nedir|kaç)|' +
+    '(?:есть|нужн\\p{L}*|какие)\\s+(?:\\p{L}+\\s+){0,3}документ|документ\\p{L}*\\s+(?:есть|име)|sənəd\\p{L}*\\s+var|(?:have|any)\\s+(?:\\p{L}+\\s+){0,3}documents?|belge\\p{L}*\\s+var'
+);
+
+/** Вопрос о фабрике или справка о товаре (марки, сертификаты, код FEFCO, руководство, контакты), а не описание заказа. */
 const isReference = (text) =>
-  !BUYING_RE.test(text) && !isLeadRequest(text) && !hasContactDetails(text) && (factTopics(text).length > 0 || Boolean(managementReply(text, 'ru')) || (classifyIntent(text).intent === 'contacts' && !extractProduct(text))); // «коробка для телефонов» — товар
+  !BUYING_RE.test(text) && !isLeadRequest(text) && !hasContactDetails(text) && (factTopics(text).length > 0 || CODE_OR_DOCS_RE.test(text) || Boolean(managementReply(text, 'ru')) || (classifyIntent(text).intent === 'contacts' && !extractProduct(text))); // «коробка для телефонов» — товар
 
 /** Нужен ли ответ о заказе: 'details' — назвали детали, 'request' — просят оформить, 'price' — цена при начатом заказе. */
 const readVisitorOrder = ({ history, text, lang }) =>
